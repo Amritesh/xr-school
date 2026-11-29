@@ -490,12 +490,14 @@
   line-height: 1.4;
 }
 
-.force-motion-world-mount {
+.force-motion-world-mount,
+.transparency-lab-world-mount {
   width: 100%;
   height: 100%;
 }
 
-.force-motion-action-tray {
+.force-motion-action-tray,
+.transparency-lab-action-tray {
   position: absolute;
   z-index: 5;
   right: 16px;
@@ -511,7 +513,8 @@
   backdrop-filter: blur(16px);
 }
 
-.force-motion-action-tray > span {
+.force-motion-action-tray > span,
+.transparency-lab-action-tray > span {
   color: #94a3b8;
   font-size: .65rem;
   font-weight: 900;
@@ -519,17 +522,20 @@
   text-transform: uppercase;
 }
 
-.force-motion-action-tray > strong {
+.force-motion-action-tray > strong,
+.transparency-lab-action-tray > strong {
   font-size: .93rem;
   line-height: 1.35;
 }
 
-.force-motion-action-tray > div {
+.force-motion-action-tray > div,
+.transparency-lab-action-tray > div {
   display: grid;
   gap: 6px;
 }
 
-.force-motion-action-tray button {
+.force-motion-action-tray button,
+.transparency-lab-action-tray button {
   justify-content: flex-start;
   width: 100%;
   min-height: 38px;
@@ -810,6 +816,7 @@
   .pollination-action-tray,
   .breathing-action-tray,
   .force-motion-action-tray,
+.transparency-lab-action-tray,
   .acid-base-action-tray,
   .solar-action-tray {
     right: 12px;
@@ -829,6 +836,7 @@
   .pollination-action-tray,
   .breathing-action-tray,
   .force-motion-action-tray,
+.transparency-lab-action-tray,
   .acid-base-action-tray,
   .solar-action-tray {
     right: 12px;
