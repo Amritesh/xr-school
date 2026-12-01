@@ -1,0 +1,52 @@
+[
+  {
+    "file": "props.glb",
+    "source": "XR School original (transparency-scene-claude/scripts/build_scene.py); oak_veneer_01 texture from Poly Haven",
+    "author": "XR School project; Poly Haven contributors",
+    "license": "CC0-1.0",
+    "modifications": "Stands and mug handle joined; tint baked into 1K texture; meshopt compression",
+    "bytes": 223052,
+    "sha256": "2835bcd9011836fcfeaa1815453495689dfa7390fd2d91aebe0a2f6f5dff6a42",
+    "triangles": 8064
+  },
+  {
+    "file": "room.glb",
+    "source": "Poly Haven: potted_plant_02, potted_plant_04, wooden_display_shelves_01, book_encyclopedia_set_01 models; walnut_veneer, oak_veneer_01, plastered_wall_04, laminate_floor_02 textures; plus XR School original room, table and board (transparency-scene-claude/scripts/build_scene.py)",
+    "author": "Poly Haven contributors; XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Joined into one static mesh per material; books and plants decimated; tints baked into 1K textures; meshopt compression",
+    "bytes": 4807400,
+    "sha256": "d0627391d40fe51bbc0bcbe08a649ff157c634ee96ba18f6ce7c1898f44676d0",
+    "triangles": 42008
+  },
+  {
+    "file": "torch.glb",
+    "source": "transparency-scene-claude/scripts/build_scene.py",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Original procedural model; parts joined; meshopt compression",
+    "bytes": 35940,
+    "sha256": "edfbb2239757b1ce5e27d14037a2fc190346ea82c0ec40e5bc4b30a385da1af9",
+    "triangles": 3724
+  },
+  {
+    "file": "toy-car.glb",
+    "source": "transparency-scene-claude/scripts/build_scene.py",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Original procedural model; 25 parts joined, one primitive per material; meshopt compression",
+    "bytes": 93240,
+    "sha256": "bd5ea6ebd5b3833ba891ca37bef2d4d35fe76c6b683dd92e4a4f4993ed061b64",
+    "triangles": 8176
+  },
+  {
+    "file": "window-view.jpg",
+    "source": "https://polyhaven.com/a/symmetrical_garden_02",
+    "author": "Dimitrios Savva, Jarod Guest (Poly Haven)",
+    "license": "CC0-1.0",
+    "modifications": "4K HDR tone-mapped (AgX) and resized to a 2048 x 1024 equirect JPEG for the view through the window",
+    "bytes": 455090,
+    "sha256": "78f438790b390e2a74bb1f47dd84471cb9f62982be915f4035130d768e843694",
+    "triangles": 0
+  }
+]
