@@ -1698,12 +1698,12 @@ export const SCIENCE_SIMULATION_CATALOG = [
     "subject": "physics",
     "primaryArchetype": "experimentBench",
     "secondaryArchetypes": [],
-    "simulationFormat": "practicalLabSimulation",
+    "simulationFormat": "immersiveVr",
     "xrFitType": "strongVrFit",
     "comfortRiskLevel": "low",
-    "expectedDurationMinutes": 10,
+    "expectedDurationMinutes": 8,
     "reuseGroup": "physics:light-shadows-and-reflections",
-    "implementationNotes": "Use variable controls, predict-observe-explain prompts, resettable safe lab state, and visible invisible forces or particles where useful.",
+    "implementationNotes": "Look at one toy car through clear, frosted and red sheets, move a torch between them to measure the light that passes, then name and sort everyday transparent, translucent and opaque materials.",
     "releaseMaturity": "catalogued"
   },
   {
@@ -10647,6 +10647,15 @@ export const RELEASED_SIMULATION_CATALOG = [
     "slug": "c5-ch01-a03-super-sense-of-danger",
     "title": "Super Senses: The Sense of Danger",
     "href": "/simulations/c5-ch01-a03-super-sense-of-danger",
+    "releaseMaturity": "internalQA",
+    "publicationStatus": "released",
+    "evidenceMaturity": "internalQA"
+  },
+  {
+    "id": "sim-c06-ch11-a01-transparency-translucency-and-opacity",
+    "slug": "c6-ch11-a01-transparency-translucency-and-opacity",
+    "title": "Transparency, Translucency and Opacity",
+    "href": "/simulations/c6-ch11-a01-transparency-translucency-and-opacity",
     "releaseMaturity": "internalQA",
     "publicationStatus": "released",
     "evidenceMaturity": "internalQA"

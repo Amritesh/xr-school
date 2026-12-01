@@ -1,16 +1,16 @@
 {
   "auditDate": "2026-08-01",
   "portfolio": {
-    "publiclyLaunchableSimulations": 44,
+    "publiclyLaunchableSimulations": 45,
     "evidenceMaturityDistribution": {
-      "internalQA": 44,
+      "internalQA": 45,
       "deviceVerified": 0,
       "classroomVerified": 0
     },
-    "narrationCues": 295,
-    "packagedNarrationClips": 295,
+    "narrationCues": 301,
+    "packagedNarrationClips": 301,
     "missingNarrationFiles": 0,
-    "assets": 111,
+    "assets": 112,
     "signedQuestAcceptanceRuns": 0,
     "classroomStudies": 0
   },
@@ -4111,6 +4111,116 @@
         },
         {
           "id": "c5-ch01-a03-super-sense-of-danger:release-build",
+          "kind": "build",
+          "ref": "npm --workspace apps/web run build",
+          "finding": "The route is included in the static production build and canonical registry coverage gate.",
+          "dimensions": [
+            "stability",
+            "deployment"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "c6-ch11-a01-transparency-translucency-and-opacity",
+      "title": "Transparency, Translucency and Opacity",
+      "route": "/simulations/c6-ch11-a01-transparency-translucency-and-opacity",
+      "publicationStatus": "released",
+      "evidenceMaturity": "internalQA",
+      "legacyPaths": [],
+      "kind": "guided",
+      "contribution": "user-story",
+      "counts": {
+        "stages": 6,
+        "actions": 6,
+        "evidence": 6,
+        "assessmentPrompts": 2
+      },
+      "narration": {
+        "cues": 6,
+        "captions": 6,
+        "packagedAudio": 6,
+        "missingFiles": 0,
+        "hashValidated": 6,
+        "fallback": "browserTts"
+      },
+      "assets": {
+        "count": 1,
+        "visualSource": "manifest-assets",
+        "provenanceComplete": true,
+        "fallback": "shared declarative scene remains usable without panorama texture",
+        "pathValidated": true,
+        "hashValidated": true
+      },
+      "tests": [
+        "c6-ch11-a01-transparency-translucency-and-opacity:behavior",
+        "implemented-registry:coverage",
+        "viewer-registry:coverage"
+      ],
+      "lastVerifiedCommand": "npm run verify",
+      "browserEvidence": {
+        "status": "build-and-contract-verified",
+        "finding": "Static production route generation and shared-host contract checks pass; final deployed browser acceptance is recorded in production release evidence."
+      },
+      "questDeviceEvidence": "not-run",
+      "classroomEvidence": "not-run",
+      "references": [
+        {
+          "id": "c6-ch11-a01-transparency-translucency-and-opacity:definition",
+          "kind": "source",
+          "ref": "packages/simulation-content/src/implemented/guided/transparency-lab.ts",
+          "finding": "6 canonical stages, 2 assessment prompts, and release metadata are declared in the shared content contract.",
+          "dimensions": [
+            "education",
+            "integrity"
+          ]
+        },
+        {
+          "id": "c6-ch11-a01-transparency-translucency-and-opacity:behavior",
+          "kind": "test",
+          "ref": "tests/unit/transparency-lab-scene.test.ts",
+          "finding": "Behavior tests execute declared actions, evidence gates, assessment behavior, or canonical registry resolution.",
+          "dimensions": [
+            "education",
+            "integrity",
+            "interactivity",
+            "usability",
+            "stability"
+          ]
+        },
+        {
+          "id": "c6-ch11-a01-transparency-translucency-and-opacity:assets",
+          "kind": "asset",
+          "ref": "assets:sim-c06-ch11-a01-transparency-translucency-and-opacity",
+          "finding": "1 declared assets; path, digest, and provenance validation passes.",
+          "dimensions": [
+            "visuals",
+            "stability"
+          ]
+        },
+        {
+          "id": "c6-ch11-a01-transparency-translucency-and-opacity:narration",
+          "kind": "narration",
+          "ref": "narration:guided-transparency-lab",
+          "finding": "6 exact captions; 6 packaged clips; fallback browserTts.",
+          "dimensions": [
+            "audio",
+            "usability"
+          ]
+        },
+        {
+          "id": "c6-ch11-a01-transparency-translucency-and-opacity:browser-contract",
+          "kind": "browser",
+          "ref": "/simulations/c6-ch11-a01-transparency-translucency-and-opacity",
+          "finding": "The canonical route delegates to the shared experience shell and registered viewer; production observation remains separate from this contract evidence.",
+          "dimensions": [
+            "interactivity",
+            "usability",
+            "stability"
+          ]
+        },
+        {
+          "id": "c6-ch11-a01-transparency-translucency-and-opacity:release-build",
           "kind": "build",
           "ref": "npm --workspace apps/web run build",
           "finding": "The route is included in the static production build and canonical registry coverage gate.",

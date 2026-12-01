@@ -193,6 +193,12 @@ const VIEWER_INPUTS = {
     () => import('./guided/c5-ch01-a02-supersense-of-sights.scene'),
     () => import('../../components/simulations/SuperSensesSightViewer'),
   ),
+  'guided-transparency-lab': bespokeGuidedViewerInput(
+    'sim-c06-ch11-a01-transparency-translucency-and-opacity',
+    'apps/web/lib/simulations/guided/c6-ch11-a01-transparency-translucency-and-opacity.scene.ts',
+    () => import('./guided/c6-ch11-a01-transparency-translucency-and-opacity.scene'),
+    () => import('../../components/simulations/TransparencyLabViewer'),
+  ),
   'guided-super-senses-danger': bespokeGuidedViewerInput(
     'sim-c05-ch01-a03-super-sense-of-danger',
     'apps/web/lib/simulations/guided/c5-ch01-a03-super-sense-of-danger.scene.ts',
