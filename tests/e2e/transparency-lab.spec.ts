@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const ROUTE = '/labs/transparency-lab';
+const ROUTE = '/simulations/c6-ch11-a01-transparency-translucency-and-opacity';
 const BUDGET = { drawCalls: 120, triangles: 250_000 };
 
 const lab = (page: Page) => page.getByTestId('transparency-lab');
@@ -136,4 +136,10 @@ test.describe('transparency lab', () => {
     await expect(page.getByTestId('feedback')).toContainText('Not that tray');
     await expect(page.getByRole('button', { name: 'Continue' })).toHaveCount(0);
   });
+});
+
+test('sends the old preview link to the chapter route', async ({ page }) => {
+  await page.goto('/labs/transparency-lab');
+  await expect(page).toHaveURL(/\/simulations\/c6-ch11-a01-transparency-translucency-and-opacity$/);
+  await expect(page.getByRole('button', { name: /browser/i }).first()).toBeVisible({ timeout: 30_000 });
 });

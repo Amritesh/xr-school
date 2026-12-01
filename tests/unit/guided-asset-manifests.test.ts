@@ -91,6 +91,13 @@ describe('guided asset manifests', () => {
           license: 'project-generated',
         });
         expect(environment.source).toContain('Super Senses');
+      } else if (record.module.slug === 'c6-ch11-a01-transparency-translucency-and-opacity') {
+        expect(environment).toMatchObject({
+          compression: 'WebP lossy q76; Pillow method 6',
+          author: 'Dimitrios Savva, Jarod Guest (Poly Haven)',
+          license: 'CC0-1.0',
+        });
+        expect(environment.source).toContain('symmetrical_garden_02');
       } else if (record.module.slug === 'c5-ch01-a03-super-sense-of-danger') {
         expect(environment).toMatchObject({
           compression: 'WebP lossy q76; sharp/libvips effort 6',

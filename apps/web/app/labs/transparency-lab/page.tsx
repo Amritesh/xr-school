@@ -1,12 +1,6 @@
-import type { Metadata } from 'next';
-import TransparencyLabViewer from '@/components/simulations/TransparencyLabViewer';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = {
-  title: 'Light Through Materials — Transparency, Translucency and Opacity',
-  description:
-    'Grade 6 light lab: look through clear, frosted and opaque sheets, shine a torch through each, and sort everyday things.',
-};
-
-export default function TransparencyLabPage() {
-  return <TransparencyLabViewer />;
+/** The lesson moved to its chapter route; keep old preview links working. */
+export default function TransparencyLabPreviewRedirect() {
+  redirect('/simulations/c6-ch11-a01-transparency-translucency-and-opacity');
 }

@@ -34,6 +34,39 @@ function guidedConcept(input: {
 
 export const GUIDED_LEARNING_CONCEPTS: LearningConceptRecord[] = [
   guidedConcept({
+    id: 'concept-transparent-materials',
+    name: 'Transparent materials',
+    aliases: ['transparent', 'see-through materials', 'clear materials'],
+    subject: 'physics',
+    description: 'A transparent material lets almost all light pass straight through it, so objects behind it can be seen clearly. Clear glass, clear plastic and water are transparent.',
+    misconception: 'A coloured material can never be transparent.',
+    relevance: 'Explains why windows, spectacles and water bottles are made from materials we can see through clearly.',
+    keywords: ['transparent', 'light', 'see through', 'glass', 'clear', 'materials'],
+    related: ['concept-translucent-materials', 'concept-opaque-materials'],
+  }),
+  guidedConcept({
+    id: 'concept-translucent-materials',
+    name: 'Translucent materials',
+    aliases: ['translucent', 'frosted materials', 'partly see-through materials'],
+    subject: 'physics',
+    description: 'A translucent material lets some light through but scatters it, so objects behind it look hazy and unclear. Frosted glass, butter paper and thin cloth are translucent.',
+    misconception: 'If you cannot see clearly through something, no light passes through it.',
+    relevance: 'Explains frosted bathroom windows and lamp shades, which let light in while hiding detail.',
+    keywords: ['translucent', 'frosted', 'scattered light', 'hazy', 'butter paper', 'light'],
+    related: ['concept-transparent-materials', 'concept-opaque-materials'],
+  }),
+  guidedConcept({
+    id: 'concept-opaque-materials',
+    name: 'Opaque materials',
+    aliases: ['opaque', 'materials that block light', 'non-see-through materials'],
+    subject: 'physics',
+    description: 'An opaque material does not let light pass through, so objects behind it cannot be seen and it casts a shadow. Wood, metal, cardboard and stone are opaque.',
+    misconception: 'Colour, not the material, decides whether something is opaque.',
+    relevance: 'Explains why curtains, walls and umbrellas block light and why opaque objects make shadows.',
+    keywords: ['opaque', 'blocks light', 'shadow', 'wood', 'cardboard', 'materials'],
+    related: ['concept-transparent-materials', 'concept-translucent-materials'],
+  }),
+  guidedConcept({
     id: 'concept-smell-detection',
     name: 'Smell detection in humans',
     aliases: ['sense of smell', 'odour detection', 'olfaction'],
@@ -412,6 +445,15 @@ export const GUIDED_CURRICULUM_CHAPTERS: CurriculumChapterRecord[] = [
     simulationIds: ['sim-c06-ch03-a01-cotton-farming', 'sim-c06-ch03-a02-the-process-of-cotton-ginning'],
   },
   {
+    id: 'chapter-cbse-c6-light-shadows-reflections',
+    courseId: 'course-cbse-c6-science',
+    chapterNumber: 11,
+    title: 'Light, Shadows and Reflections',
+    topicIds: ['topic-light-through-materials'],
+    conceptIds: ['concept-transparent-materials', 'concept-translucent-materials', 'concept-opaque-materials'],
+    simulationIds: ['sim-c06-ch11-a01-transparency-translucency-and-opacity'],
+  },
+  {
     id: 'chapter-cbse-c7-fibre-to-fabric',
     courseId: 'course-cbse-c7-biology',
     chapterNumber: 3,
@@ -441,14 +483,27 @@ export const GUIDED_CLASS5_CONCEPT_IDS = GUIDED_LEARNING_CONCEPTS
     'concept-wool-carding-combing',
     'concept-wool-drawing-spinning',
     'concept-yarn-winding-quality',
+    'concept-transparent-materials',
+    'concept-translucent-materials',
+    'concept-opaque-materials',
   ].includes(concept.id))
   .map(concept => concept.id);
 export const GUIDED_CLASS5_SIMULATION_IDS = GUIDED_CURRICULUM_CHAPTERS
   .filter(chapter => chapter.courseId === 'course-cbse-c5-environmental-science')
   .flatMap(chapter => chapter.simulationIds);
-export const GUIDED_CLASS6_CHAPTER_IDS = ['chapter-cbse-c6-fibre-to-fabric'];
-export const GUIDED_CLASS6_CONCEPT_IDS = ['concept-cotton-farming', 'concept-cotton-ginning'];
-export const GUIDED_CLASS6_SIMULATION_IDS = ['sim-c06-ch03-a01-cotton-farming', 'sim-c06-ch03-a02-the-process-of-cotton-ginning'];
+export const GUIDED_CLASS6_CHAPTER_IDS = ['chapter-cbse-c6-fibre-to-fabric', 'chapter-cbse-c6-light-shadows-reflections'];
+export const GUIDED_CLASS6_CONCEPT_IDS = [
+  'concept-cotton-farming',
+  'concept-cotton-ginning',
+  'concept-transparent-materials',
+  'concept-translucent-materials',
+  'concept-opaque-materials',
+];
+export const GUIDED_CLASS6_SIMULATION_IDS = [
+  'sim-c06-ch03-a01-cotton-farming',
+  'sim-c06-ch03-a02-the-process-of-cotton-ginning',
+  'sim-c06-ch11-a01-transparency-translucency-and-opacity',
+];
 export const GUIDED_CLASS7_CHAPTER_IDS = ['chapter-cbse-c7-fibre-to-fabric'];
 export const GUIDED_CLASS7_CONCEPT_IDS = [
   'concept-shearing-scouring-wool',

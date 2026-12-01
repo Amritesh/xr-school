@@ -228,7 +228,10 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "concept-three-dimensional-shapes",
       "concept-classification",
       "concept-cotton-farming",
-      "concept-cotton-ginning"
+      "concept-cotton-ginning",
+      "concept-transparent-materials",
+      "concept-translucent-materials",
+      "concept-opaque-materials"
     ],
     "tokens": [
       "cbse",
@@ -1279,6 +1282,39 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "3",
       "topic",
       "cotton"
+    ]
+  },
+  {
+    "id": "chapter:chapter-cbse-c6-light-shadows-reflections",
+    "kind": "chapter",
+    "title": "Light, Shadows and Reflections",
+    "summary": "CBSE Class 6 Science · Chapter 11",
+    "href": "/simulations#chapter-cbse-c6-light-shadows-reflections",
+    "classLevels": [
+      6
+    ],
+    "subjects": [
+      "science"
+    ],
+    "conceptIds": [
+      "concept-transparent-materials",
+      "concept-translucent-materials",
+      "concept-opaque-materials"
+    ],
+    "tokens": [
+      "light",
+      "shadows",
+      "and",
+      "reflections",
+      "cbse",
+      "class",
+      "6",
+      "science",
+      "chapter",
+      "11",
+      "topic",
+      "through",
+      "materials"
     ]
   },
   {
@@ -3862,6 +3898,171 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "rocky",
       "gas",
       "giant"
+    ]
+  },
+  {
+    "id": "concept:concept-transparent-materials",
+    "kind": "concept",
+    "title": "Transparent materials",
+    "summary": "A transparent material lets almost all light pass straight through it, so objects behind it can be seen clearly. Clear glass, clear plastic and water are transparent.",
+    "href": "/simulations#concept-transparent-materials",
+    "classLevels": [
+      6
+    ],
+    "subjects": [
+      "physics"
+    ],
+    "conceptIds": [
+      "concept-transparent-materials"
+    ],
+    "tokens": [
+      "transparent",
+      "materials",
+      "a",
+      "material",
+      "lets",
+      "almost",
+      "all",
+      "light",
+      "pass",
+      "straight",
+      "through",
+      "it",
+      "so",
+      "objects",
+      "behind",
+      "can",
+      "be",
+      "seen",
+      "clearly",
+      "clear",
+      "glass",
+      "plastic",
+      "and",
+      "water",
+      "are",
+      "explains",
+      "why",
+      "windows",
+      "spectacles",
+      "bottles",
+      "made",
+      "from",
+      "we",
+      "see"
+    ]
+  },
+  {
+    "id": "concept:concept-translucent-materials",
+    "kind": "concept",
+    "title": "Translucent materials",
+    "summary": "A translucent material lets some light through but scatters it, so objects behind it look hazy and unclear. Frosted glass, butter paper and thin cloth are translucent.",
+    "href": "/simulations#concept-translucent-materials",
+    "classLevels": [
+      6
+    ],
+    "subjects": [
+      "physics"
+    ],
+    "conceptIds": [
+      "concept-translucent-materials"
+    ],
+    "tokens": [
+      "translucent",
+      "materials",
+      "a",
+      "material",
+      "lets",
+      "some",
+      "light",
+      "through",
+      "but",
+      "scatters",
+      "it",
+      "so",
+      "objects",
+      "behind",
+      "look",
+      "hazy",
+      "and",
+      "unclear",
+      "frosted",
+      "glass",
+      "butter",
+      "paper",
+      "thin",
+      "cloth",
+      "are",
+      "explains",
+      "bathroom",
+      "windows",
+      "lamp",
+      "shades",
+      "which",
+      "let",
+      "in",
+      "while",
+      "hiding",
+      "detail",
+      "partly",
+      "see",
+      "scattered"
+    ]
+  },
+  {
+    "id": "concept:concept-opaque-materials",
+    "kind": "concept",
+    "title": "Opaque materials",
+    "summary": "An opaque material does not let light pass through, so objects behind it cannot be seen and it casts a shadow. Wood, metal, cardboard and stone are opaque.",
+    "href": "/simulations#concept-opaque-materials",
+    "classLevels": [
+      6
+    ],
+    "subjects": [
+      "physics"
+    ],
+    "conceptIds": [
+      "concept-opaque-materials"
+    ],
+    "tokens": [
+      "opaque",
+      "materials",
+      "an",
+      "material",
+      "does",
+      "not",
+      "let",
+      "light",
+      "pass",
+      "through",
+      "so",
+      "objects",
+      "behind",
+      "it",
+      "cannot",
+      "be",
+      "seen",
+      "and",
+      "casts",
+      "a",
+      "shadow",
+      "wood",
+      "metal",
+      "cardboard",
+      "stone",
+      "are",
+      "explains",
+      "why",
+      "curtains",
+      "walls",
+      "umbrellas",
+      "block",
+      "make",
+      "shadows",
+      "that",
+      "non",
+      "see",
+      "blocks"
     ]
   },
   {
@@ -8592,6 +8793,94 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
     ]
   },
   {
+    "id": "simulation:c6-ch11-a01-transparency-translucency-and-opacity",
+    "kind": "simulation",
+    "title": "Transparency, Translucency and Opacity",
+    "summary": "Look at the same toy car through clear, frosted and red sheets, shine a torch through each to measure the light that passes, then name and sort everyday materials.",
+    "href": "/simulations/c6-ch11-a01-transparency-translucency-and-opacity",
+    "classLevels": [
+      6
+    ],
+    "subjects": [
+      "physics"
+    ],
+    "conceptIds": [
+      "concept-transparent-materials",
+      "concept-translucent-materials",
+      "concept-opaque-materials"
+    ],
+    "releaseMaturity": "internalQA",
+    "moduleId": "sim-c06-ch11-a01-transparency-translucency-and-opacity",
+    "publicationStatus": "released",
+    "evidenceMaturity": "internalQA",
+    "tokens": [
+      "transparency",
+      "translucency",
+      "and",
+      "opacity",
+      "look",
+      "at",
+      "the",
+      "same",
+      "toy",
+      "car",
+      "through",
+      "clear",
+      "frosted",
+      "red",
+      "sheets",
+      "shine",
+      "a",
+      "torch",
+      "each",
+      "to",
+      "measure",
+      "light",
+      "that",
+      "passes",
+      "then",
+      "name",
+      "sort",
+      "everyday",
+      "materials",
+      "classify",
+      "as",
+      "transparent",
+      "translucent",
+      "or",
+      "opaque",
+      "from",
+      "how",
+      "clearly",
+      "an",
+      "object",
+      "is",
+      "seen",
+      "them",
+      "much",
+      "explain",
+      "comes",
+      "material",
+      "not",
+      "its",
+      "colour",
+      "physics",
+      "see",
+      "glass",
+      "partly",
+      "scattered",
+      "hazy",
+      "butter",
+      "paper",
+      "block",
+      "non",
+      "blocks",
+      "shadow",
+      "wood",
+      "cardboard"
+    ]
+  },
+  {
     "id": "simulation:c5-ch07-a01-a-concept-about-what-floats-what-sinks",
     "kind": "simulation",
     "title": "What Floats, What Sinks?",
@@ -11300,50 +11589,6 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "instructor",
       "review",
       "mode"
-    ]
-  },
-  {
-    "id": "simulation:c6-ch11-a01-transparency-translucency-and-opacity",
-    "kind": "simulation",
-    "title": "Transparency, Translucency and Opacity",
-    "summary": "Light, Shadows and Reflections · Class 6 physics",
-    "href": "/simulations#c6-ch11-a01-transparency-translucency-and-opacity",
-    "classLevels": [
-      6
-    ],
-    "subjects": [
-      "physics"
-    ],
-    "conceptIds": [],
-    "releaseMaturity": "catalogued",
-    "tokens": [
-      "transparency",
-      "translucency",
-      "and",
-      "opacity",
-      "light",
-      "shadows",
-      "reflections",
-      "physics",
-      "experimentbench",
-      "use",
-      "variable",
-      "controls",
-      "predict",
-      "observe",
-      "explain",
-      "prompts",
-      "resettable",
-      "safe",
-      "lab",
-      "state",
-      "visible",
-      "invisible",
-      "forces",
-      "or",
-      "particles",
-      "where",
-      "useful"
     ]
   },
   {
