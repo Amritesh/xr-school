@@ -57,7 +57,7 @@ How the scene keeps light from leaking:
   - **Cars:** the three are one instanced model.
   - **Shadows:** only solid objects cast them.
   - **Trays:** each is one merged mesh.
-- **Shown at `/labs/transparency-lab`, not released.** Release needs a module record and an update to the released count (44 in `scripts/lib/simulation-quality-data.ts` and the Python twin). It also needs quality-report entries, which the project rules say must not be hand-edited, and narration clips. Release is your call.
+- **Shown at `/labs/transparency-lab`, not released.** Release needs a module record and an update to the released count (44 in `scripts/lib/simulation-quality-data.ts` and the Python twin). It also needs quality-report entries, which the project rules say must not be hand-edited. Release is your call.
 
 ## Measurements
 
@@ -101,6 +101,13 @@ To rebuild from the Blender scene, run `scripts/blender/build-transparency-lab.s
   - a pointer click on the clear sheet
   - a wrong sort that is refused with a hint
 
+## Narration
+
+12 lines in `NARRATIONS` in `TransparencyLabViewer.tsx`. Each stage has an opening line and a "done" line.
+- **Generated:** on 2026-12-01, with your approval, using `scripts/generate-narration-assets.mjs` (voice en-IN Neerja, storyteller style) into `apps/web/public/narration/`. That is 11 new clips.
+- **Shared line:** "Let's check what you learned. Choose the best answer." already had a clip from Force and Motion. The original file was kept, so that lesson's audio is unchanged.
+- **Checked:** a full play-through requested all 12 clips, and every one loaded (HTTP 200).
+
 ## Screenshots
 
 `docs/releases/transparency-lab-screens/`:
@@ -113,6 +120,5 @@ To rebuild from the Blender scene, run `scripts/blender/build-transparency-lab.s
 ## Not done or not tested
 
 - **No headset test.** Controller grab, trigger on the torch and sheets, and teleport spots are written but have never been tried on a Quest. The real Quest frame rate is unmeasured.
-- **Narration clips are not generated.** The 12 lines are in `NARRATIONS` in `TransparencyLabViewer.tsx`. Generating them calls an online voice service and needs your approval. Until then the clips 404 and only captions show.
 - **Not released.** See "Rulings".
 - **No testing with children yet.**
