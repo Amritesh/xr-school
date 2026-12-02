@@ -1,0 +1,72 @@
+[
+  {
+    "file": "lab-room.glb",
+    "source": "scripts/blender/build_combustion_lab.py + export_combustion_kit.py; Poly Haven: chemistry_set, vintage_microscope, potted_plant_01, potted_plant_02, book_encyclopedia_set_01, painted_wooden_shelves, wooden_display_shelves_01, mounted_fluorescent_lights, metal_stool_02, wall_clock; laminate_floor_02, painted_plaster_wall, wood_table_001, kitchen_wood textures",
+    "author": "Poly Haven contributors (see tmp/combustion-lab/sources/SOURCES.json and docs/releases/combustion-flame-blender-scene.md); XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Decimated Poly Haven meshes; plain materials merged into shared vertex-colour materials; box-projected textures baked to 1K with UVs; text converted to mesh; meshopt compression",
+    "bytes": 2861988,
+    "sha256": "b0af5262bf6c4b30be44c10eb0122cdeb8e2afb991871e273d5e840cd4f27071",
+    "triangles": 61844
+  },
+  {
+    "file": "s1-bench.glb",
+    "source": "scripts/blender/build_combustion_lab.py + export_combustion_kit.py; Poly Haven: magnifying_glass_01, korean_fire_extinguisher_01; wood_table_001, kitchen_wood textures",
+    "author": "Poly Haven contributors (see tmp/combustion-lab/sources/SOURCES.json and docs/releases/combustion-flame-blender-scene.md); XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Decimated Poly Haven meshes; plain materials merged into shared vertex-colour materials; box-projected textures baked to 1K with UVs; text converted to mesh; meshopt compression",
+    "bytes": 757280,
+    "sha256": "a040703246daecca65365216e7646ad0cce1b846de83542033fa1bb839cbbf89",
+    "triangles": 16948
+  },
+  {
+    "file": "s2-triangle.glb",
+    "source": "scripts/blender/build_combustion_lab.py + export_combustion_kit.py; wood_table_001 texture (Poly Haven)",
+    "author": "Poly Haven contributors (see tmp/combustion-lab/sources/SOURCES.json and docs/releases/combustion-flame-blender-scene.md); XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Decimated Poly Haven meshes; plain materials merged into shared vertex-colour materials; box-projected textures baked to 1K with UVs; text converted to mesh; meshopt compression",
+    "bytes": 259072,
+    "sha256": "345ddaeb2bdc4d2df652685aa3b652ee57007236d4a984dd8c290f2e07738ac7",
+    "triangles": 4632
+  },
+  {
+    "file": "s3-zones.glb",
+    "source": "scripts/blender/build_combustion_lab.py + export_combustion_kit.py; Poly Haven: magnifying_glass_01; wood_table_001 texture",
+    "author": "Poly Haven contributors (see tmp/combustion-lab/sources/SOURCES.json and docs/releases/combustion-flame-blender-scene.md); XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Decimated Poly Haven meshes; plain materials merged into shared vertex-colour materials; box-projected textures baked to 1K with UVs; text converted to mesh; meshopt compression",
+    "bytes": 459996,
+    "sha256": "3da6bc2aa88b2efa82f00d9626593b27a28e24d08ba0b8cbfbe7680ea6443f61",
+    "triangles": 18810
+  },
+  {
+    "file": "s4-types.glb",
+    "source": "scripts/blender/build_combustion_lab.py + export_combustion_kit.py; Poly Haven: bunsen_burner; wood_table_001, kitchen_wood textures",
+    "author": "Poly Haven contributors (see tmp/combustion-lab/sources/SOURCES.json and docs/releases/combustion-flame-blender-scene.md); XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Decimated Poly Haven meshes; plain materials merged into shared vertex-colour materials; box-projected textures baked to 1K with UVs; text converted to mesh; meshopt compression",
+    "bytes": 1107656,
+    "sha256": "b898bbff48431e9b1a4fe98ac1665dffe27a62d41ee5e0138e31560206dff8f8",
+    "triangles": 13742
+  },
+  {
+    "file": "s5-uses.glb",
+    "source": "scripts/blender/build_combustion_lab.py + export_combustion_kit.py; wood_table_001, kitchen_wood, laminate_floor_02 textures (Poly Haven)",
+    "author": "Poly Haven contributors (see tmp/combustion-lab/sources/SOURCES.json and docs/releases/combustion-flame-blender-scene.md); XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Decimated Poly Haven meshes; plain materials merged into shared vertex-colour materials; box-projected textures baked to 1K with UVs; text converted to mesh; meshopt compression",
+    "bytes": 786804,
+    "sha256": "afc50857c27134c0166965f570fb6400b41406c43c6597833960510449de35b3",
+    "triangles": 17724
+  },
+  {
+    "file": "s6-safety.glb",
+    "source": "scripts/blender/build_combustion_lab.py + export_combustion_kit.py; Poly Haven: fire_alarm, korean_fire_extinguisher_01; kitchen_wood, wood_table_001 textures",
+    "author": "Poly Haven contributors (see tmp/combustion-lab/sources/SOURCES.json and docs/releases/combustion-flame-blender-scene.md); XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Decimated Poly Haven meshes; plain materials merged into shared vertex-colour materials; box-projected textures baked to 1K with UVs; text converted to mesh; meshopt compression",
+    "bytes": 1465452,
+    "sha256": "b04b9cd497e6f496208b67062495b8201c48c4bb8624f87a7d2756680f656612",
+    "triangles": 14453
+  }
+]

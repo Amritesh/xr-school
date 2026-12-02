@@ -1302,6 +1302,9 @@ def station2():
     # reset button on pedestal
     btn = cyl("S2_ResetButton", 0.05, 0.02, (0.42, -0.12, 0.78), coll, M["neon_purple"], seg=32, bev=0.004)
     btn.parent = root
+    # ledge where removed tokens rest (XR: tokens snap here when pulled out of the frame)
+    tray = box("S2_TokenTray", (1.1, 0.16, 0.03), (0, -0.21, 0.79), coll, M["navy_panel"], bev=0.01)
+    tray.parent = root
     station_marker(2, (-2.0, -1.0), coll)
 
 
@@ -1551,6 +1554,13 @@ def station5():
         exhibit.rotation_euler = (0, 0, math.radians(-90))
         box(f"S5_Tag{i}", (0.02, 0.36, 0.09), (5.1, y, top + 0.1), coll, glow, bev=0.01)
         text(f"S5_Tag{i}_Text", label, (5.088, y, top + 0.1), coll, M["text_white"], 0.05, rot=(90, 0, -90))
+        # energy-transfer arrow: XR overlay revealed when the exhibit is selected, hidden in stills
+        shaft = cyl(f"S5_Arrow_{label}", 0.012, 0.16, (5.4, y, top + 0.42), coll, glow, seg=12)
+        head = cyl(f"S5_Arrow_{label}_Head", 0.035, 0.06, (5.4, y, top + 0.58), coll, glow, seg=16, r2=0.0)
+        head.parent = shaft
+        head.location = (0, 0, 0.16)
+        for o in (shaft, head):
+            o.hide_render = True
     station_marker(5, (3.6, -2.4), coll)
 
 
@@ -1563,6 +1573,8 @@ def station6():
     text("S6_ExitSign_Text", "EXIT →", (2.9, yw + 0.075, 2.5), coll, M["text_white"], 0.1, rot=(90, 0, 180))
     # fire alarm pull station (Poly Haven), right of door
     import_model("fire_alarm", coll, (3.75, yw + 0.005, 1.35), rot_z=math.radians(180), scale=1.6, name="PH_S6_FireAlarm")
+    beacon_mat = principled("M_Alarm_Beacon", 0xd8231f, 0.3, emit=0xff2a1a, emit_strength=0.6)
+    beacon = sphere("S6_AlarmBeacon", 0.06, (3.75, yw + 0.01, 1.72), coll, beacon_mat, scale=(1, 0.6, 1))
     # fire blanket wall pouch
     pouch = box("S6_FireBlanket", (0.32, 0.07, 0.38), (1.6, yw + 0.045, 1.5), coll, M["blanket_red"], bev=0.03)
     for k, x in enumerate((-0.07, 0.07)):
