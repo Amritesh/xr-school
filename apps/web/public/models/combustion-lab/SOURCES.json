@@ -5,8 +5,8 @@
     "author": "Poly Haven contributors (see tmp/combustion-lab/sources/SOURCES.json and docs/releases/combustion-flame-blender-scene.md); XR School project",
     "license": "CC0-1.0",
     "modifications": "Decimated Poly Haven meshes; plain materials merged into shared vertex-colour materials; box-projected textures baked to 1K with UVs; text converted to mesh; meshopt compression",
-    "bytes": 2861988,
-    "sha256": "b0af5262bf6c4b30be44c10eb0122cdeb8e2afb991871e273d5e840cd4f27071",
+    "bytes": 2861940,
+    "sha256": "47c803db243d55b512264ee4a688aea3ace8aa896c441cba841442dc2da9ea16",
     "triangles": 61844
   },
   {
@@ -16,7 +16,7 @@
     "license": "CC0-1.0",
     "modifications": "Decimated Poly Haven meshes; plain materials merged into shared vertex-colour materials; box-projected textures baked to 1K with UVs; text converted to mesh; meshopt compression",
     "bytes": 757280,
-    "sha256": "a040703246daecca65365216e7646ad0cce1b846de83542033fa1bb839cbbf89",
+    "sha256": "d3324a05e0e72d2c0dd03f0cdc24ffc357efbb44edf3b71eec35e7794e0f5b55",
     "triangles": 16948
   },
   {
@@ -25,8 +25,8 @@
     "author": "Poly Haven contributors (see tmp/combustion-lab/sources/SOURCES.json and docs/releases/combustion-flame-blender-scene.md); XR School project",
     "license": "CC0-1.0",
     "modifications": "Decimated Poly Haven meshes; plain materials merged into shared vertex-colour materials; box-projected textures baked to 1K with UVs; text converted to mesh; meshopt compression",
-    "bytes": 259072,
-    "sha256": "345ddaeb2bdc4d2df652685aa3b652ee57007236d4a984dd8c290f2e07738ac7",
+    "bytes": 259148,
+    "sha256": "0acf6c8f3bb8f9665ea85baf6b6525a8dac6603e99a8e1d7749b144807af32fd",
     "triangles": 4632
   },
   {
@@ -35,8 +35,8 @@
     "author": "Poly Haven contributors (see tmp/combustion-lab/sources/SOURCES.json and docs/releases/combustion-flame-blender-scene.md); XR School project",
     "license": "CC0-1.0",
     "modifications": "Decimated Poly Haven meshes; plain materials merged into shared vertex-colour materials; box-projected textures baked to 1K with UVs; text converted to mesh; meshopt compression",
-    "bytes": 459996,
-    "sha256": "3da6bc2aa88b2efa82f00d9626593b27a28e24d08ba0b8cbfbe7680ea6443f61",
+    "bytes": 460104,
+    "sha256": "a841039ae9d15acc887abd3a89e07c2b85a6c58daeef15462d4e2c8aa08a3670",
     "triangles": 18810
   },
   {
@@ -65,8 +65,8 @@
     "author": "Poly Haven contributors (see tmp/combustion-lab/sources/SOURCES.json and docs/releases/combustion-flame-blender-scene.md); XR School project",
     "license": "CC0-1.0",
     "modifications": "Decimated Poly Haven meshes; plain materials merged into shared vertex-colour materials; box-projected textures baked to 1K with UVs; text converted to mesh; meshopt compression",
-    "bytes": 1465452,
-    "sha256": "b04b9cd497e6f496208b67062495b8201c48c4bb8624f87a7d2756680f656612",
+    "bytes": 1465468,
+    "sha256": "1f3273869d4d61a03da49786f728f8e54200a7171d339135d016607ccb153ef7",
     "triangles": 14453
   }
 ]

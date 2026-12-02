@@ -1248,7 +1248,7 @@ def station2():
     hgt = s * math.sqrt(3) / 2
     big = 2 * s
     big_h = big * math.sqrt(3) / 2
-    cz = 0.78 + 0.09 + big_h / 3 + 0.05
+    cz = 0.78 + 0.09 + big_h / 3 - 0.03  # top token centre stays below 1.5 m (seated reach)
     # frame: outer triangle rim + back plate
     frame = mesh_obj("S2_Frame_Back", tri_bm(big * 1.12, 0.03), coll, M["navy"])
     place(frame, (0, 0.06, cz))
@@ -1612,8 +1612,8 @@ def station6():
     for k, (label, col) in enumerate(choices):
         m = principled(f"M_S6_Choice{k}", col, 0.4, emit=col, emit_strength=1.4)
         x = -1.6 - k * 0.0
-        box(f"S6_Choice{k}", (0.9, 0.04, 0.22), (-2.3, yw + 0.03, 2.0 - k * 0.3), coll, m, bev=0.04, seg=4)
-        text(f"S6_Choice{k}_Text", label, (-2.3, yw + 0.055, 2.0 - k * 0.3), coll, M["text_white"], 0.07,
+        box(f"S6_Choice{k}", (0.9, 0.04, 0.22), (-2.3, yw + 0.03, 1.45 - k * 0.27), coll, m, bev=0.04, seg=4)
+        text(f"S6_Choice{k}_Text", label, (-2.3, yw + 0.055, 1.45 - k * 0.27), coll, M["text_white"], 0.07,
              rot=(90, 0, 180))
     station_marker(6, (0.6, -3.3), coll)
 
