@@ -24,12 +24,21 @@ import {
   type CombustionState,
   type Token,
 } from '@/lib/combustionLabLesson';
-import { actionForTarget, choicesFor, hudChoicesFor, tokenReleaseResult, trayButtonsFor } from '@/lib/combustionLabInput';
+import {
+  actionForTarget,
+  choicesFor,
+  endsGrab,
+  hudChoicesFor,
+  startsGrab,
+  suggestedTarget,
+  tokenReleaseResult,
+  trayButtonsFor,
+} from '@/lib/combustionLabInput';
 import {
   GRAB_TARGETS,
   REMOVE_DISTANCE,
   createCombustionLabScene,
-  targetsFor,
+  vrYawFor,
   type CombustionLabScene,
   type CombustionTargetId,
 } from '@/lib/combustionLabScene';
@@ -226,7 +235,12 @@ export default function CombustionLabViewer() {
       const guidedCamera = createGuidedCamera(camera, renderer.domElement, { transitionSeconds: 0.8 });
       guidedCamera.focusOn(world.focusFor(stateRef.current.scene), { animate: false });
       host.resources.register('combustion-lab-camera', () => guidedCamera.dispose());
-      let framed: CombustionSceneId = stateRef.current.scene;
+      let framed: CombustionSceneId | null = stateRef.current.scene;
+      const placeRig = (scene: CombustionSceneId) => {
+        vrRig.rig.position.copy(world.vrSpotFor(scene));
+        vrRig.rig.rotation.set(0, vrYawFor(scene), 0);
+        vrRig.rig.updateMatrixWorld(true);
+      };
 
       const hud = createVrHudPanel({ scene });
       host.resources.register('combustion-lab-hud', () => hud.dispose());
@@ -351,14 +365,25 @@ export default function CombustionLabViewer() {
       renderer.domElement.addEventListener('pointerdown', onPointerDown);
       window.addEventListener('pointerup', onPointerUp);
       const onSqueezeStart = (event: { target: unknown }) => {
-        beginGrab(event.target as THREE.Object3D);
+        if (startsGrab(grab?.source ?? null)) beginGrab(event.target as THREE.Object3D);
       };
-      const onSqueezeEnd = () => endGrab(false);
-      const onSessionEnd = () => endGrab(true);
+      const onSqueezeEnd = (event: { target: unknown }) => {
+        if (endsGrab(grab?.source ?? null, event.target as object)) endGrab(false);
+      };
+      // Registered after the rig's own listeners: put the learner at the current station, facing it.
+      const onSessionStart = () => {
+        placeRig(stateRef.current.scene);
+        framed = stateRef.current.scene;
+      };
+      const onSessionEnd = () => {
+        endGrab(true);
+        framed = null; // refocus the desktop camera on the current station
+      };
       for (const controller of vrRig.controllers) {
         controller.addEventListener('squeezestart', onSqueezeStart);
         controller.addEventListener('squeezeend', onSqueezeEnd);
       }
+      renderer.xr.addEventListener('sessionstart', onSessionStart);
       renderer.xr.addEventListener('sessionend', onSessionEnd);
       host.resources.register('combustion-lab-input', () => {
         renderer.domElement.removeEventListener('pointermove', onPointerMove);
@@ -368,6 +393,7 @@ export default function CombustionLabViewer() {
           controller.removeEventListener('squeezestart', onSqueezeStart);
           controller.removeEventListener('squeezeend', onSqueezeEnd);
         }
+        renderer.xr.removeEventListener('sessionstart', onSessionStart);
         renderer.xr.removeEventListener('sessionend', onSessionEnd);
       });
 
@@ -394,14 +420,12 @@ export default function CombustionLabViewer() {
         if (current.scene !== framed) {
           framed = current.scene;
           if (renderer.xr.isPresenting) {
-            vrRig.rig.position.copy(w.vrSpotFor(current.scene));
-            vrRig.rig.rotation.set(0, 0, 0);
+            placeRig(current.scene);
           } else {
             guidedCamera.focusOn(w.focusFor(current.scene), { animate: !reducedMotion });
           }
         }
-        interaction.setSuggested(targetsFor(current.scene).find(id => actionForTarget(id, current) !== null
-          && !isDoneTarget(id, current)));
+        interaction.setSuggested(suggestedTarget(current));
 
         if (renderer.xr.isPresenting) {
           locomotion.update(dt);
@@ -531,15 +555,6 @@ export default function CombustionLabViewer() {
       )}
     </SimulationExperienceShell>
   );
-}
-
-function isDoneTarget(id: CombustionTargetId, state: CombustionState) {
-  const [kind, value] = id.split('-');
-  if (kind === 'intro') return state.intro.found.includes(value as 'wax');
-  if (kind === 'zone') return state.zones.inspected.includes(value as 'inner');
-  if (kind === 'use') return state.uses.matched.includes(value as 'cooking');
-  if (kind === 'token') return state.triangle.everRemoved.includes(value as Token);
-  return false;
 }
 
 /** What the child has found out so far, shown in the lesson panel. */

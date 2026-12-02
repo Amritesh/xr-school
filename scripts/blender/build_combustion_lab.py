@@ -1359,7 +1359,7 @@ def station3():
         return r * flame_profile((at - zz) / h, peak, 0.55) / norm
     zo, zl, zi = zones
     at_o, at_l, at_i = z0 + 0.4, z0 + 0.24, z0 + 0.07
-    labels = [("Outer Zone", "non-luminous • most oxygen • hottest",
+    labels = [("Outer Zone", "non-luminous • more oxygen • generally hottest",
                ((zone_r(zo, at_o) + zone_r(zl, at_o)) / 2, at_o), 0x5c86ff),
               ("Middle Zone", "luminous yellow • glowing soot", (0.55 * zone_r(zl, at_l), at_l), 0xffc23a),
               ("Inner Zone", "dark • unburnt wax vapour • coolest", (0.35 * zone_r(zi, at_i), at_i), 0xb9a6ff)]
@@ -1402,8 +1402,8 @@ def station4():
     lab_bench("S4_SideBench", coll, (-5.4, -2.4, 0), 2.6, 0.8, rot_z=-90)
     top = 0.92
     burner = None
-    for i, (y, key, title, ok) in enumerate([(-1.75, "Gas", "Complete Combustion", True),
-                                              (-3.05, "Sooty", "Incomplete Combustion", False)]):
+    for i, (y, key, title, ok) in enumerate([(-1.75, "Gas", "Air holes open", True),
+                                              (-3.05, "Sooty", "Air holes nearly closed", False)]):
         enc = enclosure_cylinder(f"S4_Display{i}", coll, (-5.4, y, top))
         if burner is None:
             burner = import_model("bunsen_burner", coll, (-5.4, y, top + 0.05), scale=1.15, name="PH_S4_BurnerA")
@@ -1414,9 +1414,9 @@ def station4():
         # air-hole collar indicator: open (cyan) vs nearly closed (amber)
         cyl(f"S4_AirCollar{i}", 0.033, 0.03, (-5.4, y, top + 0.08), coll, M["neon_cyan"] if ok else M["yellow"],
             seg=24)
-        # header sign
-        sign_mat = principled(f"M_S4_Sign{i}", 0x18b46a if ok else 0xd8342c, 0.4,
-                              emit=0x18b46a if ok else 0xd8342c, emit_strength=1.6)
+        # header sign: describes the air supply only, in one neutral colour, so it never answers
+        # "which display shows more complete combustion?"
+        sign_mat = principled(f"M_S4_Sign{i}", 0x2f6fd0, 0.4, emit=0x2f6fd0, emit_strength=1.6)
         box(f"S4_Sign{i}", (0.03, 0.56, 0.12), (-5.4, y, top + 0.62), coll, sign_mat, bev=0.02)
         text(f"S4_Sign{i}_Text", title, (-5.383, y, top + 0.62), coll, M["text_white"], 0.042, rot=(90, 0, 90))
         cyl(f"S4_SignPost{i}", 0.01, 0.06, (-5.4, y, top + 0.52), coll, M["steel"], seg=8)
@@ -1426,7 +1426,7 @@ def station4():
                top + 0.43 + k * 0.01), coll, M["soot"], seg=12, rings=8)
     box("S4_SootFilm", (0.12, 0.12, 0.004), (-5.4, -3.05, top + 0.495), coll, M["soot"])
     # product cards (reveal targets)
-    for i, (y, lines, col) in enumerate([(-1.75, "CO₂ + H₂O", 0x18b46a), (-3.05, "CO + soot (C)", 0xd8342c)]):
+    for i, (y, lines, col) in enumerate([(-1.75, "CO₂ + H₂O", 0x18b46a), (-3.05, "CO and/or soot", 0xd8342c)]):
         card = principled(f"M_S4_Card{i}", 0xfafafa, 0.6)
         box(f"S4_Card{i}", (0.22, 0.32, 0.008), (-5.05, y, top + 0.004), coll, card, rot=(0, 0, 0), bev=0.004)
         text(f"S4_Card{i}_Text", lines, (-5.05, y, top + 0.01), coll, principled(f"M_S4_CardText{i}", col, 0.5),

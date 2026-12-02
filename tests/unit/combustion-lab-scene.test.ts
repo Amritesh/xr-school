@@ -9,7 +9,7 @@ import {
   type CombustionSceneId,
   type CombustionState,
 } from '../../apps/web/lib/combustionLabLesson';
-import { GRAB_TARGETS, createCombustionLabScene, targetsFor } from '../../apps/web/lib/combustionLabScene';
+import { GRAB_TARGETS, createCombustionLabScene, targetsFor, vrYawFor } from '../../apps/web/lib/combustionLabScene';
 import type { GlbAssetLoader } from '../../apps/web/lib/world-builder/glbAssets';
 
 const fallbackOnly: GlbAssetLoader = {
@@ -144,5 +144,20 @@ describe('combustion lab scene', () => {
     const { scene, world } = await setup();
     world.dispose();
     expect(scene.children).toHaveLength(0);
+  });
+
+  it('faces the learner towards each station after a VR move', async () => {
+    const { world } = await setup();
+    for (const scene of COMBUSTION_SCENES) {
+      const yaw = vrYawFor(scene);
+      const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+      const spot = world.vrSpotFor(scene);
+      const ids = targetsFor(scene);
+      const aim = ids.length
+        ? ids.map(id => centre(world.targets[id])).reduce((a, b) => a.add(b), new THREE.Vector3()).divideScalar(ids.length)
+        : world.focusFor(scene).target;
+      const towards = aim.sub(spot).setY(0).normalize();
+      expect(forward.dot(towards), scene).toBeGreaterThan(0.7);
+    }
   });
 });

@@ -11,7 +11,7 @@ import {
   type CombustionSceneId,
   type CombustionState,
 } from '../../apps/web/lib/combustionLabLesson';
-import { actionForTarget, choicesFor, hudChoicesFor, tokenReleaseResult, trayButtonsFor } from '../../apps/web/lib/combustionLabInput';
+import { actionForTarget, choicesFor, endsGrab, hudChoicesFor, startsGrab, suggestedTarget, tokenReleaseResult, trayButtonsFor } from '../../apps/web/lib/combustionLabInput';
 import { targetsFor } from '../../apps/web/lib/combustionLabScene';
 
 const apply = (state: CombustionState, ...actions: CombustionAction[]) => actions.reduce(reduceCombustion, state);
@@ -97,8 +97,33 @@ describe('combustion lab input', () => {
   it('VR HUD offers Show me and Reset when no answer is pending, and the answers when one is', () => {
     expect(hudChoicesFor(at('triangle')).map(c => c.label)).toEqual(['Show me', 'Reset']);
     expect(hudChoicesFor(at('safety')).map(c => c.label)).toEqual([...SAFETY_SCENARIOS[0].options]);
+    expect(hudChoicesFor(at('types')).map(c => c.label)).toEqual(['Blue flame display', 'Yellow flame display', 'Show me']);
+    const wrongSafety = apply(at('safety'), { type: 'safety-choice', scenario: 0, option: 0 });
+    expect(hudChoicesFor(wrongSafety).map(c => c.label)).toEqual([...SAFETY_SCENARIOS[0].options.slice(0, 2), 'Show me']);
+    const wrongQuiz = apply(at('quiz'), { type: 'answer', option: 1 });
+    expect(hudChoicesFor(wrongQuiz).map(c => c.label)).toEqual([...QUIZ[0].options]);
     expect(hudChoicesFor(at('quiz')).map(c => c.label)).toEqual([...QUIZ[0].options]);
     const done = apply(at('triangle'), ...showMeScript(at('triangle')));
     expect(hudChoicesFor(done)).toEqual([]);
+  });
+
+  it('the suggested-target pulse never gives away an answer', () => {
+    expect(suggestedTarget(at('types'))).toBeUndefined();
+    expect(suggestedTarget(apply(at('types'), { type: 'choose-complete', display: 'blue' }))).toBe('products');
+    expect(suggestedTarget(createCombustionState())).toBeUndefined();
+    expect(suggestedTarget(at('zones'))).toBe('zone-inner');
+    const triangleDone = apply(at('triangle'), ...showMeScript(at('triangle')));
+    expect(suggestedTarget(triangleDone)).toBeUndefined();
+    expect(suggestedTarget(apply(at('triangle'), { type: 'remove-token', token: 'fuel' }))).toBe('triangle-reset');
+  });
+
+  it('one hand at a time: a second squeeze is ignored and only the holding hand lets go', () => {
+    const left = {};
+    const right = {};
+    expect(startsGrab(null)).toBe(true);
+    expect(startsGrab(left)).toBe(false);
+    expect(endsGrab(left, right)).toBe(false);
+    expect(endsGrab(left, left)).toBe(true);
+    expect(endsGrab(null, left)).toBe(false);
   });
 });

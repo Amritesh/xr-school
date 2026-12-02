@@ -127,11 +127,48 @@ export function trayButtonsFor(state: CombustionState): TrayButton[] {
  * choices when one is pending, otherwise Show me and Reset (nothing once the scene is complete).
  */
 export function hudChoicesFor(state: CombustionState): TrayButton[] {
-  const answers = choicesFor(state);
-  if (answers.length > 0) return answers;
-  if (state.scene === 'quiz' || combustionCanContinue(state)) return [];
-  return [
-    { label: 'Show me', action: 'show-me' },
-    { label: 'Reset', action: { type: 'reset-scene' } },
-  ];
+  if (state.scene === 'quiz' || combustionCanContinue(state)) return choicesFor(state);
+  const answers: TrayButton[] = choicesFor(state);
+  if (answers.length === 0) {
+    return [
+      { label: 'Show me', action: 'show-me' },
+      { label: 'Reset', action: { type: 'reset-scene' } },
+    ];
+  }
+  if (answers.length < 3) return [...answers, { label: 'Show me', action: 'show-me' }];
+  // Three answers fill the HUD: after a wrong answer the last slot becomes Show me, so a stuck learner
+  // can always see the safe choice demonstrated (the quiz has no Show me).
+  return state.feedback ? [...answers.slice(0, 2), { label: 'Show me', action: 'show-me' }] : answers;
+}
+
+/**
+ * The target the "click next" pulse points at. It guides discovery but never gives away an answer:
+ * no pulse on the intro finds or on the two displays before the learner chooses.
+ */
+export function suggestedTarget(state: CombustionState): CombustionTargetId | undefined {
+  switch (state.scene) {
+    case 'triangle': {
+      if (state.triangle.removed.length > 0) return 'triangle-reset';
+      const token = (['fuel', 'oxygen', 'heat'] as const).find(t => !state.triangle.everRemoved.includes(t));
+      return token && !combustionCanContinue(state) ? `token-${token}` : undefined;
+    }
+    case 'zones':
+      return ZONES.map(zone => `zone-${zone}` as const).find(id => !state.zones.inspected.includes(id.slice(5) as Zone));
+    case 'types':
+      return state.types.chosen && !state.types.revealed ? 'products' : undefined;
+    case 'uses':
+      return USES.map(use => `use-${use}` as const).find(id => !state.uses.selected.includes(id.slice(4) as (typeof USES)[number]));
+    default:
+      return undefined;
+  }
+}
+
+/** A controller squeeze starts a grab only when no hand is already holding a token. */
+export function startsGrab(holding: object | null): boolean {
+  return holding === null;
+}
+
+/** Only the hand that holds the token can let it go. */
+export function endsGrab(holding: object | null, releasing: object): boolean {
+  return holding !== null && holding === releasing;
 }

@@ -131,6 +131,16 @@ const VR_SPOTS: Record<CombustionSceneId, THREE.Vector3> = {
   quiz: v(0, 0, 1.8),
 };
 
+/**
+ * Rig yaw for a station so the learner faces it after a VR move (same convention as spawnYawRadians in
+ * @xr-school/simulation-web: yaw 0 faces -Z).
+ */
+export function vrYawFor(scene: CombustionSceneId): number {
+  const spot = VR_SPOTS[scene];
+  const target = FOCI[scene].target;
+  return Math.atan2(-(target.x - spot.x), -(target.z - spot.z));
+}
+
 const ZONE_NODES: Record<Zone, string> = { inner: 'S3_Zone_InnerDark', middle: 'S3_Zone_Luminous', outer: 'S3_Zone_Outer' };
 const LABEL_NODES: Record<Zone, string> = { outer: 'S3_Label0', middle: 'S3_Label1', inner: 'S3_Label2' };
 const USE_NODES: Record<Use, string> = { cooking: 'Cooking', transport: 'Transport', heating: 'Heating', electricity: 'Electricity' };
