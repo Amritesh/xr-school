@@ -294,3 +294,30 @@ export function reduceCombustion(state: CombustionState, action: CombustionActio
     }
   }
 }
+
+/**
+ * Narration, two lines per scene: the scene opening and its "done" line. The six scene openings are the
+ * brief's text, word for word (docs/superpowers/specs/2026-12-02-combustion-and-flame-brief.md, section 3).
+ */
+export const COMBUSTION_NARRATIONS = [
+  'Welcome to the combustion lab. This candle is burning because wax provides fuel, oxygen comes from the air, and heat helps the reaction continue. This process is called combustion.',
+  'Fuel, oxygen and heat are all here. Together they keep the candle burning.',
+  'A fire needs three things: fuel, oxygen and enough heat. These are the three parts of the fire triangle. Remove any one of them, and the fire cannot keep burning.',
+  'Each time you took away fuel, oxygen or heat, the flame went out. Put all three back, and it burns again.',
+  'A candle flame has different zones. The inner dark zone contains unburnt wax vapour. The bright middle zone contains glowing soot particles. The outer zone receives more oxygen and is generally the hottest.',
+  'The inner zone is the coolest, the middle zone glows yellow with soot, and the outer zone is generally the hottest.',
+  'When a fuel has enough oxygen, complete combustion can occur. When oxygen is limited, incomplete combustion may produce carbon monoxide or soot. Carbon monoxide is poisonous and cannot be seen or smelled.',
+  'With enough oxygen, a fuel can burn more completely to carbon dioxide and water. With too little, it can make carbon monoxide and soot.',
+  'Combustion is used in many places. It can cook food, power some engines, provide heat and help generate electricity. It is useful, but it must be controlled safely.',
+  'Cooking, engines, heating and power stations all burn fuel. Each one must be controlled safely.',
+  'If you see a fire, do not try to fight it. Move away, alert an adult and follow the emergency plan. Never play with matches, lighters or fire.',
+  'Putting out fires and using extinguishers is a job for trained adults. Your job is to stay safe and get help.',
+  "Let's check what you found out. Choose the best answer.",
+  'Well done! You found the fire triangle, explored the zones of a flame, compared complete and incomplete combustion, and learned how to stay safe around fire. Remember, not every kind of combustion makes a visible flame.',
+] as const;
+
+/** The narration line for a state: the scene opening, or its done line once the scene is complete. */
+export function narrationFor(state: CombustionState): string {
+  const done = state.scene === 'quiz' ? state.quiz.complete : combustionCanContinue(state);
+  return COMBUSTION_NARRATIONS[COMBUSTION_SCENES.indexOf(state.scene) * 2 + (done ? 1 : 0)]!;
+}

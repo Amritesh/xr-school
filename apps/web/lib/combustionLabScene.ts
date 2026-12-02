@@ -27,7 +27,7 @@ type Station = (typeof STATIONS)[number];
 
 export type CombustionTargetId =
   | `intro-${IntroTarget}` | `token-${Token}` | 'triangle-reset' | `zone-${Zone}`
-  | `display-${Display}` | 'products' | `use-${Use}` | `safety-${0 | 1 | 2}`;
+  | `display-${Display}` | 'products' | `use-${Use}`;
 
 const TARGETS_BY_SCENE: Record<CombustionSceneId, CombustionTargetId[]> = {
   intro: ['intro-wax', 'intro-air', 'intro-flame'],
@@ -35,7 +35,8 @@ const TARGETS_BY_SCENE: Record<CombustionSceneId, CombustionTargetId[]> = {
   zones: ['zone-inner', 'zone-middle', 'zone-outer'],
   types: ['display-blue', 'display-yellow', 'products'],
   uses: ['use-cooking', 'use-transport', 'use-heating', 'use-electricity'],
-  safety: ['safety-0', 'safety-1', 'safety-2'],
+  // The wall panels in the safety corner are signs; scenario answers go through the choice buttons / HUD.
+  safety: [],
   quiz: [],
 };
 export const targetsFor = (scene: CombustionSceneId) => TARGETS_BY_SCENE[scene];
@@ -243,9 +244,6 @@ export async function createCombustionLabScene(
     'use-transport': node('S5_Transport'),
     'use-heating': node('S5_Heating'),
     'use-electricity': node('S5_Electricity'),
-    'safety-0': node('S6_Choice0'),
-    'safety-1': node('S6_Choice1'),
-    'safety-2': node('S6_Choice2'),
   } satisfies Record<CombustionTargetId, THREE.Object3D>;
 
   // ---------------------------------------------------------------- tokens: slots and tray places
