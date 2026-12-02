@@ -1,8 +1,14 @@
-# Combustion and Flame: master Blender lab scene (step 1 of the chapter)
+# Combustion and Flame: Blender lab scene and playable chapter
 
-This is the Blender scene for the Grades 6–7 chapter "The Mystery of the Dancing Flame". It was built from the
-chapter brief and its two reference boards. XR interactions and particle effects are the next step and are
-not in this scene.
+The Grades 6–7 chapter "The Mystery of the Dancing Flame", built from the chapter brief and its two reference
+boards. It has two parts:
+
+- **The master Blender scene** (the sections from "Build" to "Assets").
+- **The playable web/XR chapter**, at the preview route `/labs/combustion-lab` (see "Playable chapter").
+
+- **Branch:** `claude/combustion-flame`.
+- **Plan:** `docs/superpowers/plans/2026-12-02-combustion-flame-fx-xr.md`.
+- **Brief text:** `docs/superpowers/specs/2026-12-02-combustion-and-flame-brief.md`.
 
 ## Build
 
@@ -84,15 +90,103 @@ Everything else is original and procedural in `build_combustion_lab.py`: the roo
 candle, flames, fire triangle, cutaway, spirit lamp, test-tube rack, goggles, logs, gas stove, engine, boiler,
 power station, signs and the board.
 
+## Playable chapter
+
+### What the child does
+
+| Scene | Interaction | Fallback (keyboard or button) |
+| --- | --- | --- |
+| 1. The mystery of combustion | Select the wax (fuel), the lid's air vents (oxygen) and the flame (heat). A green ring marks each find. Air particles drift in through the vents. | "Select the …" buttons |
+| 2. The fire triangle | Pull a token out of the frame by mouse drag or controller grip, or select it with the trigger. The centre flame fades out over 0.6 s and a small wisp of smoke rises. "Put the tokens back" relights it. Removing each token once, then restoring, completes the scene. | "Remove the … token", "Put the tokens back" |
+| 3. Inside a flame | Select each zone of the magnified cutaway; its label appears and the zone brightens. Then answer: hottest zone (outer) and luminous zone (middle). | "Look at the … zone", choice buttons |
+| 4. Complete or incomplete | Choose the display with more complete combustion. The feedback points to the open air holes, never to colour alone. Then reveal the product cards and the CO warning. Soot stays inside the sealed display. | Choice buttons |
+| 5. Everyday uses | Select the gas stove, engine, boiler and power station. Each shows a bobbing energy arrow and plays its own quiet ambience. Match each one to its purpose. | "Select the …" buttons, choice buttons |
+| 6. Fire safety | Three situations; choose the safe action. The alarm scenario plays a moderate two-tone alarm with a beacon pulsing at 0.8 Hz. Wrong choices get a hint and never block. | Choice buttons |
+| Quiz | The brief's five assessment questions | Choice buttons |
+
+- **Reset and Show me:** every scene except the quiz has both. Show me plays the scene step by step, one step every 1.2 s, and any input from the learner stops it. In VR, the HUD shows Show me and Reset in its choice slots whenever no answer is pending.
+- **VR:** the trigger selects; the grip grabs a token. Each station has a VR spot. The learner is moved to that spot on each new scene (bounded teleport only). Every target is 0.7–1.5 m high. Tokens are within 1.2 m of the spot and ray targets within 2.0 m.
+
+### Rulings
+
+- **Runtime flames instead of exported meshes:** `apps/web/lib/combustionFlame.ts` uses the same teardrop profile and zone sizes as the Blender asset. There is one shader, and one `InstancedMesh` per variant and zone. The stove's 14 flame tongues cost 2 draw calls.
+- **Particles:** one pooled `THREE.Points` of at most 600 particles (`combustionParticles.ts`). Reduced motion turns them off and lowers flame sway to 30%.
+- **Sounds:** synthesised with Web Audio (`combustionLabSounds.ts`), so there are no audio files and no licences. The alarm gain is ≤ 0.25 and each tone lasts ≥ 1 s.
+- **No shadow map and no ambient occlusion:** the lighting is a hemisphere light, a key light and one warm point light at the candle. This keeps every scene far under the draw-call budget.
+- **Safety wall panels are signs:** their fixed labels do not match each scenario's options, so the answers go through the choice buttons and the HUD.
+- **Preview route:** `/labs/combustion-lab`, like the Transparency Lab. The catalog slug `c8-ch06-a01-combustion-and-ignition-temperature` is not wired yet.
+
+### Web kit
+
+`scripts/blender/build-combustion-kit.sh` rebuilds the scene, then `export_combustion_kit.py` writes seven GLBs to `apps/web/public/models/combustion-lab/`. The export:
+- decimates the Poly Haven meshes;
+- merges plain materials into shared vertex-colour materials;
+- bakes the box-projected textures to 1K with real UVs;
+- turns text into low-resolution mesh;
+- turns the Blender flames into named anchor empties.
+
+The kit totals 148,153 triangles and about 7.7 MB:
+- lab-room 61.8k
+- s1 16.9k
+- s2 4.6k
+- s3 18.8k
+- s4 13.7k
+- s5 17.7k
+- s6 14.5k
+
+`SOURCES.json` records each file's source, authors, licence (CC0-1.0) and hash.
+
+### Measured in headless Chromium (1440 × 900, all render passes counted)
+
+| Scene | Draw calls | Triangles |
+| --- | --- | --- |
+| Intro | 59 | 158,131 |
+| Fire triangle | 76 | 170,987 |
+| Flame zones | 76 | 195,940 |
+| Complete vs incomplete | 53 | 112,819 |
+| Everyday uses | 59 | 130,084 |
+| Fire safety | 64 | 154,407 |
+| Quiz | 73 | 177,318 |
+
+The budget is 120 draw calls and 250,000 triangles.
+
+### Narration
+
+14 lines in `COMBUSTION_NARRATIONS` (`combustionLabLesson.ts`): an opening and a "done" line per scene.
+- The six scene openings are the brief's text, word for word. A unit test checks this against the brief.
+- The clips are in `apps/web/public/narration/`, generated with edge-tts using the repo's storyteller profile (en-IN Neerja Expressive, −8% rate).
+
+### Tests
+
+- **Unit:**
+  - `combustion-lab-lesson`
+  - `combustion-flame`
+  - `combustion-particles`
+  - `combustion-lab-sounds`
+  - `combustion-lab-models`
+  - `combustion-lab-scene`
+  - `combustion-lab-viewer-input`
+  - `combustion-lab-narration`
+- **Browser** (`tests/e2e/combustion-lab.spec.ts`):
+  - drags the fuel token out of the triangle with the mouse;
+  - finishes the whole lesson with only the keyboard and reduced motion, checking the budget in every scene.
+
+### Not tested
+
+- **VR on a Meta Quest headset.** Controller grip/trigger, VR spots and the HUD's Show me / Reset are written but have never run in a headset.
+- **Children.** There has been no classroom or user testing yet.
+- **Real frame rate on Quest.** The numbers above come from desktop Chromium.
+
 ## Known gaps / next steps
 
-- **Quest budget not met yet.** The scene has about 860k base triangles. Most come from the Poly Haven plants
-  (176k + 70k ×2), the books (67k ×5) and the chemistry set (42k). These need decimation or LODs before GLB
-  export. Nothing has been exported to GLB yet.
+- The master `.blend` is still about 860k triangles. That is fine for renders; the web kit is the decimated
+  export (148k).
 - Glass is alpha-blended (no refraction), which suits Quest. Overlapping transparent panes still need an
   overdraw check in the web build.
-- Particle effects (sparks, soot motion, steam, the extinguisher demo) are not built yet. XR wiring (token
-  grab, zone highlight, show-me/reset) is not done either.
+- An extinguisher demo and an "activate the alarm if safe" interaction (brief scene 6) are not built. The
+  alarm is a sound and beacon only.
+- The catalog slug `c8-ch06-a01-combustion-and-ignition-temperature` still needs registering when the lab is
+  released.
 - The emergency numbers on the safety panel (112 / 101) are India-specific placeholders. Confirm them for the
   target region.
 - The science text has not had a subject-expert review yet.
