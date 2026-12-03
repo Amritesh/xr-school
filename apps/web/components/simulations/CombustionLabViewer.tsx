@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { useRouter } from 'next/navigation';
 import type { LessonSnapshot } from '@xr-school/simulation-runtime';
 import SimulationExperienceShell, {
   type ExperiencePreferences,
@@ -43,6 +44,7 @@ import {
   type CombustionTargetId,
 } from '@/lib/combustionLabScene';
 import { createCombustionAudio, loopsFor, soundsFor } from '@/lib/combustionLabSounds';
+import { guideFor, type CombustionGuide } from '@/lib/combustionLabGuide';
 import { createVrHudPanel, type VrHudButtonId, type VrHudContent } from '@/lib/vr/vrHudPanel';
 import { createVrLocomotion } from '@/lib/vr/vrLocomotion';
 import { createVrPlayerRig } from '@/lib/vr/vrPlayerRig';
@@ -125,6 +127,7 @@ export default function CombustionLabViewer() {
   const [vrSupported, setVrSupported] = useState(false);
   const [runtimeError, setRuntimeError] = useState('');
   const [ready, setReady] = useState(false);
+  const router = useRouter();
 
   audioRef.current = preferences.audio;
   const narrate = useCallback((current: CombustionState) => {
@@ -161,6 +164,18 @@ export default function CombustionLabViewer() {
       showMeRef.current = null;
     }
   }, [dispatch]);
+
+  /** Back to station 1 with everything cleared. */
+  const restart = useCallback(() => {
+    showMeRef.current = null;
+    const fresh = createCombustionState();
+    stateRef.current = fresh;
+    worldRef.current?.apply(fresh);
+    hudDirtyRef.current = true;
+    setState(fresh);
+    if (audioRef.current) soundRef.current?.setLoops(loopsFor(fresh));
+    narrate(fresh);
+  }, [narrate]);
 
   useEffect(() => {
     if ('xr' in navigator) {
@@ -398,6 +413,7 @@ export default function CombustionLabViewer() {
       });
 
       let lastStatsAt = 0;
+      let guided: CombustionState | null = null;
       renderUpdate = context => {
         const w = worldRef.current;
         if (!w) return;
@@ -426,6 +442,10 @@ export default function CombustionLabViewer() {
           }
         }
         interaction.setSuggested(suggestedTarget(current));
+        if (current !== guided) {
+          guided = current;
+          w.setGuideArrow(guideFor(current).arrow);
+        }
 
         if (renderer.xr.isPresenting) {
           locomotion.update(dt);
@@ -497,6 +517,12 @@ export default function CombustionLabViewer() {
     onActivate: () => learnerDispatch(choice.action),
   }));
   const tray = trayButtonsFor(state);
+  const guide = useMemo(() => guideFor(state), [state]);
+  const finishChapter = useCallback(() => {
+    stopNarration();
+    void rendererRef.current?.xr.getSession()?.end();
+    router.push('/');
+  }, [router]);
 
   return (
     <SimulationExperienceShell
@@ -513,11 +539,13 @@ export default function CombustionLabViewer() {
         narrate(stateRef.current);
       }}
       onEnterVr={vrSupported ? enterVr : undefined}
-      onPrevious={() => learnerDispatch({ type: 'back' })}
+      onPrevious={() => (state.quiz.complete ? finishChapter() : learnerDispatch({ type: 'back' }))}
+      onRestart={restart}
       onNext={() => learnerDispatch({ type: 'continue' })}
       evidence={evidenceFor(state)}
       completed={state.quiz.complete}
-      completionEyebrow="Lesson complete"
+      completionEyebrow="Chapter complete"
+      completionActionLabel="Finish chapter"
       completionHeadline="You solved the mystery of the dancing flame"
       completionBody="Combustion needs fuel, oxygen and heat. A candle flame has three zones. With too little oxygen, burning can make poisonous carbon monoxide. If you see a fire, move away and get an adult."
       choices={choices}
@@ -532,10 +560,24 @@ export default function CombustionLabViewer() {
         data-ready={ready}
         data-scene={state.scene}
         data-triangle-flame={flameBurning(state) ? 'on' : 'off'}
+        data-guide-next={guide.next.kind}
+        data-guide-station={guide.station}
+        data-guide-step={guide.stepIndex}
         style={{ position: 'absolute', inset: 0 }}
       >
         <SimulationCanvasHost ref={mountRef} className="combustion-lab-world-mount" ariaLabel="Combustion science lab" />
       </div>
+      {started && ready && <GuidePanel guide={guide} />}
+      {started && ready && guide.next.kind === 'continue' && (
+        <button
+          type="button"
+          className="combustion-lab-next-station"
+          data-testid="next-station"
+          onClick={() => learnerDispatch({ type: 'continue' })}
+        >
+          <span aria-hidden="true">✓</span> {guide.next.label} <span aria-hidden="true">→</span>
+        </button>
+      )}
       {started && ready && tray.length > 0 && (
         <section className="combustion-lab-action-tray" aria-label="Combustion lab actions">
           <span>Or use a button</span>
@@ -544,7 +586,8 @@ export default function CombustionLabViewer() {
               <button
                 key={button.label}
                 type="button"
-                className="secondary"
+                className={button.label === guide.trayLabel ? 'secondary is-next' : 'secondary'}
+                aria-describedby={button.label === guide.trayLabel ? 'combustion-guide-now' : undefined}
                 onClick={() => (button.action === 'show-me' ? startShowMe() : learnerDispatch(button.action))}
               >
                 {button.label}
@@ -554,6 +597,39 @@ export default function CombustionLabViewer() {
         </section>
       )}
     </SimulationExperienceShell>
+  );
+}
+
+/** The journey: every station in order, the current station's steps, and what to do right now. */
+function GuidePanel({ guide }: { guide: CombustionGuide }) {
+  return (
+    <nav className="combustion-lab-guide" data-next={guide.next.kind} aria-label="Chapter steps">
+      <span className="combustion-lab-guide__eyebrow">Your path · station {guide.station} of {guide.stations.length}</span>
+      <ol>
+        {guide.stations.map((station, index) => (
+          <li key={station.id} data-status={station.status} aria-current={station.status === 'current' ? 'step' : undefined}>
+            <span className="combustion-lab-guide__dot" aria-hidden="true">{station.status === 'done' ? '✓' : index + 1}</span>
+            <span>{station.name}</span>
+            {station.status === 'current' && guide.next.kind !== 'finish' && (
+              <ul>
+                {guide.steps.map((step, stepIndex) => (
+                  <li key={step.label} data-done={step.done} data-now={stepIndex === guide.stepIndex}>
+                    <span aria-hidden="true">{step.done ? '✓' : stepIndex === guide.stepIndex ? '▶' : '○'}</span>
+                    {step.label}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p id="combustion-guide-now" className="combustion-lab-guide__now" role="status">
+        <strong>{guide.next.kind === 'continue' || guide.next.kind === 'finish' ? 'Next' : 'Now'}</strong>
+        {guide.next.label}
+        {guide.next.kind === 'act' && guide.arrow && ' (look for the yellow arrow)'}
+        {guide.next.kind === 'choose' && ' (buttons at the bottom)'}
+      </p>
+    </nav>
   );
 }
 
@@ -577,11 +653,18 @@ function evidenceFor(state: CombustionState): string[] {
 function hudContent(state: CombustionState): VrHudContent {
   const index = COMBUSTION_SCENES.indexOf(state.scene);
   const canGoOn = combustionCanContinue(state);
+  const guide = guideFor(state);
+  const step = guide.stepIndex < guide.steps.length ? ` · step ${guide.stepIndex + 1} of ${guide.steps.length}` : '';
+  const hint = guide.next.kind === 'finish'
+    ? 'Chapter complete! Press Exit to finish.'
+    : canGoOn
+      ? `${guide.next.label}. Press Next.`
+      : `Now: ${guide.next.label}. ${guide.arrow ? 'Follow the yellow arrow. ' : ''}${VR_HINTS[state.scene] ?? ''}`;
   return {
-    eyebrow: `Station ${index + 1} of ${COMBUSTION_SCENES.length}`,
+    eyebrow: `Station ${index + 1} of ${COMBUSTION_SCENES.length}${step}`,
     title: SCENE_TITLES[state.scene],
     body: state.feedback ?? combustionPrompt(state),
-    hint: canGoOn ? 'Done! Press Next.' : VR_HINTS[state.scene],
+    hint,
     choices: hudChoicesFor(state).map(choice => ({ label: choice.label })),
     buttons: [
       ...(index > 0 ? (['previous'] as const) : []),

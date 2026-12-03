@@ -160,4 +160,23 @@ describe('combustion lab scene', () => {
       expect(forward.dot(towards), scene).toBeGreaterThan(0.7);
     }
   });
+
+  it('hovers a guide arrow above the next target, and hides it when there is none', async () => {
+    const { world, run } = await setup();
+    world.apply(at('triangle'));
+    world.setGuideArrow(['token-fuel']);
+    run(0.5);
+    const arrow = world.guideArrow();
+    expect(arrow.visible).toBe(true);
+    const token = world.targets['token-fuel'];
+    token.updateWorldMatrix(true, true);
+    const box = new THREE.Box3().setFromObject(token);
+    const c = box.getCenter(new THREE.Vector3());
+    expect(Math.hypot(arrow.position.x - c.x, arrow.position.z - c.z)).toBeLessThan(0.01);
+    expect(arrow.position.y).toBeGreaterThan(box.max.y);
+    expect(arrow.position.y).toBeLessThan(box.max.y + 0.5);
+    world.setGuideArrow(null);
+    run(0.1);
+    expect(world.guideArrow().visible).toBe(false);
+  });
 });

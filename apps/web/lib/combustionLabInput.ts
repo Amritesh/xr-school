@@ -101,6 +101,11 @@ const TARGET_BUTTONS: Partial<Record<CombustionTargetId, string>> = {
   'use-electricity': 'Select the power station',
 };
 
+/** The tray button text for a scene target, if it has one. */
+export function targetButtonLabel(id: CombustionTargetId): string | undefined {
+  return TARGET_BUTTONS[id];
+}
+
 export interface TrayButton {
   label: string;
   /** 'show-me' plays showMeScript(state) step by step; everything else is dispatched directly. */

@@ -387,8 +387,48 @@ export async function createCombustionLabScene(
     alarmOn = state.scene === 'safety' && state.safety.current === ALARM_SCENARIO && !state.safety.answered[ALARM_SCENARIO];
   }
 
+  // Guide arrow: a bright downward arrow that bobs above whatever the learner should click next.
+  const guideMaterial = new THREE.MeshBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true });
+  const guideHead = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.07, 16), guideMaterial);
+  guideHead.rotation.x = Math.PI;
+  guideHead.position.y = 0.035;
+  const guideShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.07, 8), guideMaterial);
+  guideShaft.position.y = 0.105;
+  const guide = new THREE.Group();
+  guide.name = 'guide-arrow';
+  guide.add(guideHead, guideShaft);
+  for (const part of [guideHead, guideShaft]) part.renderOrder = 999;
+  guide.scale.setScalar(1.6);
+  guide.visible = false;
+  root.add(guide);
+  let guideIds: CombustionTargetId[] | null = null;
+  const guideBox = new THREE.Box3();
+  const guideScratch = new THREE.Box3();
+
+  function placeGuide() {
+    if (!guideIds?.length) {
+      guide.visible = false;
+      return;
+    }
+    guideBox.makeEmpty();
+    for (const id of guideIds) {
+      const target = targets[id];
+      target.updateWorldMatrix(true, true);
+      guideBox.union(guideScratch.setFromObject(target));
+    }
+    if (guideBox.isEmpty()) {
+      guide.visible = false;
+      return;
+    }
+    const centre = guideBox.getCenter(new THREE.Vector3());
+    const bob = reducedMotion ? 0 : 0.03 * (0.5 + 0.5 * Math.sin(time * 4));
+    guide.position.set(centre.x, guideBox.max.y + 0.05 + bob, centre.z);
+    guide.visible = true;
+  }
+
   function update(dt: number) {
     time += dt;
+    placeGuide();
     flames.update(dt);
     particles.update(dt);
     beaconLevel = alarmOn ? 0.6 + 1.4 * (0.5 + 0.5 * Math.sin(time * Math.PI * 2 * BEACON_HZ)) : 0;
@@ -415,6 +455,12 @@ export async function createCombustionLabScene(
     labelVisible: (zone: Zone) => labels[zone].visible,
     productsVisible: () => products.every(object => object.visible),
     arrowVisible: (use: Use) => arrows[use].visible,
+    /** Points the guide arrow at these targets (their combined centre); null hides it. */
+    setGuideArrow(ids: readonly CombustionTargetId[] | null) {
+      guideIds = ids ? [...ids] : null;
+      placeGuide();
+    },
+    guideArrow: () => ({ visible: guide.visible, position: guide.position.clone() }),
     sootBounds: () => sootBox.clone(),
     particlePositions(): THREE.Vector3[] {
       const position = particles.object.geometry.getAttribute('position');
@@ -430,6 +476,7 @@ export async function createCombustionLabScene(
       particles.dispose();
       pickMaterial.dispose();
       introMarker.dispose();
+      guideMaterial.dispose();
       for (const material of unlit.values()) material.dispose();
       disposeObjectTree(root);
       scene.remove(root);

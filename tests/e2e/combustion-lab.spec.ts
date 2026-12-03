@@ -69,10 +69,23 @@ test.describe('combustion lab', () => {
 
     await expectInsideBudget(page);
     await expect(page.getByRole('button', { name: 'Continue' })).toHaveCount(0);
+    // The path panel says where the learner is and what to do first.
+    const path = page.getByRole('navigation', { name: 'Chapter steps' });
+    await expect(path).toContainText('station 1 of 7');
+    await expect(path.getByRole('status')).toContainText('Find the fuel');
     await press(page, 'Select the wax (fuel)');
+    await expect(lab(page)).toHaveAttribute('data-guide-step', '1');
     await press(page, 'Select the air vents (oxygen)');
     await press(page, 'Select the flame (heat)');
-    await next(page, 'triangle');
+    // A finished station names the next one, with one button to go there.
+    const go = page.getByTestId('next-station');
+    await expect(go).toContainText('Go to station 2: Fire triangle');
+    await go.focus();
+    await page.keyboard.press('Enter');
+    await expect(lab(page)).toHaveAttribute('data-scene', 'triangle');
+    await expect(path).toContainText('station 2 of 7');
+    // The next thing to press is marked in the tray.
+    await expect(page.locator('.combustion-lab-action-tray button.is-next')).toHaveText('Remove the fuel token');
 
     await expectInsideBudget(page);
     await press(page, 'Remove the fuel token');
@@ -126,6 +139,11 @@ test.describe('combustion lab', () => {
     }
     await expect(page.getByText('You solved the mystery of the dancing flame')).toBeVisible();
     console.log('combustion lab budget per scene', JSON.stringify(measured));
+    // The chapter can be closed.
+    const finish = page.getByRole('button', { name: 'Finish chapter' });
+    await finish.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/$/);
   });
 });
 
