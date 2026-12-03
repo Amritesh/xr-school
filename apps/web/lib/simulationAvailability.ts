@@ -103,6 +103,12 @@ const AUTHORED_SIMULATION_PRESENTATION_OVERRIDES: Readonly<Record<
     topic: 'Force and Pressure',
     archetype: 'interactive 3D',
   },
+  'sim-c08-ch06-a01-combustion-and-ignition-temperature': {
+    color: '#fb923c',
+    classLevels: [8],
+    topic: 'Combustion and Flame',
+    archetype: 'interactive 3D',
+  },
   'sim-c10-ch02-a01-introduction-to-acids-and-bases-and-litmus-test': {
     color: '#22c55e',
     classLevels: [10],

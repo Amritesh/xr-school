@@ -10382,6 +10382,15 @@ export const RELEASED_SIMULATION_CATALOG = [
     "evidenceMaturity": "internalQA"
   },
   {
+    "id": "sim-c08-ch06-a01-combustion-and-ignition-temperature",
+    "slug": "c8-ch06-a01-combustion-and-ignition-temperature",
+    "title": "Combustion and Flame: The Mystery of the Dancing Flame",
+    "href": "/simulations/c8-ch06-a01-combustion-and-ignition-temperature",
+    "releaseMaturity": "internalQA",
+    "publicationStatus": "released",
+    "evidenceMaturity": "internalQA"
+  },
+  {
     "id": "sim-c10-ch02-a01-introduction-to-acids-and-bases-and-litmus-test",
     "slug": "c10-ch02-a01-introduction-to-acids-and-bases-and-litmus-test",
     "title": "Acids, Bases & Neutralisation",

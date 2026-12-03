@@ -22,13 +22,14 @@
     },
     {
       "file": "xr-school-implemented-simulations-quality-report.pdf",
-      "pages": 52,
+      "pages": 53,
       "representativePages": [
         1,
-        26,
-        52
+        3,
+        27,
+        53
       ],
-      "sha256": "9a5655dbfd772d1313f18bf222b38449a51a2600482ccd4347fb3afc12e175e0",
+      "sha256": "de19e37e566bf56a976a39d83adf2fc7b11e62056b59b0a28bb54bf9c47d59de",
       "checks": [
         "no clipping",
         "readable hierarchy",

@@ -491,13 +491,15 @@
 }
 
 .force-motion-world-mount,
-.transparency-lab-world-mount {
+.transparency-lab-world-mount,
+.combustion-lab-world-mount {
   width: 100%;
   height: 100%;
 }
 
 .force-motion-action-tray,
-.transparency-lab-action-tray {
+.transparency-lab-action-tray,
+.combustion-lab-action-tray {
   position: absolute;
   z-index: 5;
   right: 16px;
@@ -514,7 +516,8 @@
 }
 
 .force-motion-action-tray > span,
-.transparency-lab-action-tray > span {
+.transparency-lab-action-tray > span,
+.combustion-lab-action-tray > span {
   color: #94a3b8;
   font-size: .65rem;
   font-weight: 900;
@@ -523,23 +526,163 @@
 }
 
 .force-motion-action-tray > strong,
-.transparency-lab-action-tray > strong {
+.transparency-lab-action-tray > strong,
+.combustion-lab-action-tray > strong {
   font-size: .93rem;
   line-height: 1.35;
 }
 
 .force-motion-action-tray > div,
-.transparency-lab-action-tray > div {
+.transparency-lab-action-tray > div,
+.combustion-lab-action-tray > div {
   display: grid;
   gap: 6px;
 }
 
 .force-motion-action-tray button,
-.transparency-lab-action-tray button {
+.transparency-lab-action-tray button,
+.combustion-lab-action-tray button {
   justify-content: flex-start;
   width: 100%;
   min-height: 38px;
   text-align: left;
+}
+
+/* Combustion lab: where-to-go-next guidance */
+.combustion-lab-guide {
+  position: absolute;
+  z-index: 5;
+  top: 140px;
+  left: 16px;
+  width: min(270px, calc(100vw - 32px));
+  max-height: calc(100% - 140px - 150px);
+  overflow-y: auto;
+  padding: 10px 12px;
+  border: 1px solid rgba(148, 163, 184, .24);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, .88);
+  box-shadow: 0 18px 60px rgba(2, 6, 12, .32);
+  backdrop-filter: blur(16px);
+  font-size: .78rem;
+}
+
+.combustion-lab-guide__eyebrow {
+  color: #94a3b8;
+  font-size: .62rem;
+  font-weight: 900;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.combustion-lab-guide ol {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.combustion-lab-guide ol > li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  align-items: center;
+  gap: 2px 8px;
+  color: #64748b;
+}
+
+.combustion-lab-guide ol > li[data-status="done"] { color: #86efac; }
+.combustion-lab-guide ol > li[data-status="current"] { color: #f8fafc; font-weight: 800; }
+
+.combustion-lab-guide__dot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: .7rem;
+}
+
+.combustion-lab-guide ol > li[data-status="current"] > .combustion-lab-guide__dot {
+  border-color: #ffd23f;
+  background: #ffd23f;
+  color: #0f172a;
+  animation: combustion-guide-pulse 1.4s ease-in-out infinite;
+}
+
+.combustion-lab-guide ul {
+  grid-column: 2;
+  display: grid;
+  gap: 3px;
+  margin: 4px 0 6px;
+  padding: 0;
+  list-style: none;
+  font-weight: 500;
+}
+
+.combustion-lab-guide ul li { display: flex; gap: 6px; color: #94a3b8; }
+.combustion-lab-guide ul li[data-done="true"] { color: #86efac; text-decoration: line-through; text-decoration-color: rgba(134, 239, 172, .5); }
+.combustion-lab-guide ul li[data-now="true"] { color: #ffd23f; font-weight: 800; }
+
+.combustion-lab-guide__now {
+  display: grid;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 210, 63, .14);
+  color: #fef3c7;
+  line-height: 1.35;
+}
+
+.combustion-lab-guide__now strong {
+  color: #ffd23f;
+  font-size: .62rem;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.combustion-lab-action-tray button.is-next,
+.simulation-experience:has(.combustion-lab-guide[data-next="choose"]) .simulation-experience__investigation-choices button,
+.simulation-experience:has(.combustion-lab-guide[data-next="continue"]) .simulation-experience__mission-actions button:not(.secondary),
+.simulation-experience:has([data-guide-next="finish"]) .simulation-experience__complete-panel button {
+  border-color: #ffd23f;
+  box-shadow: 0 0 0 2px rgba(255, 210, 63, .7);
+  animation: combustion-guide-pulse 1.4s ease-in-out infinite;
+}
+
+.combustion-lab-action-tray button.is-next { border-left-width: 6px; color: #fef3c7; }
+
+.simulation-experience .combustion-lab-next-station {
+  position: absolute;
+  z-index: 7;
+  top: 150px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  padding: 14px 22px;
+  border: 2px solid #ffd23f;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #0f172a;
+  font-size: 1rem;
+  font-weight: 900;
+  box-shadow: 0 18px 60px rgba(2, 6, 12, .4);
+  animation: combustion-guide-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes combustion-guide-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 210, 63, .7); }
+  50% { box-shadow: 0 0 0 8px rgba(255, 210, 63, .15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .combustion-lab-guide *, .combustion-lab-action-tray button.is-next, .combustion-lab-next-station,
+  .simulation-experience:has(.combustion-lab-guide) .simulation-experience__investigation-choices button,
+  .simulation-experience:has(.combustion-lab-guide) .simulation-experience__mission-actions button,
+  .simulation-experience:has(.combustion-lab-guide) .simulation-experience__complete-panel button {
+    animation: none;
+  }
 }
 
 .acid-base-world-mount { width: 100%; height: 100%; }
