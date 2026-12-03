@@ -18,6 +18,11 @@ import { targetsFor, type CombustionTargetId } from './combustionLabScene';
  * thing to do now. Pure, so the browser overlay, the 3D arrow and the VR HUD all say the same thing.
  */
 
+/** The lab's canonical page: CBSE Class 8 Science, Chapter 6, activity 1. */
+export const COMBUSTION_LAB_HREF = '/simulations/c8-ch06-a01-combustion-and-ignition-temperature';
+/** Where "Finish chapter" goes: the Combustion and Flame chapter in the curriculum. */
+export const COMBUSTION_CHAPTER_HREF = '/simulations#chapter-cbse-c8-combustion-and-flame';
+
 /** Short names for the roadmap, in lesson order. */
 export const STATION_NAMES: Record<CombustionSceneId, string> = {
   intro: 'The candle',

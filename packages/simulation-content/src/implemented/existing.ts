@@ -13,6 +13,7 @@ import {
   COLOUR_ADVENTURE_MODULE,
   DIGESTIVE_SYSTEM_MODULE,
   FORCE_MOTION_MODULE,
+  COMBUSTION_MODULE,
   MONEY_TOWN_MODULE,
   POLLINATION_MODULE,
   PREPOSITION_ADVENTURE_MODULE,
@@ -476,6 +477,17 @@ const forceStages = [
   stage('stage-compare', 'Compare the effects of force', 'Review how force changed motion and shape.', ['compare-motion-effects'], ['effects-compared']),
 ];
 
+/** Stage narration is the lab's own scene-opening narration, so the packaged clips are shared. */
+const combustionStages = [
+  stage('intro', 'The Mystery of Combustion', 'Find the fuel, the oxygen and the heat in the candle.', ['select-intro-wax', 'select-intro-air', 'select-intro-flame'], undefined, 'Welcome to the combustion lab. This candle is burning because wax provides fuel, oxygen comes from the air, and heat helps the reaction continue. This process is called combustion.'),
+  stage('triangle', 'The Fire Triangle', 'Remove one token at a time and watch the flame go out, then put the tokens back.', ['remove-token-fuel', 'remove-token-oxygen', 'remove-token-heat', 'restore-tokens'], undefined, 'A fire needs three things: fuel, oxygen and enough heat. These are the three parts of the fire triangle. Remove any one of them, and the fire cannot keep burning.'),
+  stage('zones', 'Inside a Candle Flame', 'Inspect each flame zone, then choose the hottest and the luminous zone.', ['inspect-zone-inner', 'inspect-zone-middle', 'inspect-zone-outer', 'answer-zone-hottest', 'answer-zone-luminous'], undefined, 'A candle flame has different zones. The inner dark zone contains unburnt wax vapour. The bright middle zone contains glowing soot particles. The outer zone receives more oxygen and is generally the hottest.'),
+  stage('types', 'Complete or Incomplete?', 'Choose the display with more complete combustion and reveal what each flame makes.', ['choose-complete', 'reveal-products'], undefined, 'When a fuel has enough oxygen, complete combustion can occur. When oxygen is limited, incomplete combustion may produce carbon monoxide or soot. Carbon monoxide is poisonous and cannot be seen or smelled.'),
+  stage('uses', 'Combustion in Everyday Life', 'Match each exhibit to what its combustion is used for.', ['match-use-cooking', 'match-use-transport', 'match-use-heating', 'match-use-electricity'], undefined, 'Combustion is used in many places. It can cook food, power some engines, provide heat and help generate electricity. It is useful, but it must be controlled safely.'),
+  stage('safety', 'Fire Safety Challenge', 'Choose the safest thing to do in three fire situations.', ['safety-choice-1', 'safety-choice-2', 'safety-choice-3'], undefined, 'If you see a fire, do not try to fight it. Move away, alert an adult and follow the emergency plan. Never play with matches, lighters or fire.'),
+  stage('quiz', 'Quick Quiz', 'Answer five questions about combustion and flame.', ['complete-quiz'], undefined, "Let's check what you found out. Choose the best answer."),
+];
+
 const acidBaseStages = [
   stage('stage-test-acid', 'Test the acid with litmus', 'Dip red and blue litmus into the acidic solution and see which paper changes colour.', ['test-acid-litmus'], ['acid-identified']),
   stage('stage-test-base', 'Test the base with litmus', 'Switch to the basic solution and dip the litmus again.', ['test-base-litmus'], ['base-identified']),
@@ -622,6 +634,11 @@ export const EXISTING_IMPLEMENTED_SIMULATIONS: ImplementedSimulationDefinition[]
     experienceId: 'experience-force-motion',
     gradeTone: 'class6To8',
     stages: forceStages,
+  }),
+  createExistingDefinition(COMBUSTION_MODULE, {
+    experienceId: 'experience-combustion-lab',
+    gradeTone: 'class6To8',
+    stages: combustionStages,
   }),
   createExistingDefinition(ACID_BASE_MODULE, {
     experienceId: 'experience-acids-bases',

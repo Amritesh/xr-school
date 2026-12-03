@@ -96,6 +96,18 @@ Ask students to list the five effects of force they just caused: starting motion
 REVISION TRIGGER
 One week later, show a photo of a stretched rubber band and a dented can and ask students which shape changes are elastic (spring back) and which are not, and to name the effect of force in each case.`;
 
+const combustionScript = `SETUP
+Ask students what a candle needs to keep burning. Non-headset students list three places at home or school where something burns on purpose.
+
+DURING HEADSET BATCH
+Guide students through the seven stations in order: find the fuel, oxygen and heat in a candle; remove one fire-triangle token at a time; inspect the three flame zones; compare a clean blue flame with a sooty yellow one; match everyday uses of combustion; choose the safe action in three fire situations; then answer the quiz.
+
+DEBRIEF
+Ask students to name the three parts of the fire triangle, which flame zone is generally the hottest, and why too little oxygen can make carbon monoxide. Ask what they should do if they see a fire.
+
+REVISION TRIGGER
+One week later, show a photo of a candle flame and ask students to label its three zones, then ask how each way of putting out a fire removes one side of the fire triangle.`;
+
 const moneyTownScript = `SETUP
 Show Indian coins and notes and ask students to name where they have seen them used. Non-headset students prepare a simple shop table with item prices.
 
@@ -812,6 +824,73 @@ export const SOLAR_SYSTEM_MISSION_MODULE: SimulationModuleRecord = {
   targetFrameRateFps: 72,
   minQuestStorageGb: 1,
   stages: 8,
+  status: 'released',
+};
+
+export const COMBUSTION_MODULE: SimulationModuleRecord = {
+  id: 'sim-c08-ch06-a01-combustion-and-ignition-temperature',
+  slug: 'c8-ch06-a01-combustion-and-ignition-temperature',
+  viewerKey: 'combustion-lab',
+  legacyAliases: [],
+  title: 'Combustion and Flame: The Mystery of the Dancing Flame',
+  summary: 'Find the fuel, oxygen and heat in a candle, take the fire triangle apart, look inside a flame, compare clean and sooty burning, then practise fire safety.',
+  gradeBands: ['class6To8'],
+  subjects: ['chemistry'],
+  applicableBoards: ['cbse', 'icse'],
+  curriculumMapIds: ['cm-cbse-c8-ch06-combustion-and-flame'],
+  conceptIds: [
+    'concept-combustion-fire-triangle',
+    'concept-flame-zones',
+    'concept-complete-incomplete-combustion',
+    'concept-fire-safety',
+  ],
+  simulationFormat: 'interactive3d',
+  evidenceConfidenceLevel: 'expertDesigned',
+  releaseMaturity: 'internalQA',
+  publicationStatus: 'released',
+  evidenceMaturity: 'internalQA',
+  xrFitType: 'strongVrFit',
+  xrFitJustification: 'Fire cannot safely be handled in a classroom. In the lab a child can pull fuel, oxygen or heat out of a burning flame, step inside a magnified candle flame, and watch soot and carbon monoxide form in a sealed display, with no risk.',
+  learningObjective: 'Students will identify that combustion needs fuel, oxygen and heat, describe the three zones of a candle flame, distinguish complete from incomplete combustion and its products, and choose safe actions when they see a fire.',
+  scientificConceptExplanation: 'Combustion is a chemical reaction in which a fuel reacts with oxygen and gives out heat and light. It needs fuel, oxygen and heat (enough to reach the ignition temperature); removing any one stops it. A candle flame has a dark inner zone of unburnt wax vapour, a bright yellow middle zone where carbon particles glow, and a blue outer zone with more oxygen that is generally the hottest. With plenty of oxygen, combustion is complete and makes carbon dioxide and water; with too little, it is incomplete and can make carbon monoxide and soot.',
+  misconceptionsAddressed: [
+    'A fire only needs fuel to keep burning.',
+    'The brightest part of a flame is always the hottest.',
+    'Carbon monoxide can be seen or smelled.',
+    'Children should try to put out a fire themselves.',
+  ],
+  visualizationStrategy: 'A softly lit school science lab with seven stations: a candle in a glass box, a three-token fire triangle around a live flame, a magnified candle flame with labelled zones, two sealed displays (blue and sooty yellow flames), everyday combustion exhibits with energy arrows, and a fire safety wall. A yellow guide arrow and a step panel always show what to do next.',
+  interactionStrategy: 'Students point at or grab objects, or use matching buttons: they find the fuel, oxygen and heat, pull triangle tokens out and back, inspect each flame zone, choose the cleaner flame and reveal its products, match exhibits to their uses, and choose safe actions, then answer a five-question quiz.',
+  imaginationHelperStrategy: 'The invisible parts of burning are made visible: the flame fades the moment a triangle token leaves, air drifts into the candle box, soot gathers only inside the sealed sooty display, and product cards show what each flame makes.',
+  practicalUseCase: 'Connects to cooking on a gas stove, vehicle engines, boilers and power stations, and to what to do when a fire alarm rings.',
+  cueCardIds: [
+    'cue-combustion-candle-001',
+    'cue-combustion-triangle-002',
+    'cue-combustion-zones-003',
+    'cue-combustion-types-004',
+    'cue-combustion-uses-005',
+    'cue-combustion-safety-006',
+  ],
+  revisionCardIds: ['rev-combustion-flame-001'],
+  assessmentHookIds: [
+    'assess-combustion-pre-001',
+    'assess-combustion-post-001',
+    'assess-combustion-misconception-001',
+  ],
+  instructorScript: combustionScript,
+  batchActivityPrompt: 'Draw the fire triangle and write one way to put out a fire that removes each side. Then label the three zones of a candle flame.',
+  expectedDurationMinutes: 12,
+  maxSessionDurationMinutes: 12,
+  comfortRiskLevel: 'low',
+  safetyNotes: [
+    'Use stationary or seated play with no forced camera movement.',
+    'Remind students that real flames are only lit by adults, and that in a real fire they move away and tell an adult.',
+  ],
+  offlineContentPackId: 'pack-chemistry-combustion-flame-class8-v1',
+  estimatedPackageSizeMb: 60,
+  targetFrameRateFps: 72,
+  minQuestStorageGb: 1,
+  stages: 7,
   status: 'released',
 };
 

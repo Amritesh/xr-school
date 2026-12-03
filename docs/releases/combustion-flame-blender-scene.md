@@ -4,7 +4,7 @@ The Grades 6–7 chapter "The Mystery of the Dancing Flame", built from the chap
 boards. It has two parts:
 
 - **The master Blender scene** (the sections from "Build" to "Assets").
-- **The playable web/XR chapter**, at the preview route `/labs/combustion-lab` (see "Playable chapter").
+- **The playable web/XR chapter**, at `/simulations/c8-ch06-a01-combustion-and-ignition-temperature` (see "Playable chapter").
 
 - **Branch:** `claude/combustion-flame`.
 - **Plan:** `docs/superpowers/plans/2026-12-02-combustion-flame-fx-xr.md`.
@@ -114,7 +114,12 @@ power station, signs and the board.
 - **Sounds:** synthesised with Web Audio (`combustionLabSounds.ts`), so there are no audio files and no licences. The alarm gain is ≤ 0.25 and each tone lasts ≥ 1 s.
 - **No shadow map and no ambient occlusion:** the lighting is a hemisphere light, a key light and one warm point light at the candle. This keeps every scene far under the draw-call budget.
 - **Safety wall panels are signs:** their fixed labels do not match each scenario's options, so the answers go through the choice buttons and the HUD.
-- **Preview route:** `/labs/combustion-lab`, like the Transparency Lab. The catalog slug `c8-ch06-a01-combustion-and-ignition-temperature` is not wired yet.
+- **Route:** `/simulations/c8-ch06-a01-combustion-and-ignition-temperature`, listed under CBSE Class 8 Science,
+  Chapter 6: Combustion and Flame (`/simulations#chapter-cbse-c8-combustion-and-flame`). The old preview link
+  `/labs/combustion-lab` redirects there.
+- **Guidance:** a path panel lists the seven stations and the current station's steps, a yellow 3D arrow hovers
+  over the next thing to click, the matching button pulses, and a finished station offers "Go to station N".
+  Finish chapter on the end screen returns to the chapter in the curriculum.
 
 ### Web kit
 
@@ -185,8 +190,8 @@ The budget is 120 draw calls and 250,000 triangles.
   overdraw check in the web build.
 - An extinguisher demo and an "activate the alarm if safe" interaction (brief scene 6) are not built. The
   alarm is a sound and beacon only.
-- The catalog slug `c8-ch06-a01-combustion-and-ignition-temperature` still needs registering when the lab is
-  released.
+- The lab covers chapter 6 activities 1, 3, 4 and 5 but is registered as activity 1 only; the catalog cards for
+  activities 3–5 stay "catalogued".
 - The emergency numbers on the safety panel (112 / 101) are India-specific placeholders. Confirm them for the
   target region.
 - The science text has not had a subject-expert review yet.

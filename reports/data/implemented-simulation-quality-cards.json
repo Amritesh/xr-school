@@ -136,6 +136,75 @@
     "action": "Run representative browser and headset acceptance, then conduct a teacher-facilitated pilot before making learning-effect claims."
   },
   {
+    "slug": "c8-ch06-a01-combustion-and-ignition-temperature",
+    "title": "Combustion and Flame: The Mystery of the Dancing Flame",
+    "route": "/simulations/c8-ch06-a01-combustion-and-ignition-temperature",
+    "publicationStatus": "released",
+    "evidenceMaturity": "internalQA",
+    "legacyPaths": [],
+    "grade": "Class 8",
+    "subject": "Chemistry",
+    "evidenceConfidence": "Internal automated evidence; device and classroom evidence not run",
+    "scores": {
+      "education": 18,
+      "integrity": 14,
+      "interactivity": 14,
+      "visuals": 11,
+      "audio": 8,
+      "usability": 8,
+      "stability": 8,
+      "deployment": 3
+    },
+    "band": "Promising internal QA",
+    "dimensionEvidence": {
+      "education": [
+        "c8-ch06-a01-combustion-and-ignition-temperature:definition",
+        "c8-ch06-a01-combustion-and-ignition-temperature:behavior"
+      ],
+      "integrity": [
+        "c8-ch06-a01-combustion-and-ignition-temperature:definition",
+        "c8-ch06-a01-combustion-and-ignition-temperature:behavior"
+      ],
+      "interactivity": [
+        "c8-ch06-a01-combustion-and-ignition-temperature:behavior",
+        "c8-ch06-a01-combustion-and-ignition-temperature:browser-contract"
+      ],
+      "visuals": [
+        "c8-ch06-a01-combustion-and-ignition-temperature:visual-source",
+        "c8-ch06-a01-combustion-and-ignition-temperature:visual-behavior"
+      ],
+      "audio": [
+        "c8-ch06-a01-combustion-and-ignition-temperature:narration"
+      ],
+      "usability": [
+        "c8-ch06-a01-combustion-and-ignition-temperature:behavior",
+        "c8-ch06-a01-combustion-and-ignition-temperature:narration",
+        "c8-ch06-a01-combustion-and-ignition-temperature:browser-contract"
+      ],
+      "stability": [
+        "c8-ch06-a01-combustion-and-ignition-temperature:behavior",
+        "c8-ch06-a01-combustion-and-ignition-temperature:visual-source",
+        "c8-ch06-a01-combustion-and-ignition-temperature:visual-behavior",
+        "c8-ch06-a01-combustion-and-ignition-temperature:release-build"
+      ],
+      "deployment": [
+        "c8-ch06-a01-combustion-and-ignition-temperature:release-build"
+      ]
+    },
+    "summary": "Combustion and Flame: The Mystery of the Dancing Flame is now a canonical interactive class with declared stages, evidence gates, assessment, narration, an auditable visual implementation, route ownership, and release metadata.",
+    "strengths": [
+      "7 declared stages connect the curriculum objective to observable learner actions and evidence.",
+      "2 assessment prompts include misconception and transfer checks; completion is kept separate from mastery.",
+      "7 committed narration clips are owned by the manifest with exact captions."
+    ],
+    "risks": [
+      "Evidence maturity remains internal QA: no signed headset acceptance run or classroom outcome study has occurred.",
+      "Code-native visual structure has source and automated evidence; visual clarity and performance still need a representative low-end device review.",
+      "Teacher facilitation, learner-language comprehension, and multi-session reliability still require a controlled school pilot."
+    ],
+    "action": "Run representative browser and headset acceptance, then conduct a teacher-facilitated pilot before making learning-effect claims."
+  },
+  {
     "slug": "pollination",
     "title": "Plant Pollination & Growth Cycle",
     "route": "/simulations/pollination",

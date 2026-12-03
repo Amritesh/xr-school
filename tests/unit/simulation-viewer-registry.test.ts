@@ -41,6 +41,10 @@ const EXPECTED_VIEWERS = {
     fileName: "DigestiveSystemViewer.tsx",
     load: () => import("../../apps/web/components/simulations/DigestiveSystemViewer"),
   },
+  "combustion-lab": {
+    fileName: "CombustionLabViewer.tsx",
+    load: () => import("../../apps/web/components/simulations/CombustionLabViewer"),
+  },
   "force-motion": {
     fileName: "ForceMotionViewer.tsx",
     load: () => import("../../apps/web/components/simulations/ForceMotionViewer"),

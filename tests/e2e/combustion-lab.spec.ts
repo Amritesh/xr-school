@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const ROUTE = '/labs/combustion-lab';
+const ROUTE = '/simulations/c8-ch06-a01-combustion-and-ignition-temperature';
 const BUDGET = { drawCalls: 120, triangles: 250_000 };
 
 const lab = (page: Page) => page.getByTestId('combustion-lab');
@@ -43,6 +43,12 @@ async function next(page: Page, scene: string) {
 
 test.describe('combustion lab', () => {
   test.setTimeout(480_000);
+
+  test('the old preview link opens the lab at its Class 8 Chapter 6 address', async ({ page }) => {
+    await page.goto('/labs/combustion-lab');
+    await expect(page).toHaveURL(new RegExp(`${ROUTE}$`));
+    await expect(page.getByRole('button', { name: /browser/i }).first()).toBeVisible();
+  });
 
   test('removes a fire-triangle token with the pointer and the flame goes out', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -143,7 +149,8 @@ test.describe('combustion lab', () => {
     const finish = page.getByRole('button', { name: 'Finish chapter' });
     await finish.focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/simulations#chapter-cbse-c8-combustion-and-flame$/);
+    await expect(page.locator('#chapter-cbse-c8-combustion-and-flame')).toContainText('Combustion and Flame');
   });
 });
 

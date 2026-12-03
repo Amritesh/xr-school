@@ -44,7 +44,7 @@ import {
   type CombustionTargetId,
 } from '@/lib/combustionLabScene';
 import { createCombustionAudio, loopsFor, soundsFor } from '@/lib/combustionLabSounds';
-import { guideFor, type CombustionGuide } from '@/lib/combustionLabGuide';
+import { COMBUSTION_CHAPTER_HREF, guideFor, type CombustionGuide } from '@/lib/combustionLabGuide';
 import { createVrHudPanel, type VrHudButtonId, type VrHudContent } from '@/lib/vr/vrHudPanel';
 import { createVrLocomotion } from '@/lib/vr/vrLocomotion';
 import { createVrPlayerRig } from '@/lib/vr/vrPlayerRig';
@@ -521,7 +521,7 @@ export default function CombustionLabViewer() {
   const finishChapter = useCallback(() => {
     stopNarration();
     void rendererRef.current?.xr.getSession()?.end();
-    router.push('/');
+    router.push(COMBUSTION_CHAPTER_HREF);
   }, [router]);
 
   return (
