@@ -36,6 +36,7 @@ import {
   ELECTRIC_CHAPTER_HREF,
   buildCoach,
   coachHint,
+  sentence,
   guideFor,
   torchCoach,
   type BuildCoach,
@@ -290,7 +291,7 @@ export default function ElectricLabViewer() {
     const coach = coachLine(stateRef.current, heldRef.current);
     const guide = guideFor(stateRef.current);
     const text = coach ? `${coach.say}. ${coach.why} Look for the yellow arrow.`
-      : `${guide.next.label}.${guide.arrow ? ' Look for the yellow arrow.' : ''}`;
+      : `${sentence(guide.next.label)}${guide.arrow ? ' Look for the yellow arrow.' : ''}`;
     hintRef.current = text;
     hudDirtyRef.current = true;
     setHint(text);
@@ -929,8 +930,8 @@ function hudContent(state: ElectricState, hintText: string | null, held: Held | 
   const hint = coach ? coachHint(coach) : guide.next.kind === 'finish'
     ? 'Chapter complete! Use Previous and Next to visit any station, or Exit to finish.'
     : canGoOn
-      ? `${guide.next.label}. Press Next.`
-      : `Now: ${guide.next.label}. ${guide.arrow ? 'Follow the yellow arrow. ' : ''}${VR_HINTS[state.scene] ?? ''}`;
+      ? `${sentence(guide.next.label)} Press Next.`
+      : `Now: ${sentence(guide.next.label)} ${guide.arrow ? 'Follow the yellow arrow. ' : ''}${VR_HINTS[state.scene] ?? ''}`;
   const free = state.finished;
   return {
     eyebrow: `Station ${index + 1} of ${ELECTRIC_SCENES.length}${step}`,

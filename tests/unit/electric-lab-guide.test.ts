@@ -8,7 +8,7 @@ import {
   type ElectricSceneId,
   type ElectricState,
 } from '../../apps/web/lib/electricLabLesson';
-import { ELECTRIC_CHAPTER_HREF, ELECTRIC_LAB_HREF, STATION_NAMES, buildCoach, coachHint, guideFor, torchCoach } from '../../apps/web/lib/electricLabGuide';
+import { ELECTRIC_CHAPTER_HREF, ELECTRIC_LAB_HREF, STATION_NAMES, buildCoach, coachHint, guideFor, sentence, torchCoach } from '../../apps/web/lib/electricLabGuide';
 
 const apply = (state: ElectricState, ...actions: ElectricAction[]) => actions.reduce(reduceElectric, state);
 function at(scene: ElectricSceneId) {
@@ -75,6 +75,15 @@ describe('electric lab guide', () => {
     expect(coachHint({ say: 'Which part stopped the current? Tap it.', why: 'Look where the beads stop.' }))
       .toBe('Now: Which part stopped the current? Tap it. Look where the beads stop.');
     expect(coachHint({ say: 'Press the torch button', why: 'Watch the beads.' })).toBe('Now: Press the torch button. Watch the beads.');
+  });
+
+  it('a sentence gets a full stop only when it has none', () => {
+    expect(sentence('Question 1 of 5: What is electric current?')).toBe('Question 1 of 5: What is electric current?');
+    expect(sentence('Press Next')).toBe('Press Next.');
+  });
+
+  it('the quiz panel shows the question itself, not only its number', () => {
+    expect(guideFor(at('quiz')).next.label).toBe('Question 1 of 5: What is electric current?');
   });
 
   it('offerShowMe mirrors the state', () => {

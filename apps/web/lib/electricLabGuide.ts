@@ -165,6 +165,10 @@ function questionFor(state: ElectricState): { label: string; arrow: ElectricTarg
     };
   }
   if (state.scene === 'torch') return { label: torchCoach(state)?.say ?? '', arrow: [] };
+  if (state.scene === 'quiz') {
+    const i = state.quiz.current;
+    return { label: `Question ${i + 1} of ${QUIZ.length}: ${QUIZ[i]!.question}`, arrow: [] };
+  }
   if (state.scene === 'uses') {
     const exhibit = EXHIBITS.find(e => state.uses.everOn.includes(e) && !state.uses.matched.includes(e));
     if (exhibit) return { label: `What does the current make the ${exhibit} do? Pick one.`, arrow: [`exhibit-${exhibit}`] };
@@ -202,7 +206,7 @@ export function guideFor(state: ElectricState): ElectricGuide {
       ...base,
       next: { kind: 'choose', label: asked?.label ?? `${current}: pick an answer` },
       // Station 1 and the torch keep their own arrow (the torch's lights the faulty part after two misses).
-      arrow: state.scene === 'current' || state.scene === 'torch' ? arrow : asked?.arrow ?? null,
+      arrow: state.scene === 'current' || state.scene === 'torch' ? arrow : asked?.arrow.length ? asked.arrow : null,
     };
   }
   return { ...base, next: { kind: 'act', label: current }, arrow };
@@ -349,8 +353,12 @@ export function torchCoach(state: ElectricState): TorchCoach | null {
   }
 }
 
+/** Ends a line with a full stop unless it already ends with one, a question mark or an exclamation mark. */
+export function sentence(text: string): string {
+  return /[.?!]$/.test(text) ? text : `${text}.`;
+}
+
 /** The headset hint line for a coach step: "Now: <step>. <reason>", without doubling a step's own full stop. */
 export function coachHint(line: { say: string; why: string }): string {
-  const step = /[.?!]$/.test(line.say) ? line.say : `${line.say}.`;
-  return `Now: ${step} ${line.why}`;
+  return `Now: ${sentence(line.say)} ${line.why}`;
 }
