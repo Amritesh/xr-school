@@ -372,7 +372,9 @@ export function reduceElectric(state: ElectricState, action: ElectricAction): El
       return prove({ ...base, torch: { ...t, phase: 'lit' }, feedback: TORCH_DONE[fault] }, `torch-${fault}-fixed`);
     }
     case 'inspect-part': {
-      if (!at('torch') || state.torch.phase !== 'find' || !TORCH_PARTS.includes(action.part)) return state;
+      if (!at('torch') || !TORCH_PARTS.includes(action.part)) return state;
+      if (state.torch.phase === 'fix') return { ...state, feedback: 'You found the fault. Now fix it.' };
+      if (state.torch.phase !== 'find') return state;
       const t = state.torch;
       const fault = TORCH_ROUNDS[t.round]!;
       if (action.part !== FAULT_PART[fault]) {
@@ -475,8 +477,8 @@ function buildStep(state: ElectricState, base: ElectricState, build: ElectricSta
 }
 
 /**
- * Narration, two lines per scene: the scene opening and its done line. The six station openings are the
- * brief's scene 1–6 text, word for word.
+ * Narration, two lines per scene: the scene opening and its done line. The station openings are the
+ * brief's scene text, word for word, except station 4: Fix the torch replaced the brief's resistance scene.
  */
 export const ELECTRIC_NARRATIONS: readonly string[] = [
   'Welcome to the electricity lab! Electric current is the flow of electric charge through a conducting path. In our simple circuit, the battery provides energy that helps charge move around the complete loop. When the circuit works, the lamp can glow.',

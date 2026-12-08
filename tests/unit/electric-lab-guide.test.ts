@@ -8,7 +8,7 @@ import {
   type ElectricSceneId,
   type ElectricState,
 } from '../../apps/web/lib/electricLabLesson';
-import { ELECTRIC_CHAPTER_HREF, ELECTRIC_LAB_HREF, STATION_NAMES, buildCoach, guideFor, torchCoach } from '../../apps/web/lib/electricLabGuide';
+import { ELECTRIC_CHAPTER_HREF, ELECTRIC_LAB_HREF, STATION_NAMES, buildCoach, coachHint, guideFor, torchCoach } from '../../apps/web/lib/electricLabGuide';
 
 const apply = (state: ElectricState, ...actions: ElectricAction[]) => actions.reduce(reduceElectric, state);
 function at(scene: ElectricSceneId) {
@@ -69,6 +69,12 @@ describe('electric lab guide', () => {
     quiz = apply(quiz, ...[0, 1, 2, 0, 1].map(option => ({ type: 'answer', option }) as ElectricAction));
     expect(quiz.finished).toBe(true);
     expect(guideFor(quiz).next.kind).toBe('finish');
+  });
+
+  it('the headset hint line joins step and reason without a double full stop', () => {
+    expect(coachHint({ say: 'Which part stopped the current? Tap it.', why: 'Look where the beads stop.' }))
+      .toBe('Now: Which part stopped the current? Tap it. Look where the beads stop.');
+    expect(coachHint({ say: 'Press the torch button', why: 'Watch the beads.' })).toBe('Now: Press the torch button. Watch the beads.');
   });
 
   it('offerShowMe mirrors the state', () => {

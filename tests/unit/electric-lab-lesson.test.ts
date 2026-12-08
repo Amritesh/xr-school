@@ -273,6 +273,15 @@ describe('station 4: fix the torch', () => {
     expect(state.torch.phase).toBe('find');
   });
 
+  it('tapping a part while fixing says to fix it, with no miss', () => {
+    const found = run(at('torch'), [{ type: 'press-torch' }, { type: 'inspect-part', part: 'cells' }]);
+    for (const part of ['cells', 'bulb'] as const) {
+      const state = reduceElectric(found, { type: 'inspect-part', part });
+      expect(state.feedback).toBe('You found the fault. Now fix it.');
+      expect(state.torch).toMatchObject({ phase: 'fix', misses: 0 });
+    }
+  });
+
   it('the button during find is a wrong part', () => {
     const state = run(at('torch'), [{ type: 'press-torch' }, { type: 'inspect-part', part: 'button' }]);
     expect(state.feedback).toBe(WRONG_CELL);

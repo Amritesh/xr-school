@@ -349,3 +349,8 @@ export function torchCoach(state: ElectricState): TorchCoach | null {
   }
 }
 
+/** The headset hint line for a coach step: "Now: <step>. <reason>", without doubling a step's own full stop. */
+export function coachHint(line: { say: string; why: string }): string {
+  const step = /[.?!]$/.test(line.say) ? line.say : `${line.say}.`;
+  return `Now: ${step} ${line.why}`;
+}

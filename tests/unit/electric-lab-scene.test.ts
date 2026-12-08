@@ -358,6 +358,7 @@ describe('electric lab scene', () => {
       lab.apply(apply(pressed(0), { type: 'inspect-part', part: 'cells' }, ...FIX));
       expect(worldOf(named('S4_Button')).distanceTo(off)).toBeCloseTo(0.03, 4);
       expect(loops(lab)).toEqual([true, true, true]);
+      expect(named('S4_Torch_Glow').visible).toBe(true);
     });
 
     it('the four torch parts have picks and name tags', async () => {

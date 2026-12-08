@@ -35,6 +35,7 @@ import { createElectricAudio, soundsFor } from '@/lib/electricLabSounds';
 import {
   ELECTRIC_CHAPTER_HREF,
   buildCoach,
+  coachHint,
   guideFor,
   torchCoach,
   type BuildCoach,
@@ -925,7 +926,7 @@ function hudContent(state: ElectricState, hintText: string | null, held: Held | 
   const guide = guideFor(state);
   const step = guide.stepIndex < guide.steps.length ? ` · step ${guide.stepIndex + 1} of ${guide.steps.length}` : '';
   const coach = coachLine(state, held);
-  const hint = coach ? `Now: ${coach.say}. ${coach.why}` : guide.next.kind === 'finish'
+  const hint = coach ? coachHint(coach) : guide.next.kind === 'finish'
     ? 'Chapter complete! Use Previous and Next to visit any station, or Exit to finish.'
     : canGoOn
       ? `${guide.next.label}. Press Next.`
