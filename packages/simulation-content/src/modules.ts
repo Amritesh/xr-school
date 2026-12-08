@@ -108,6 +108,18 @@ Ask students to name the three parts of the fire triangle, which flame zone is g
 REVISION TRIGGER
 One week later, show a photo of a candle flame and ask students to label its three zones, then ask how each way of putting out a fire removes one side of the fire triangle.`;
 
+const electricCurrentScript = `SETUP
+Ask students what a torch needs to light up. Non-headset students draw a torch and mark where they think the current goes.
+
+DURING HEADSET BATCH
+Guide students through the seven stations in order: watch current flow around a complete loop and stop at a gap; build a circuit with a battery, switch and bulb; test which materials conduct; see how a longer, thinner wire dims the bulb; switch on a lamp, fan, kettle and electromagnet; choose the safe action in four situations; then answer the quiz.
+
+DEBRIEF
+Ask students why the bulb only lit when the loop was complete, to name two conductors and two insulators, and which wire card made the bulb dimmest. Ask what they should do if they see a damaged cable.
+
+REVISION TRIGGER
+One week later, show a photo of a torch with its cover off and ask students to trace the complete path of the current, then name one appliance for each effect of current: light, heat, movement and magnetism.`;
+
 const moneyTownScript = `SETUP
 Show Indian coins and notes and ask students to name where they have seen them used. Non-headset students prepare a simple shop table with item prices.
 
@@ -888,6 +900,73 @@ export const COMBUSTION_MODULE: SimulationModuleRecord = {
   ],
   offlineContentPackId: 'pack-chemistry-combustion-flame-class8-v1',
   estimatedPackageSizeMb: 60,
+  targetFrameRateFps: 72,
+  minQuestStorageGb: 1,
+  stages: 7,
+  status: 'released',
+};
+
+export const ELECTRIC_CURRENT_MODULE: SimulationModuleRecord = {
+  id: 'sim-c06-ch12-a01-electricity-and-circuits',
+  slug: 'c6-ch12-a01-electricity-and-circuits',
+  viewerKey: 'electric-current-lab',
+  legacyAliases: [],
+  title: 'The Mystery of the Missing Current',
+  summary: 'Watch current flow around a complete loop and stop at a gap, build a circuit with a switch, test conductors and insulators, find and fix the fault in a broken torch, then explore what current does and how to stay safe.',
+  gradeBands: ['class6To8'],
+  subjects: ['physics'],
+  applicableBoards: ['cbse', 'icse'],
+  curriculumMapIds: ['cm-cbse-c6-ch12-electricity-and-circuits', 'cm-cbse-c7-ch17-electric-current-effects'],
+  conceptIds: [
+    'concept-electric-current',
+    'concept-closed-circuit',
+    'concept-conductor-insulator',
+    'concept-effects-of-current',
+  ],
+  simulationFormat: 'interactive3d',
+  evidenceConfidenceLevel: 'expertDesigned',
+  releaseMaturity: 'internalQA',
+  publicationStatus: 'released',
+  evidenceMaturity: 'internalQA',
+  xrFitType: 'strongVrFit',
+  xrFitJustification: 'Current cannot be seen in a real wire. In the lab a child watches glowing beads flow around a loop and stop the moment the path breaks, builds a circuit by hand, and safely meets the situations where electricity is dangerous.',
+  learningObjective: 'Students will describe electric current as the flow of charge around a complete conducting path, build a simple circuit with a switch, sort materials into conductors and insulators, find why a torch does not light, name the effects of current and choose safe actions around electricity.',
+  scientificConceptExplanation: 'Electric current is the flow of electric charge through a conducting path. A cell provides the energy that moves charge, but current flows only when the path is a complete loop; a switch opens or closes that loop. Conductors such as copper, aluminium and steel let charge move easily; insulators such as rubber, plastic, dry wood and glass do not. A torch lights only when its cell can still push and its path has no gaps: a flat cell, a loose contact or a broken bulb filament stops it. Current can produce light, heat, movement and magnetic effects.',
+  misconceptionsAddressed: [
+    'A bulb lights if only one wire joins it to the battery.',
+    'Current is used up by the bulb.',
+    'All metals and all solids conduct electricity.',
+    'It is safe to touch switches or sockets with wet hands.',
+  ],
+  visualizationStrategy: 'A bright school electricity lab with six stations: a big see-through loop with glowing current beads, a circuit board with parts in a tray, a material tester with sorting trays, a big see-through torch with spare parts, four everyday appliances, and a safety wall of scenario cards. Pixi the guide robot moves between stations, and a yellow arrow and step panel always show what to do next.',
+  interactionStrategy: 'Students point at or grab parts, or use matching buttons: they switch the big cell on and trace the loop, place a battery, switch and bulb and join three wires, test and sort seven materials, press a torch button, find and fix three faults, switch on four appliances and match their effects, and choose safe actions, then answer a five-question quiz.',
+  imaginationHelperStrategy: 'Invisible current is drawn as beads and arrows that move only around a complete loop, stop everywhere at once when a switch opens.',
+  practicalUseCase: 'Connects to torches, switches and wiring at home, why cables have plastic covers, and how to stay safe near sockets, damaged cables and water.',
+  cueCardIds: [
+    'cue-electric-current-flow-001',
+    'cue-electric-circuit-build-002',
+    'cue-electric-materials-003',
+    'cue-electric-torch-004',
+    'cue-electric-uses-005',
+    'cue-electric-safety-006',
+  ],
+  revisionCardIds: ['rev-electric-current-001'],
+  assessmentHookIds: [
+    'assess-electric-current-pre-001',
+    'assess-electric-current-post-001',
+    'assess-electric-current-misconception-001',
+  ],
+  instructorScript: electricCurrentScript,
+  batchActivityPrompt: 'Draw a circuit with a cell, a switch and a bulb, and mark the path of the current. Then list two conductors, two insulators and one safety rule.',
+  expectedDurationMinutes: 10,
+  maxSessionDurationMinutes: 12,
+  comfortRiskLevel: 'low',
+  safetyNotes: [
+    'Use stationary or seated play with no forced camera movement.',
+    'Remind students never to touch sockets, damaged cables or electrical things with wet hands, and to tell an adult.',
+  ],
+  offlineContentPackId: 'pack-physics-electric-current-class6-v1',
+  estimatedPackageSizeMb: 40,
   targetFrameRateFps: 72,
   minQuestStorageGb: 1,
   stages: 7,

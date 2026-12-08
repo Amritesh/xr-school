@@ -9,8 +9,8 @@ import { validateCurriculumGraph } from '../../packages/simulation-schema/src/in
 
 describe('canonical curriculum content', () => {
   it('defines typed courses, chapters, and concepts for every working simulation', () => {
-    expect(COURSES).toHaveLength(11);
-    expect(CURRICULUM_CHAPTERS).toHaveLength(27);
+    expect(COURSES).toHaveLength(12);
+    expect(CURRICULUM_CHAPTERS).toHaveLength(29);
     expect(LEARNING_CONCEPTS.length).toBeGreaterThanOrEqual(77);
 
     const linkedSimulationIds = new Set(COURSES.flatMap(course => course.simulationIds));

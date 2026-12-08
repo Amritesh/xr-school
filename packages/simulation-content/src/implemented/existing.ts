@@ -14,6 +14,7 @@ import {
   DIGESTIVE_SYSTEM_MODULE,
   FORCE_MOTION_MODULE,
   COMBUSTION_MODULE,
+  ELECTRIC_CURRENT_MODULE,
   MONEY_TOWN_MODULE,
   POLLINATION_MODULE,
   PREPOSITION_ADVENTURE_MODULE,
@@ -488,6 +489,17 @@ const combustionStages = [
   stage('quiz', 'Quick Quiz', 'Answer five questions about combustion and flame.', ['complete-quiz'], undefined, "Let's check what you found out. Choose the best answer."),
 ];
 
+/** Stage narration is the lab's own scene-opening narration, so recorded clips can be shared. */
+const electricCurrentStages = [
+  stage('current', 'What Is Electric Current?', 'Switch on the big cell, trace the loop and choose the loop that lets the lamp glow.', ['switch-on-big-cell', 'trace-loop', 'choose-complete-path'], undefined, 'Welcome to the electricity lab! Electric current is the flow of electric charge through a conducting path. In our simple circuit, the battery provides energy that helps charge move around the complete loop. When the circuit works, the lamp can glow.'),
+  stage('build', 'Build a Simple Circuit', 'Place the battery, switch and bulb, join three wires, then close and open the switch.', ['place-components', 'connect-wires', 'close-switch', 'open-switch'], undefined, 'A circuit needs a complete path. Connect one side of the battery to the lamp, and the other side back to the battery. Close the switch to complete the path. The lamp lights. Open the switch and the current stops.'),
+  stage('materials', 'Conductors and Insulators', 'Test samples in the tester, then sort each into conductors or insulators.', ['test-copper', 'test-rubber', 'test-two-more', 'sort-samples'], undefined, 'Some materials let electric charge move through them easily. They are conductors, like copper and aluminium. Other materials resist the movement of charge and are insulators, like rubber and plastic. That is why wires have metal inside and insulating covering outside.'),
+  stage('torch', 'Fix the Torch', 'Press the button, find the part that stopped the current and fix it, three times.', ['press-torch', 'find-fault', 'fix-fault'], undefined, 'This torch will not light. Press its button, watch where the glowing beads stop, then find the broken part and fix it.'),
+  stage('uses', 'Electricity Around Us', 'Switch on all four exhibits and match each to what the current does.', ['switch-on-exhibits', 'match-effects'], undefined, 'Electric current is useful in many ways. It can produce light in a lamp, heat in a heater, movement in a fan and magnetic effects in an electromagnet. Electricity helps power many things we use every day.'),
+  stage('safety', 'Electrical Safety', 'Choose the safe thing to do on all four scenario cards.', ['safety-choice-1', 'safety-choice-2', 'safety-choice-3', 'safety-choice-4'], undefined, 'Electricity is useful, but it can be dangerous. Never touch sockets or exposed wires. Keep electrical equipment away from water. Do not use damaged cables. If you notice a problem, stay away and tell a trusted adult.'),
+  stage('quiz', 'Quick Quiz', 'Answer five questions about electric current.', ['complete-quiz'], undefined, "Let's check what you found out. Choose the best answer."),
+];
+
 const acidBaseStages = [
   stage('stage-test-acid', 'Test the acid with litmus', 'Dip red and blue litmus into the acidic solution and see which paper changes colour.', ['test-acid-litmus'], ['acid-identified']),
   stage('stage-test-base', 'Test the base with litmus', 'Switch to the basic solution and dip the litmus again.', ['test-base-litmus'], ['base-identified']),
@@ -639,6 +651,12 @@ export const EXISTING_IMPLEMENTED_SIMULATIONS: ImplementedSimulationDefinition[]
     experienceId: 'experience-combustion-lab',
     gradeTone: 'class6To8',
     stages: combustionStages,
+  }),
+  createExistingDefinition(ELECTRIC_CURRENT_MODULE, {
+    experienceId: 'experience-electric-current-lab',
+    gradeTone: 'class6To8',
+    stages: electricCurrentStages,
+    contribution: { source: 'existing', integration: 'new-class', contributor: 'XR School' },
   }),
   createExistingDefinition(ACID_BASE_MODULE, {
     experienceId: 'experience-acids-bases',

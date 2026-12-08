@@ -45,6 +45,10 @@ const EXPECTED_VIEWERS = {
     fileName: "CombustionLabViewer.tsx",
     load: () => import("../../apps/web/components/simulations/CombustionLabViewer"),
   },
+  "electric-current-lab": {
+    fileName: "ElectricLabViewer.tsx",
+    load: () => import("../../apps/web/components/simulations/ElectricLabViewer"),
+  },
   "force-motion": {
     fileName: "ForceMotionViewer.tsx",
     load: () => import("../../apps/web/components/simulations/ForceMotionViewer"),

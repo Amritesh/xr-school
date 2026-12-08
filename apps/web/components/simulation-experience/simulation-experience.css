@@ -1052,3 +1052,15 @@
   }
   .solar-observatory { backdrop-filter: none; }
 }
+
+/* Electric lab, station 2: one step at a time, with a short reason. */
+.electric-lab-coach > strong {
+  color: #ffd23f;
+  font-size: 1.02rem;
+}
+
+.electric-lab-coach__why {
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
