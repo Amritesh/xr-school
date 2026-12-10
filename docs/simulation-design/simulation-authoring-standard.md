@@ -4,6 +4,8 @@ Status: normative for every new or substantially revised simulation.
 
 This standard turns a simulation contribution into a released XR School class. It applies to browser, touch, keyboard, and Quest delivery. It separates public availability from evidence maturity: a class may be released for use while its device and classroom evidence remains at internal QA.
 
+How every class looks (the host Pixi, the signature marker, brand and science colours, type, shape language, the material library, lighting, the lesson HUD and thumbnails) is set by the [XR School Design Language](xr-school-design-language.md), which is equally binding.
+
 ## Canonical module template
 
 `ImplementedSimulationDefinition` is the unit of contribution. It contains `module`, `kind`, `experience`, `assessment`, `narration`, `assets`, `legacyPaths`, and `contribution`. The canonical registry is the only release inventory. A route, API, classroom picker, search index, report, or viewer registry must derive its identity from that record rather than maintain another list.
@@ -205,6 +207,7 @@ npm run verify
 - [ ] `npm run verify` passes from the release candidate and generated outputs remain unchanged afterward.
 - [ ] Quality scorecards and shareable reports are regenerated and structurally and visually verified.
 - [ ] `publicationStatus` and `evidenceMaturity` are reported separately.
+- [ ] The design language review checklist passes (`xr-school-design-language.md`, section 11.2).
 - [ ] Device and classroom evidence remains unsigned until the corresponding recorded session occurs.
 
 Reviewers reject clone renderers, duplicate content arrays, source-only interaction tests, generic stage advancement, missing captions, undeclared assets, fabricated provenance, networked builds, or evidence claims unsupported by a recorded gate.
