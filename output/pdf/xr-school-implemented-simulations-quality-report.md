@@ -2,19 +2,19 @@
 
 **Audit date:** 2026-08-01
 
-**Scope:** 45 released simulations
+**Scope:** 46 released simulations
 
-**Portfolio average:** 79.5/100
+**Portfolio average:** 79.6/100
 
-**Evidence maturity:** 45 internal QA; 0 device verified; 0 classroom verified
+**Evidence maturity:** 46 internal QA; 0 device verified; 0 classroom verified
 
 **Audit position:** Released means publicly launchable. Released does not mean school-validated, Quest-verified, classroom-verified, or proven to improve learning outcomes.
 
 ## Executive summary
 
-The released portfolio contains 45 canonical simulations. Its evidence-backed product-indicator average is **79.5/100**: 1 pilot candidates, 44 promising internal-QA classes, 0 needing focused improvement, and 0 requiring rebuild before pilot.
+The released portfolio contains 46 canonical simulations. Its evidence-backed product-indicator average is **79.6/100**: 1 pilot candidates, 45 promising internal-QA classes, 0 needing focused improvement, and 0 requiring rebuild before pilot.
 
-Repository evidence records 302 narration cues, 302 packaged narration clips, 0 missing narration files, and 111 declared assets. These are implementation indicators, not learner-outcome measurements.
+Repository evidence records 309 narration cues, 309 packaged narration clips, 0 missing narration files, and 111 declared assets. These are implementation indicators, not learner-outcome measurements.
 
 Quest and classroom evidence are absent: no signed physical-device acceptance runs or controlled classroom studies are represented in this audit. Every class therefore remains at internal QA evidence maturity.
 
@@ -24,57 +24,58 @@ Quest and classroom evidence are absent: no signed physical-device acceptance ru
 |---:|---|---|---:|---|---|
 | 1 | Soluble and Insoluble Substances Lab | `c5-ch07-a03-soluble-and-insoluble-substances` | 85 | Pilot candidate | internalQA |
 | 2 | Combustion and Flame: The Mystery of the Dancing Flame | `c8-ch06-a01-combustion-and-ignition-temperature` | 84 | Promising internal QA | internalQA |
-| 3 | The Secret Life of Fungi | `c8-ch02-a03-fungi-and-its-development` | 84 | Promising internal QA | internalQA |
-| 4 | Plant Pollination & Growth Cycle | `pollination` | 83 | Promising internal QA | internalQA |
-| 5 | Sorting Materials According to Their Shape | `c6-ch04-a01-sorting-materials-according-to-their-shape` | 82 | Promising internal QA | internalQA |
-| 6 | Sources of Vitamins and Their Deficiencies | `c6-ch02-a04-the-sources-of-vitamins-and-their-deficiencies` | 82 | Promising internal QA | internalQA |
-| 7 | Test the Presence of Lipids | `c6-ch02-a03-test-the-presence-of-lipids` | 82 | Promising internal QA | internalQA |
-| 8 | The Sources of Minerals in Food | `c6-ch02-a05-the-sources-of-minerals-in-food` | 82 | Promising internal QA | internalQA |
-| 9 | What Floats, What Sinks? | `c5-ch07-a01-a-concept-about-what-floats-what-sinks` | 82 | Promising internal QA | internalQA |
-| 10 | Harvesting, Threshing and Storage of Crops | `c8-ch01-a05-harvesting-threshing-and-storage-of-crops` | 81 | Promising internal QA | internalQA |
-| 11 | Irrigation Methods: Every Root Gets Water | `c8-ch01-a03-irrigation-methods` | 81 | Promising internal QA | internalQA |
-| 12 | Shearing and Scouring of Wool | `c7-ch03-a01-shearing-and-scouring-of-wool` | 81 | Promising internal QA | internalQA |
-| 13 | Solar System: Gravity's Orchestra | `c8-10-science-solar-system` | 81 | Promising internal QA | internalQA |
-| 14 | Spinning and Rolling of Wool | `c7-ch03-a03-spinning-and-rolling-of-wool` | 81 | Promising internal QA | internalQA |
-| 15 | States of Matter Particle Lab | `c9-ch01-a02-states-of-matter` | 81 | Promising internal QA | internalQA |
-| 16 | Super Senses: The Sense of Danger | `c5-ch01-a03-super-sense-of-danger` | 81 | Promising internal QA | internalQA |
-| 17 | Super Senses: The Sense of Smell | `c5-ch01-a01-supersense-of-smell` | 81 | Promising internal QA | internalQA |
-| 18 | Super Senses: The Super Sense of Sight | `c5-ch01-a02-supersense-of-sights` | 81 | Promising internal QA | internalQA |
-| 19 | The Invisible Invader: Break the Viral Chain | `c8-ch02-a02-virus-introduction-spreading-and-its-effects` | 81 | Promising internal QA | internalQA |
-| 20 | Electric Circuits & Resistance (Ohm's Law) | `circuit` | 80 | Promising internal QA | internalQA |
-| 21 | A Step Well Structure | `c5-ch06-a02-a-step-well-structure` | 79 | Promising internal QA | internalQA |
-| 22 | A Visit of an Ancient Fort | `c5-ch10-a01-a-visit-of-ancient-fort` | 79 | Promising internal QA | internalQA |
-| 23 | Camp in the Snow | `c5-ch09-a03-camp-in-the-snow` | 79 | Promising internal QA | internalQA |
-| 24 | Cotton Farming | `c6-ch03-a01-cotton-farming` | 79 | Promising internal QA | internalQA |
-| 25 | Dead Sea: Salt Water and Its Effects | `c5-ch07-a02-dead-sea-salt-water-and-its-effects` | 79 | Promising internal QA | internalQA |
-| 26 | Diagnosis of Malaria | `c5-ch08-a01-diagnosis-of-malaria` | 79 | Promising internal QA | internalQA |
-| 27 | Food Spoilage | `c5-ch04-a01-food-spoilage` | 79 | Promising internal QA | internalQA |
-| 28 | Life Cycle of the Mosquito | `c5-ch08-a02-life-cycle-of-the-mosquito` | 79 | Promising internal QA | internalQA |
-| 29 | Milk Spoilage | `c5-ch04-a02-milk-spoilage` | 79 | Promising internal QA | internalQA |
-| 30 | Pitcher Plant - The Insect Hunter | `c5-ch05-a01-pitcher-plant-the-insect-hunter` | 79 | Promising internal QA | internalQA |
-| 31 | River Crossing Adventure | `c5-ch09-a01-river-crossing-adventure` | 79 | Promising internal QA | internalQA |
-| 32 | Rock Climbing | `c5-ch09-a02-rock-climbing` | 79 | Promising internal QA | internalQA |
-| 33 | Seed Dispersal | `c5-ch05-a02-seed-dispersal` | 79 | Promising internal QA | internalQA |
-| 34 | Snow Mountain Climbing | `c5-ch09-a04-snow-mountain-climbing` | 79 | Promising internal QA | internalQA |
-| 35 | The Making of Aam Papad | `c5-ch04-a03-the-making-of-aam-papad` | 79 | Promising internal QA | internalQA |
-| 36 | The Process of Cotton Ginning | `c6-ch03-a02-the-process-of-cotton-ginning` | 79 | Promising internal QA | internalQA |
-| 37 | The Storage of Rainwater | `c5-ch06-a01-the-storage-of-rainwater` | 79 | Promising internal QA | internalQA |
-| 38 | Preposition Adventure | `c2-english-ch01-prepositions` | 76 | Promising internal QA | internalQA |
-| 39 | Sources of Food Sorting Lab | `c6-ch01-a01-sources-of-food` | 76 | Promising internal QA | internalQA |
-| 40 | Acids, Bases & Neutralisation | `c10-ch02-a01-introduction-to-acids-and-bases-and-litmus-test` | 75 | Promising internal QA | internalQA |
-| 41 | Introduction to Money | `c1-math-ch01-introduction-to-money` | 75 | Promising internal QA | internalQA |
-| 42 | Introduction to the Digestive System | `c5-ch03-a02-introduction-of-digestive-system` | 75 | Promising internal QA | internalQA |
-| 43 | The Effects of Force on an Object's Motion and Shape | `c8-ch10-a02-the-effects-of-force-on-object-s-motion-and-shape` | 75 | Promising internal QA | internalQA |
-| 44 | Colour Adventure | `c1-art-a01-learning-of-colours` | 74 | Promising internal QA | internalQA |
-| 45 | The Breathing Process in Human | `c7-ch10-a02-the-breathing-process-in-human` | 73 | Promising internal QA | internalQA |
+| 3 | The Mystery of the Missing Current | `c6-ch12-a01-electricity-and-circuits` | 84 | Promising internal QA | internalQA |
+| 4 | The Secret Life of Fungi | `c8-ch02-a03-fungi-and-its-development` | 84 | Promising internal QA | internalQA |
+| 5 | Plant Pollination & Growth Cycle | `pollination` | 83 | Promising internal QA | internalQA |
+| 6 | Sorting Materials According to Their Shape | `c6-ch04-a01-sorting-materials-according-to-their-shape` | 82 | Promising internal QA | internalQA |
+| 7 | Sources of Vitamins and Their Deficiencies | `c6-ch02-a04-the-sources-of-vitamins-and-their-deficiencies` | 82 | Promising internal QA | internalQA |
+| 8 | Test the Presence of Lipids | `c6-ch02-a03-test-the-presence-of-lipids` | 82 | Promising internal QA | internalQA |
+| 9 | The Sources of Minerals in Food | `c6-ch02-a05-the-sources-of-minerals-in-food` | 82 | Promising internal QA | internalQA |
+| 10 | What Floats, What Sinks? | `c5-ch07-a01-a-concept-about-what-floats-what-sinks` | 82 | Promising internal QA | internalQA |
+| 11 | Harvesting, Threshing and Storage of Crops | `c8-ch01-a05-harvesting-threshing-and-storage-of-crops` | 81 | Promising internal QA | internalQA |
+| 12 | Irrigation Methods: Every Root Gets Water | `c8-ch01-a03-irrigation-methods` | 81 | Promising internal QA | internalQA |
+| 13 | Shearing and Scouring of Wool | `c7-ch03-a01-shearing-and-scouring-of-wool` | 81 | Promising internal QA | internalQA |
+| 14 | Solar System: Gravity's Orchestra | `c8-10-science-solar-system` | 81 | Promising internal QA | internalQA |
+| 15 | Spinning and Rolling of Wool | `c7-ch03-a03-spinning-and-rolling-of-wool` | 81 | Promising internal QA | internalQA |
+| 16 | States of Matter Particle Lab | `c9-ch01-a02-states-of-matter` | 81 | Promising internal QA | internalQA |
+| 17 | Super Senses: The Sense of Danger | `c5-ch01-a03-super-sense-of-danger` | 81 | Promising internal QA | internalQA |
+| 18 | Super Senses: The Sense of Smell | `c5-ch01-a01-supersense-of-smell` | 81 | Promising internal QA | internalQA |
+| 19 | Super Senses: The Super Sense of Sight | `c5-ch01-a02-supersense-of-sights` | 81 | Promising internal QA | internalQA |
+| 20 | The Invisible Invader: Break the Viral Chain | `c8-ch02-a02-virus-introduction-spreading-and-its-effects` | 81 | Promising internal QA | internalQA |
+| 21 | Electric Circuits & Resistance (Ohm's Law) | `circuit` | 80 | Promising internal QA | internalQA |
+| 22 | A Step Well Structure | `c5-ch06-a02-a-step-well-structure` | 79 | Promising internal QA | internalQA |
+| 23 | A Visit of an Ancient Fort | `c5-ch10-a01-a-visit-of-ancient-fort` | 79 | Promising internal QA | internalQA |
+| 24 | Camp in the Snow | `c5-ch09-a03-camp-in-the-snow` | 79 | Promising internal QA | internalQA |
+| 25 | Cotton Farming | `c6-ch03-a01-cotton-farming` | 79 | Promising internal QA | internalQA |
+| 26 | Dead Sea: Salt Water and Its Effects | `c5-ch07-a02-dead-sea-salt-water-and-its-effects` | 79 | Promising internal QA | internalQA |
+| 27 | Diagnosis of Malaria | `c5-ch08-a01-diagnosis-of-malaria` | 79 | Promising internal QA | internalQA |
+| 28 | Food Spoilage | `c5-ch04-a01-food-spoilage` | 79 | Promising internal QA | internalQA |
+| 29 | Life Cycle of the Mosquito | `c5-ch08-a02-life-cycle-of-the-mosquito` | 79 | Promising internal QA | internalQA |
+| 30 | Milk Spoilage | `c5-ch04-a02-milk-spoilage` | 79 | Promising internal QA | internalQA |
+| 31 | Pitcher Plant - The Insect Hunter | `c5-ch05-a01-pitcher-plant-the-insect-hunter` | 79 | Promising internal QA | internalQA |
+| 32 | River Crossing Adventure | `c5-ch09-a01-river-crossing-adventure` | 79 | Promising internal QA | internalQA |
+| 33 | Rock Climbing | `c5-ch09-a02-rock-climbing` | 79 | Promising internal QA | internalQA |
+| 34 | Seed Dispersal | `c5-ch05-a02-seed-dispersal` | 79 | Promising internal QA | internalQA |
+| 35 | Snow Mountain Climbing | `c5-ch09-a04-snow-mountain-climbing` | 79 | Promising internal QA | internalQA |
+| 36 | The Making of Aam Papad | `c5-ch04-a03-the-making-of-aam-papad` | 79 | Promising internal QA | internalQA |
+| 37 | The Process of Cotton Ginning | `c6-ch03-a02-the-process-of-cotton-ginning` | 79 | Promising internal QA | internalQA |
+| 38 | The Storage of Rainwater | `c5-ch06-a01-the-storage-of-rainwater` | 79 | Promising internal QA | internalQA |
+| 39 | Preposition Adventure | `c2-english-ch01-prepositions` | 76 | Promising internal QA | internalQA |
+| 40 | Sources of Food Sorting Lab | `c6-ch01-a01-sources-of-food` | 76 | Promising internal QA | internalQA |
+| 41 | Acids, Bases & Neutralisation | `c10-ch02-a01-introduction-to-acids-and-bases-and-litmus-test` | 75 | Promising internal QA | internalQA |
+| 42 | Introduction to Money | `c1-math-ch01-introduction-to-money` | 75 | Promising internal QA | internalQA |
+| 43 | Introduction to the Digestive System | `c5-ch03-a02-introduction-of-digestive-system` | 75 | Promising internal QA | internalQA |
+| 44 | The Effects of Force on an Object's Motion and Shape | `c8-ch10-a02-the-effects-of-force-on-object-s-motion-and-shape` | 75 | Promising internal QA | internalQA |
+| 45 | Colour Adventure | `c1-art-a01-learning-of-colours` | 74 | Promising internal QA | internalQA |
+| 46 | The Breathing Process in Human | `c7-ch10-a02-the-breathing-process-in-human` | 73 | Promising internal QA | internalQA |
 
 ## Portfolio priorities
 
-Priorities are derived from the three lowest average rubric attainment ratios across the complete 45-card dataset.
+Priorities are derived from the three lowest average rubric attainment ratios across the complete 46-card dataset.
 
 1. **Deployment readiness:** portfolio mean 3.0/5. Address the card-level evidence gaps and next actions before raising evidence maturity.
-2. **Visual and asset quality:** portfolio mean 9.6/15. Address the card-level evidence gaps and next actions before raising evidence maturity.
-3. **Narration and sound:** portfolio mean 7.2/10. Address the card-level evidence gaps and next actions before raising evidence maturity.
+2. **Visual and asset quality:** portfolio mean 9.7/15. Address the card-level evidence gaps and next actions before raising evidence maturity.
+3. **Narration and sound:** portfolio mean 7.3/10. Address the card-level evidence gaps and next actions before raising evidence maturity.
 4. **Physical-device acceptance:** run the documented Quest comfort, controller, narration, cleanup, and performance checks; current signed run count is 0.
 5. **Classroom evidence:** collect teacher workflow and learner-comprehension evidence without converting internal QA scores into outcome claims; current study count is 0.
 
@@ -136,6 +137,47 @@ Soluble and Insoluble Substances Lab is now a canonical interactive class with d
 **Audience:** Class 8 - Chemistry
 
 Combustion and Flame: The Mystery of the Dancing Flame is now a canonical interactive class with declared stages, evidence gates, assessment, narration, an auditable visual implementation, route ownership, and release metadata.
+
+| Dimension | Score | Maximum |
+|---|---:|---:|
+| Educational effectiveness | 18 | 20 |
+| Content / scientific integrity | 14 | 15 |
+| Learner interactivity | 14 | 15 |
+| Visual and asset quality | 11 | 15 |
+| Narration and sound | 8 | 10 |
+| Usability, accessibility, comfort | 8 | 10 |
+| Performance and stability | 8 | 10 |
+| Deployment readiness | 3 | 5 |
+
+**Strengths**
+
+- 7 declared stages connect the curriculum objective to observable learner actions and evidence.
+- 2 assessment prompts include misconception and transfer checks; completion is kept separate from mastery.
+- 7 committed narration clips are owned by the manifest with exact captions.
+
+**Gaps and risks**
+
+- Evidence maturity remains internal QA: no signed headset acceptance run or classroom outcome study has occurred.
+- Code-native visual structure has source and automated evidence; visual clarity and performance still need a representative low-end device review.
+- Teacher facilitation, learner-language comprehension, and multi-session reliability still require a controlled school pilot.
+
+**Next action:** Run representative browser and headset acceptance, then conduct a teacher-facilitated pilot before making learning-effect claims.
+
+### The Mystery of the Missing Current - 84/100
+
+**Canonical slug:** `c6-ch12-a01-electricity-and-circuits`
+
+**Route:** `/simulations/c6-ch12-a01-electricity-and-circuits`
+
+**Publication status:** released
+
+**Evidence maturity:** internalQA
+
+**Band:** Promising internal QA
+
+**Audience:** Class 6 - Physics
+
+The Mystery of the Missing Current is now a canonical interactive class with declared stages, evidence gates, assessment, narration, an auditable visual implementation, route ownership, and release metadata.
 
 | Dimension | Score | Maximum |
 |---|---:|---:|

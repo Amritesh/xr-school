@@ -103,6 +103,12 @@ const AUTHORED_SIMULATION_PRESENTATION_OVERRIDES: Readonly<Record<
     topic: 'Force and Pressure',
     archetype: 'interactive 3D',
   },
+  'sim-c06-ch12-a01-electricity-and-circuits': {
+    color: '#facc15',
+    classLevels: [6, 7],
+    topic: 'Electricity and Circuits',
+    archetype: 'interactive 3D',
+  },
   'sim-c08-ch06-a01-combustion-and-ignition-temperature': {
     color: '#fb923c',
     classLevels: [8],

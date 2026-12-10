@@ -228,7 +228,10 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "concept-three-dimensional-shapes",
       "concept-classification",
       "concept-cotton-farming",
-      "concept-cotton-ginning"
+      "concept-cotton-ginning",
+      "concept-electric-current",
+      "concept-closed-circuit",
+      "concept-conductor-insulator"
     ],
     "tokens": [
       "cbse",
@@ -246,7 +249,55 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "ingredients",
       "cotton",
       "ginning",
-      "fibre"
+      "fibre",
+      "electricity",
+      "circuit",
+      "conductor",
+      "insulator"
+    ]
+  },
+  {
+    "id": "course:course-cbse-c7-science",
+    "kind": "course",
+    "title": "CBSE Class 7 Science",
+    "summary": "Physical science for Class 7: electric current, its heating and magnetic effects, and how to use electricity safely.",
+    "href": "/simulations#course-cbse-c7-science",
+    "classLevels": [
+      7
+    ],
+    "subjects": [
+      "science"
+    ],
+    "conceptIds": [
+      "concept-electric-current",
+      "concept-closed-circuit",
+      "concept-effects-of-current"
+    ],
+    "tokens": [
+      "cbse",
+      "class",
+      "7",
+      "science",
+      "physical",
+      "for",
+      "electric",
+      "current",
+      "its",
+      "heating",
+      "and",
+      "magnetic",
+      "effects",
+      "how",
+      "to",
+      "use",
+      "electricity",
+      "safely",
+      "circuit",
+      "torch",
+      "effect",
+      "electromagnet",
+      "electrical",
+      "safety"
     ]
   },
   {
@@ -728,6 +779,68 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "1",
       "topic",
       "origins"
+    ]
+  },
+  {
+    "id": "chapter:chapter-cbse-c6-electricity-and-circuits",
+    "kind": "chapter",
+    "title": "Electricity and Circuits",
+    "summary": "CBSE Class 6 Science · Chapter 12",
+    "href": "/simulations#chapter-cbse-c6-electricity-and-circuits",
+    "classLevels": [
+      6
+    ],
+    "subjects": [
+      "science"
+    ],
+    "conceptIds": [
+      "concept-electric-current",
+      "concept-closed-circuit",
+      "concept-conductor-insulator"
+    ],
+    "tokens": [
+      "electricity",
+      "and",
+      "circuits",
+      "cbse",
+      "class",
+      "6",
+      "science",
+      "chapter",
+      "12",
+      "topic"
+    ]
+  },
+  {
+    "id": "chapter:chapter-cbse-c7-electric-current-effects",
+    "kind": "chapter",
+    "title": "Electric Current and Its Effects",
+    "summary": "CBSE Class 7 Science · Chapter 17",
+    "href": "/simulations#chapter-cbse-c7-electric-current-effects",
+    "classLevels": [
+      7
+    ],
+    "subjects": [
+      "science"
+    ],
+    "conceptIds": [
+      "concept-electric-current",
+      "concept-closed-circuit",
+      "concept-effects-of-current"
+    ],
+    "tokens": [
+      "electric",
+      "current",
+      "and",
+      "its",
+      "effects",
+      "cbse",
+      "class",
+      "7",
+      "science",
+      "chapter",
+      "17",
+      "topic"
     ]
   },
   {
@@ -1591,6 +1704,8 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
     "summary": "The rate of electric charge flow through a conducting path.",
     "href": "/simulations#concept-electric-current",
     "classLevels": [
+      6,
+      7,
       10
     ],
     "subjects": [
@@ -1630,6 +1745,8 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
     "summary": "An unbroken conducting path that allows electric current to flow.",
     "href": "/simulations#concept-closed-circuit",
     "classLevels": [
+      6,
+      7,
       10
     ],
     "subjects": [
@@ -4123,6 +4240,113 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "a",
       "alarm",
       "extinguisher"
+    ]
+  },
+  {
+    "id": "concept:concept-conductor-insulator",
+    "kind": "concept",
+    "title": "Conductors and insulators",
+    "summary": "Conductors such as copper, aluminium and steel let electric charge move through them easily; insulators such as rubber, plastic, dry wood and glass do not.",
+    "href": "/simulations#concept-conductor-insulator",
+    "classLevels": [
+      6
+    ],
+    "subjects": [
+      "physics"
+    ],
+    "conceptIds": [
+      "concept-conductor-insulator"
+    ],
+    "tokens": [
+      "conductors",
+      "and",
+      "insulators",
+      "such",
+      "as",
+      "copper",
+      "aluminium",
+      "steel",
+      "let",
+      "electric",
+      "charge",
+      "move",
+      "through",
+      "them",
+      "easily",
+      "rubber",
+      "plastic",
+      "dry",
+      "wood",
+      "glass",
+      "do",
+      "not",
+      "explains",
+      "why",
+      "wires",
+      "have",
+      "metal",
+      "inside",
+      "covering",
+      "outside",
+      "good",
+      "poor",
+      "electrical",
+      "conductor",
+      "insulator",
+      "tester"
+    ]
+  },
+  {
+    "id": "concept:concept-effects-of-current",
+    "kind": "concept",
+    "title": "Effects of electric current",
+    "summary": "Electric current can produce light in a lamp, heat in a heater, movement in a fan and magnetic effects in an electromagnet.",
+    "href": "/simulations#concept-effects-of-current",
+    "classLevels": [
+      7
+    ],
+    "subjects": [
+      "physics"
+    ],
+    "conceptIds": [
+      "concept-effects-of-current"
+    ],
+    "tokens": [
+      "effects",
+      "of",
+      "electric",
+      "current",
+      "can",
+      "produce",
+      "light",
+      "in",
+      "a",
+      "lamp",
+      "heat",
+      "heater",
+      "movement",
+      "fan",
+      "and",
+      "magnetic",
+      "an",
+      "electromagnet",
+      "connects",
+      "circuits",
+      "to",
+      "lamps",
+      "kettles",
+      "fans",
+      "bells",
+      "used",
+      "every",
+      "day",
+      "heating",
+      "effect",
+      "uses",
+      "electricity",
+      "kettle",
+      "electrical",
+      "safety"
     ]
   },
   {
@@ -7097,6 +7321,111 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "alarm",
       "extinguisher",
       "emergency"
+    ]
+  },
+  {
+    "id": "simulation:c6-ch12-a01-electricity-and-circuits",
+    "kind": "simulation",
+    "title": "The Mystery of the Missing Current",
+    "summary": "Watch current flow around a complete loop and stop at a gap, build a circuit with a switch, test conductors and insulators, find and fix the fault in a broken torch, then explore what current does and how to stay safe.",
+    "href": "/simulations/c6-ch12-a01-electricity-and-circuits",
+    "classLevels": [
+      6
+    ],
+    "subjects": [
+      "physics"
+    ],
+    "conceptIds": [
+      "concept-electric-current",
+      "concept-closed-circuit",
+      "concept-conductor-insulator",
+      "concept-effects-of-current"
+    ],
+    "releaseMaturity": "internalQA",
+    "moduleId": "sim-c06-ch12-a01-electricity-and-circuits",
+    "publicationStatus": "released",
+    "evidenceMaturity": "internalQA",
+    "tokens": [
+      "the",
+      "mystery",
+      "of",
+      "missing",
+      "current",
+      "watch",
+      "flow",
+      "around",
+      "a",
+      "complete",
+      "loop",
+      "and",
+      "stop",
+      "at",
+      "gap",
+      "build",
+      "circuit",
+      "with",
+      "switch",
+      "test",
+      "conductors",
+      "insulators",
+      "find",
+      "fix",
+      "fault",
+      "in",
+      "broken",
+      "torch",
+      "then",
+      "explore",
+      "what",
+      "does",
+      "how",
+      "to",
+      "stay",
+      "safe",
+      "students",
+      "will",
+      "describe",
+      "electric",
+      "as",
+      "charge",
+      "conducting",
+      "path",
+      "simple",
+      "sort",
+      "materials",
+      "into",
+      "why",
+      "not",
+      "light",
+      "name",
+      "effects",
+      "choose",
+      "actions",
+      "electricity",
+      "physics",
+      "ampere",
+      "electron",
+      "closed",
+      "battery",
+      "bulb",
+      "wire",
+      "good",
+      "poor",
+      "electrical",
+      "conductor",
+      "insulator",
+      "copper",
+      "rubber",
+      "plastic",
+      "tester",
+      "heating",
+      "effect",
+      "magnetic",
+      "uses",
+      "electromagnet",
+      "fan",
+      "kettle",
+      "safety"
     ]
   },
   {

@@ -1,14 +1,14 @@
 {
   "auditDate": "2026-08-01",
   "portfolio": {
-    "publiclyLaunchableSimulations": 45,
+    "publiclyLaunchableSimulations": 46,
     "evidenceMaturityDistribution": {
-      "internalQA": 45,
+      "internalQA": 46,
       "deviceVerified": 0,
       "classroomVerified": 0
     },
-    "narrationCues": 302,
-    "packagedNarrationClips": 302,
+    "narrationCues": 309,
+    "packagedNarrationClips": 309,
     "missingNarrationFiles": 0,
     "assets": 111,
     "signedQuestAcceptanceRuns": 0,
@@ -895,6 +895,126 @@
         },
         {
           "id": "c8-ch06-a01-combustion-and-ignition-temperature:release-build",
+          "kind": "build",
+          "ref": "npm --workspace apps/web run build",
+          "finding": "The route is included in the static production build and canonical registry coverage gate.",
+          "dimensions": [
+            "stability",
+            "deployment"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "c6-ch12-a01-electricity-and-circuits",
+      "title": "The Mystery of the Missing Current",
+      "route": "/simulations/c6-ch12-a01-electricity-and-circuits",
+      "publicationStatus": "released",
+      "evidenceMaturity": "internalQA",
+      "legacyPaths": [],
+      "kind": "interactive",
+      "contribution": "existing",
+      "counts": {
+        "stages": 7,
+        "actions": 21,
+        "evidence": 7,
+        "assessmentPrompts": 2
+      },
+      "narration": {
+        "cues": 7,
+        "captions": 7,
+        "packagedAudio": 7,
+        "missingFiles": 0,
+        "hashValidated": 7,
+        "fallback": "browserTts"
+      },
+      "assets": {
+        "count": 0,
+        "visualSource": "code-native",
+        "provenanceComplete": false,
+        "fallback": "not applicable: visuals are code-native",
+        "pathValidated": false,
+        "hashValidated": false
+      },
+      "tests": [
+        "c6-ch12-a01-electricity-and-circuits:behavior",
+        "implemented-registry:coverage",
+        "viewer-registry:coverage"
+      ],
+      "lastVerifiedCommand": "npm run verify",
+      "browserEvidence": {
+        "status": "build-and-contract-verified",
+        "finding": "Static production route generation and shared-host contract checks pass; final deployed browser acceptance is recorded in production release evidence."
+      },
+      "questDeviceEvidence": "not-run",
+      "classroomEvidence": "not-run",
+      "references": [
+        {
+          "id": "c6-ch12-a01-electricity-and-circuits:definition",
+          "kind": "source",
+          "ref": "packages/simulation-content/src/implemented/existing.ts",
+          "finding": "7 canonical stages, 2 assessment prompts, and release metadata are declared in the shared content contract.",
+          "dimensions": [
+            "education",
+            "integrity"
+          ]
+        },
+        {
+          "id": "c6-ch12-a01-electricity-and-circuits:behavior",
+          "kind": "test",
+          "ref": "tests/unit/implemented-simulation-registry.test.ts",
+          "finding": "Behavior tests execute declared actions, evidence gates, assessment behavior, or canonical registry resolution.",
+          "dimensions": [
+            "education",
+            "integrity",
+            "interactivity",
+            "usability",
+            "stability"
+          ]
+        },
+        {
+          "id": "c6-ch12-a01-electricity-and-circuits:visual-source",
+          "kind": "code-native-visual",
+          "ref": "apps/web/components/simulations/ElectricLabViewer.tsx",
+          "finding": "The visual world is authored in repository code; no file-asset path, digest, or provenance validation is claimed.",
+          "dimensions": [
+            "visuals",
+            "stability"
+          ]
+        },
+        {
+          "id": "c6-ch12-a01-electricity-and-circuits:visual-behavior",
+          "kind": "test",
+          "ref": "tests/unit/electric-lab-lesson.test.ts",
+          "finding": "Executable visual-world tests verify authored targets, state projection, performance budgets, and disposal behavior.",
+          "dimensions": [
+            "visuals",
+            "stability"
+          ]
+        },
+        {
+          "id": "c6-ch12-a01-electricity-and-circuits:narration",
+          "kind": "narration",
+          "ref": "electric-current-lab-narration",
+          "finding": "7 exact captions; 7 packaged clips; fallback browserTts.",
+          "dimensions": [
+            "audio",
+            "usability"
+          ]
+        },
+        {
+          "id": "c6-ch12-a01-electricity-and-circuits:browser-contract",
+          "kind": "browser",
+          "ref": "/simulations/c6-ch12-a01-electricity-and-circuits",
+          "finding": "The canonical route delegates to the shared experience shell and registered viewer; production observation remains separate from this contract evidence.",
+          "dimensions": [
+            "interactivity",
+            "usability",
+            "stability"
+          ]
+        },
+        {
+          "id": "c6-ch12-a01-electricity-and-circuits:release-build",
           "kind": "build",
           "ref": "npm --workspace apps/web run build",
           "finding": "The route is included in the static production build and canonical registry coverage gate.",

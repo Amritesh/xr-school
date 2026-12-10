@@ -42,6 +42,10 @@ const CODE_NATIVE_VISUAL_EVIDENCE: Readonly<
   'c8-ch10-a02-the-effects-of-force-on-object-s-motion-and-shape': {
     sourcePath: 'apps/web/components/simulations/ForceMotionViewer.tsx',
   },
+  'c6-ch12-a01-electricity-and-circuits': {
+    sourcePath: 'apps/web/components/simulations/ElectricLabViewer.tsx',
+    behaviorTestPath: 'tests/unit/electric-lab-lesson.test.ts',
+  },
   'c8-ch06-a01-combustion-and-ignition-temperature': {
     sourcePath: 'apps/web/components/simulations/CombustionLabViewer.tsx',
     behaviorTestPath: 'tests/unit/combustion-lab-lesson.test.ts',

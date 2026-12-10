@@ -249,14 +249,16 @@ See [design-language/material-library.jpg](design-language/material-library.jpg)
 | `chrome` | 1.0 | 0.06 | – | anisotropy 0.3 | `#F2F2F7` |
 | `painted-metal` | 0.3 | 0.28 | 1.0 | fine noise bump | `purple` |
 | `glass` | 0 | 0.0 | – | see headset note | clear |
-| `wood` | 0 | 0.42 | 0.35 | grain texture, light `#D9954F`, dark `#8A4B22` | warm wood |
+| `wood` | 0 | 0.58 | 0.08 | soft, low-contrast grain texture, light `#D9954F`, dark `#8A4B22` (dark mixed 28%) | warm wood |
 | `plastic` | 0 | 0.22 | 0.6 | – | `yellow` |
 | `fabric` | 0 | 0.85 | – | sheen 1.0, weave bump | `pink` |
 | `soil` | 0 | 0.95 | – | coarse bump | `#4A2E1F` |
 | `water` | 0 | 0.0 | – | see headset note, IOR 1.33 | `#66C7FF` |
 | `ceramic` | 0 | 0.12 | 1.0 | – | `cyan` |
+| `brushed-metal` | 1.0 | 0.30 | – | anisotropy 0.6 | `#C9CDD6` (steel); copper `#C8743F`, aluminium `#D8DCE3` |
+| `rubber` | 0 | 0.62 | – | fine noise bump | `#2B2B33`; wire insulation red `#D92B37` |
 
-Further presets (skin, leaf, stone, rubber, paper, brick) are added here first, then implemented. A chapter
+Further presets (skin, leaf, stone, paper, brick) are added here first, then implemented. A chapter
 never defines its own one-off material.
 
 **Headset note (glass and water).** Quest cannot afford real refraction in budget. In the headset, glass

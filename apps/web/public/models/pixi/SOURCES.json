@@ -1,0 +1,12 @@
+[
+  {
+    "file": "pixi.glb",
+    "source": "scripts/blender/xrs_style.py (pixi) + export_electric_current_kit.py; XR School design language section 5",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Hero pose; subdivision applied then decimated to 5k triangles; four materials (shell, visor, glow, outline); meshopt compression",
+    "bytes": 76352,
+    "sha256": "6928be63a27efc527581a5a738a1d69bc99bcb4953eda17da5b50cbba4fcc609",
+    "triangles": 4971
+  }
+]

@@ -69,6 +69,75 @@
     "action": "Run representative browser and headset acceptance, then conduct a teacher-facilitated pilot before making learning-effect claims."
   },
   {
+    "slug": "c6-ch12-a01-electricity-and-circuits",
+    "title": "The Mystery of the Missing Current",
+    "route": "/simulations/c6-ch12-a01-electricity-and-circuits",
+    "publicationStatus": "released",
+    "evidenceMaturity": "internalQA",
+    "legacyPaths": [],
+    "grade": "Class 6",
+    "subject": "Physics",
+    "evidenceConfidence": "Internal automated evidence; device and classroom evidence not run",
+    "scores": {
+      "education": 18,
+      "integrity": 14,
+      "interactivity": 14,
+      "visuals": 11,
+      "audio": 8,
+      "usability": 8,
+      "stability": 8,
+      "deployment": 3
+    },
+    "band": "Promising internal QA",
+    "dimensionEvidence": {
+      "education": [
+        "c6-ch12-a01-electricity-and-circuits:definition",
+        "c6-ch12-a01-electricity-and-circuits:behavior"
+      ],
+      "integrity": [
+        "c6-ch12-a01-electricity-and-circuits:definition",
+        "c6-ch12-a01-electricity-and-circuits:behavior"
+      ],
+      "interactivity": [
+        "c6-ch12-a01-electricity-and-circuits:behavior",
+        "c6-ch12-a01-electricity-and-circuits:browser-contract"
+      ],
+      "visuals": [
+        "c6-ch12-a01-electricity-and-circuits:visual-source",
+        "c6-ch12-a01-electricity-and-circuits:visual-behavior"
+      ],
+      "audio": [
+        "c6-ch12-a01-electricity-and-circuits:narration"
+      ],
+      "usability": [
+        "c6-ch12-a01-electricity-and-circuits:behavior",
+        "c6-ch12-a01-electricity-and-circuits:narration",
+        "c6-ch12-a01-electricity-and-circuits:browser-contract"
+      ],
+      "stability": [
+        "c6-ch12-a01-electricity-and-circuits:behavior",
+        "c6-ch12-a01-electricity-and-circuits:visual-source",
+        "c6-ch12-a01-electricity-and-circuits:visual-behavior",
+        "c6-ch12-a01-electricity-and-circuits:release-build"
+      ],
+      "deployment": [
+        "c6-ch12-a01-electricity-and-circuits:release-build"
+      ]
+    },
+    "summary": "The Mystery of the Missing Current is now a canonical interactive class with declared stages, evidence gates, assessment, narration, an auditable visual implementation, route ownership, and release metadata.",
+    "strengths": [
+      "7 declared stages connect the curriculum objective to observable learner actions and evidence.",
+      "2 assessment prompts include misconception and transfer checks; completion is kept separate from mastery.",
+      "7 committed narration clips are owned by the manifest with exact captions."
+    ],
+    "risks": [
+      "Evidence maturity remains internal QA: no signed headset acceptance run or classroom outcome study has occurred.",
+      "Code-native visual structure has source and automated evidence; visual clarity and performance still need a representative low-end device review.",
+      "Teacher facilitation, learner-language comprehension, and multi-session reliability still require a controlled school pilot."
+    ],
+    "action": "Run representative browser and headset acceptance, then conduct a teacher-facilitated pilot before making learning-effect claims."
+  },
+  {
     "slug": "c8-ch02-a03-fungi-and-its-development",
     "title": "The Secret Life of Fungi",
     "route": "/simulations/c8-ch02-a03-fungi-and-its-development",

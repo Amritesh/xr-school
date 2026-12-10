@@ -18,11 +18,11 @@ describe("catalog narration assets", () => {
       definition.narration.cues.map((cue) => ({ definition, cue })),
     );
 
-    expect(cues).toHaveLength(302);
+    expect(cues).toHaveLength(309);
     expect(cues.every(({ cue }) => Boolean(cue.audioUrl))).toBe(true);
     expect(
       cues.filter(({ cue }) => cue.audioUrl?.startsWith("/narration/")),
-    ).toHaveLength(266);
+    ).toHaveLength(273);
 
     for (const { cue } of cues) {
       if (!cue.audioUrl?.startsWith("/narration/")) continue;

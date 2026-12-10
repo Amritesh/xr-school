@@ -10391,6 +10391,15 @@ export const RELEASED_SIMULATION_CATALOG = [
     "evidenceMaturity": "internalQA"
   },
   {
+    "id": "sim-c06-ch12-a01-electricity-and-circuits",
+    "slug": "c6-ch12-a01-electricity-and-circuits",
+    "title": "The Mystery of the Missing Current",
+    "href": "/simulations/c6-ch12-a01-electricity-and-circuits",
+    "releaseMaturity": "internalQA",
+    "publicationStatus": "released",
+    "evidenceMaturity": "internalQA"
+  },
+  {
     "id": "sim-c10-ch02-a01-introduction-to-acids-and-bases-and-litmus-test",
     "slug": "c10-ch02-a01-introduction-to-acids-and-bases-and-litmus-test",
     "title": "Acids, Bases & Neutralisation",
