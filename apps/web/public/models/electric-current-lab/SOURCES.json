@@ -1,0 +1,72 @@
+[
+  {
+    "file": "lab-room.glb",
+    "source": "scripts/blender/build_electric_current_lab.py + export_electric_current_kit.py; Poly Haven: ceiling_fan, circuit_board, potted_plant_01, potted_plant_02, book_encyclopedia_set_01, painted_wooden_shelves, wooden_display_shelves_01, mounted_fluorescent_lights, metal_stool_02, wall_clock, vintage_microscope",
+    "author": "Poly Haven contributors (see tmp/electric-current/sources/SOURCES.json and docs/releases/electric-current-blender-scene.md); XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Decimated Poly Haven meshes; library materials merged into shared vertex-colour materials; glass as alpha blend; glow cards replaced by anchors; wires exported as paths; meshopt compression",
+    "bytes": 1742944,
+    "sha256": "cd3d2474594d6c911d845db3d78b90a3089277720f76ca06c161a9a58e258033",
+    "triangles": 40903
+  },
+  {
+    "file": "s1-current-flow.glb",
+    "source": "scripts/blender/build_electric_current_lab.py + export_electric_current_kit.py; Poly Haven: lightbulb_01, small_plastic_torch",
+    "author": "Poly Haven contributors (see tmp/electric-current/sources/SOURCES.json and docs/releases/electric-current-blender-scene.md); XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Decimated Poly Haven meshes; library materials merged into shared vertex-colour materials; glass as alpha blend; glow cards replaced by anchors; wires exported as paths; meshopt compression",
+    "bytes": 219896,
+    "sha256": "9cf233352a66ed9657782c573bf9828ac35c66fddc01e932dae7c85eba61743b",
+    "triangles": 13597
+  },
+  {
+    "file": "s2-circuit-kit.glb",
+    "source": "scripts/blender/build_electric_current_lab.py + export_electric_current_kit.py; Poly Haven: lightbulb_01",
+    "author": "Poly Haven contributors (see tmp/electric-current/sources/SOURCES.json and docs/releases/electric-current-blender-scene.md); XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Decimated Poly Haven meshes; library materials merged into shared vertex-colour materials; glass as alpha blend; glow cards replaced by anchors; wires exported as paths; meshopt compression",
+    "bytes": 326356,
+    "sha256": "47cd25cbeeb2c4382d7d3839049eef658a66f919efc18657e4e0a8eab9fb405f",
+    "triangles": 26114
+  },
+  {
+    "file": "s3-conductors.glb",
+    "source": "scripts/blender/build_electric_current_lab.py + export_electric_current_kit.py; Poly Haven: lightbulb_01",
+    "author": "Poly Haven contributors (see tmp/electric-current/sources/SOURCES.json and docs/releases/electric-current-blender-scene.md); XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Decimated Poly Haven meshes; library materials merged into shared vertex-colour materials; glass as alpha blend; glow cards replaced by anchors; wires exported as paths; meshopt compression",
+    "bytes": 283540,
+    "sha256": "46a25207f3330429a89879c9b0ac48e782c6ad88b04b7ace511d7489626dc8a4",
+    "triangles": 23641
+  },
+  {
+    "file": "s4-torch.glb",
+    "source": "scripts/blender/build_electric_current_lab.py + export_electric_current_kit.py; custom geometry only",
+    "author": "Poly Haven contributors (see tmp/electric-current/sources/SOURCES.json and docs/releases/electric-current-blender-scene.md); XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Decimated Poly Haven meshes; library materials merged into shared vertex-colour materials; glass as alpha blend; glow cards replaced by anchors; wires exported as paths; meshopt compression",
+    "bytes": 206624,
+    "sha256": "d2b17bdffbb264a4e1269d312e1fced7483b3af3a5669d0859ec7787205352c9",
+    "triangles": 17750
+  },
+  {
+    "file": "s5-appliances.glb",
+    "source": "scripts/blender/build_electric_current_lab.py + export_electric_current_kit.py; Poly Haven: desk_lamp_arm_01, vintage_electric_kettle",
+    "author": "Poly Haven contributors (see tmp/electric-current/sources/SOURCES.json and docs/releases/electric-current-blender-scene.md); XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Decimated Poly Haven meshes; library materials merged into shared vertex-colour materials; glass as alpha blend; glow cards replaced by anchors; wires exported as paths; meshopt compression",
+    "bytes": 379524,
+    "sha256": "4ba550697a5d180cdd0a8a55203ab4ff9b154ec0816d928ae811fb643b07f479",
+    "triangles": 28622
+  },
+  {
+    "file": "s6-safety.glb",
+    "source": "scripts/blender/build_electric_current_lab.py + export_electric_current_kit.py; custom geometry only",
+    "author": "Poly Haven contributors (see tmp/electric-current/sources/SOURCES.json and docs/releases/electric-current-blender-scene.md); XR School project",
+    "license": "CC0-1.0",
+    "modifications": "Decimated Poly Haven meshes; library materials merged into shared vertex-colour materials; glass as alpha blend; glow cards replaced by anchors; wires exported as paths; meshopt compression",
+    "bytes": 159020,
+    "sha256": "51f800c43ee844ad146b75e723ab68eff76d43f940aac41d3fc0443ce0ef6e32",
+    "triangles": 13110
+  }
+]

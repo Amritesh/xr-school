@@ -22,14 +22,13 @@
     },
     {
       "file": "xr-school-implemented-simulations-quality-report.pdf",
-      "pages": 53,
+      "pages": 55,
       "representativePages": [
         1,
-        24,
-        27,
-        53
+        26,
+        55
       ],
-      "sha256": "7c8c36797fb957b7f9f2f29358ea560c77c9f24e611373536dd00fda79f6fafc",
+      "sha256": "07611d0481c55e4fd051642919b14f9c68c4a8a64e0f5c3389628584bb8aae27",
       "checks": [
         "no clipping",
         "readable hierarchy",
@@ -37,8 +36,8 @@
         "searchable text",
         "A4 static pages"
       ],
-      "auditDate": "2026-12-01",
-      "note": "Re-rendered after the 45th release (Transparency, Translucency and Opacity, page 24); pages 1, 24, 27 and 53 inspected at full size."
+      "auditDate": "2026-12-15",
+      "note": "Re-rendered after merging main (47 released lessons); pages 1, 26 (Transparency, Translucency and Opacity) and 55 inspected."
     },
     {
       "file": "xr-school-new-simulations-top-10-mistakes.pdf",

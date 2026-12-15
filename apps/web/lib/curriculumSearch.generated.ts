@@ -231,7 +231,10 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "concept-cotton-ginning",
       "concept-transparent-materials",
       "concept-translucent-materials",
-      "concept-opaque-materials"
+      "concept-opaque-materials",
+      "concept-electric-current",
+      "concept-closed-circuit",
+      "concept-conductor-insulator"
     ],
     "tokens": [
       "cbse",
@@ -249,7 +252,55 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "ingredients",
       "cotton",
       "ginning",
-      "fibre"
+      "fibre",
+      "electricity",
+      "circuit",
+      "conductor",
+      "insulator"
+    ]
+  },
+  {
+    "id": "course:course-cbse-c7-science",
+    "kind": "course",
+    "title": "CBSE Class 7 Science",
+    "summary": "Physical science for Class 7: electric current, its heating and magnetic effects, and how to use electricity safely.",
+    "href": "/simulations#course-cbse-c7-science",
+    "classLevels": [
+      7
+    ],
+    "subjects": [
+      "science"
+    ],
+    "conceptIds": [
+      "concept-electric-current",
+      "concept-closed-circuit",
+      "concept-effects-of-current"
+    ],
+    "tokens": [
+      "cbse",
+      "class",
+      "7",
+      "science",
+      "physical",
+      "for",
+      "electric",
+      "current",
+      "its",
+      "heating",
+      "and",
+      "magnetic",
+      "effects",
+      "how",
+      "to",
+      "use",
+      "electricity",
+      "safely",
+      "circuit",
+      "torch",
+      "effect",
+      "electromagnet",
+      "electrical",
+      "safety"
     ]
   },
   {
@@ -372,6 +423,10 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "concept-fungi",
       "concept-mycelium",
       "concept-decomposition",
+      "concept-combustion-fire-triangle",
+      "concept-flame-zones",
+      "concept-complete-incomplete-combustion",
+      "concept-fire-safety",
       "concept-solar-system",
       "concept-planet-order",
       "concept-orbits-gravity",
@@ -395,6 +450,10 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "through",
       "observable",
       "models",
+      "combustion",
+      "flame",
+      "fire",
+      "safety",
       "irrigation",
       "sprinkler",
       "drip",
@@ -726,6 +785,68 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
     ]
   },
   {
+    "id": "chapter:chapter-cbse-c6-electricity-and-circuits",
+    "kind": "chapter",
+    "title": "Electricity and Circuits",
+    "summary": "CBSE Class 6 Science · Chapter 12",
+    "href": "/simulations#chapter-cbse-c6-electricity-and-circuits",
+    "classLevels": [
+      6
+    ],
+    "subjects": [
+      "science"
+    ],
+    "conceptIds": [
+      "concept-electric-current",
+      "concept-closed-circuit",
+      "concept-conductor-insulator"
+    ],
+    "tokens": [
+      "electricity",
+      "and",
+      "circuits",
+      "cbse",
+      "class",
+      "6",
+      "science",
+      "chapter",
+      "12",
+      "topic"
+    ]
+  },
+  {
+    "id": "chapter:chapter-cbse-c7-electric-current-effects",
+    "kind": "chapter",
+    "title": "Electric Current and Its Effects",
+    "summary": "CBSE Class 7 Science · Chapter 17",
+    "href": "/simulations#chapter-cbse-c7-electric-current-effects",
+    "classLevels": [
+      7
+    ],
+    "subjects": [
+      "science"
+    ],
+    "conceptIds": [
+      "concept-electric-current",
+      "concept-closed-circuit",
+      "concept-effects-of-current"
+    ],
+    "tokens": [
+      "electric",
+      "current",
+      "and",
+      "its",
+      "effects",
+      "cbse",
+      "class",
+      "7",
+      "science",
+      "chapter",
+      "17",
+      "topic"
+    ]
+  },
+  {
     "id": "chapter:chapter-cbse-c7-reproduction-plants",
     "kind": "chapter",
     "title": "Reproduction in Plants",
@@ -893,6 +1014,37 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "infection",
       "fungi",
       "development"
+    ]
+  },
+  {
+    "id": "chapter:chapter-cbse-c8-combustion-and-flame",
+    "kind": "chapter",
+    "title": "Combustion and Flame",
+    "summary": "CBSE Class 8 Science · Chapter 6",
+    "href": "/simulations#chapter-cbse-c8-combustion-and-flame",
+    "classLevels": [
+      8
+    ],
+    "subjects": [
+      "science"
+    ],
+    "conceptIds": [
+      "concept-combustion-fire-triangle",
+      "concept-flame-zones",
+      "concept-complete-incomplete-combustion",
+      "concept-fire-safety"
+    ],
+    "tokens": [
+      "combustion",
+      "and",
+      "flame",
+      "cbse",
+      "class",
+      "8",
+      "science",
+      "chapter",
+      "6",
+      "topic"
     ]
   },
   {
@@ -1588,6 +1740,8 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
     "summary": "The rate of electric charge flow through a conducting path.",
     "href": "/simulations#concept-electric-current",
     "classLevels": [
+      6,
+      7,
       10
     ],
     "subjects": [
@@ -1627,6 +1781,8 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
     "summary": "An unbroken conducting path that allows electric current to flow.",
     "href": "/simulations#concept-closed-circuit",
     "classLevels": [
+      6,
+      7,
       10
     ],
     "subjects": [
@@ -3898,6 +4054,335 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "rocky",
       "gas",
       "giant"
+    ]
+  },
+  {
+    "id": "concept:concept-combustion-fire-triangle",
+    "kind": "concept",
+    "title": "Combustion and the fire triangle",
+    "summary": "Combustion is a reaction in which a fuel reacts with oxygen to give heat and light. It needs fuel, oxygen and heat; removing any one stops it.",
+    "href": "/simulations#concept-combustion-fire-triangle",
+    "classLevels": [
+      8
+    ],
+    "subjects": [
+      "chemistry"
+    ],
+    "conceptIds": [
+      "concept-combustion-fire-triangle"
+    ],
+    "tokens": [
+      "combustion",
+      "and",
+      "the",
+      "fire",
+      "triangle",
+      "is",
+      "a",
+      "reaction",
+      "in",
+      "which",
+      "fuel",
+      "reacts",
+      "with",
+      "oxygen",
+      "to",
+      "give",
+      "heat",
+      "light",
+      "it",
+      "needs",
+      "removing",
+      "any",
+      "one",
+      "stops",
+      "explains",
+      "why",
+      "covering",
+      "pan",
+      "or",
+      "cooling",
+      "water",
+      "puts",
+      "out",
+      "burning",
+      "ignition",
+      "temperature"
+    ]
+  },
+  {
+    "id": "concept:concept-flame-zones",
+    "kind": "concept",
+    "title": "Zones of a candle flame",
+    "summary": "A candle flame has a dark inner zone of unburnt vapour, a luminous yellow middle zone, and a blue non-luminous outer zone with more oxygen that is generally the hottest.",
+    "href": "/simulations#concept-flame-zones",
+    "classLevels": [
+      8
+    ],
+    "subjects": [
+      "chemistry"
+    ],
+    "conceptIds": [
+      "concept-flame-zones"
+    ],
+    "tokens": [
+      "zones",
+      "of",
+      "a",
+      "candle",
+      "flame",
+      "has",
+      "dark",
+      "inner",
+      "zone",
+      "unburnt",
+      "vapour",
+      "luminous",
+      "yellow",
+      "middle",
+      "and",
+      "blue",
+      "non",
+      "outer",
+      "with",
+      "more",
+      "oxygen",
+      "that",
+      "is",
+      "generally",
+      "the",
+      "hottest",
+      "explains",
+      "why",
+      "goldsmiths",
+      "blow",
+      "on",
+      "part",
+      "to",
+      "melt",
+      "gold",
+      "silver",
+      "structure"
+    ]
+  },
+  {
+    "id": "concept:concept-complete-incomplete-combustion",
+    "kind": "concept",
+    "title": "Complete and incomplete combustion",
+    "summary": "With plenty of oxygen a fuel burns completely to carbon dioxide and water; with too little it burns incompletely and can make carbon monoxide and soot.",
+    "href": "/simulations#concept-complete-incomplete-combustion",
+    "classLevels": [
+      8
+    ],
+    "subjects": [
+      "chemistry"
+    ],
+    "conceptIds": [
+      "concept-complete-incomplete-combustion"
+    ],
+    "tokens": [
+      "complete",
+      "and",
+      "incomplete",
+      "combustion",
+      "with",
+      "plenty",
+      "of",
+      "oxygen",
+      "a",
+      "fuel",
+      "burns",
+      "completely",
+      "to",
+      "carbon",
+      "dioxide",
+      "water",
+      "too",
+      "little",
+      "it",
+      "incompletely",
+      "can",
+      "make",
+      "monoxide",
+      "soot",
+      "explains",
+      "why",
+      "stoves",
+      "need",
+      "air",
+      "holes",
+      "rooms",
+      "fires",
+      "ventilation",
+      "types",
+      "blue",
+      "flame"
+    ]
+  },
+  {
+    "id": "concept:concept-fire-safety",
+    "kind": "concept",
+    "title": "Fire safety",
+    "summary": "Fires are put out by removing fuel, oxygen or heat. Children stay safe by moving away, telling an adult, leaving calmly and calling emergency services.",
+    "href": "/simulations#concept-fire-safety",
+    "classLevels": [
+      8
+    ],
+    "subjects": [
+      "chemistry"
+    ],
+    "conceptIds": [
+      "concept-fire-safety"
+    ],
+    "tokens": [
+      "fire",
+      "safety",
+      "fires",
+      "are",
+      "put",
+      "out",
+      "by",
+      "removing",
+      "fuel",
+      "oxygen",
+      "or",
+      "heat",
+      "children",
+      "stay",
+      "safe",
+      "moving",
+      "away",
+      "telling",
+      "an",
+      "adult",
+      "leaving",
+      "calmly",
+      "and",
+      "calling",
+      "emergency",
+      "services",
+      "prepares",
+      "students",
+      "for",
+      "alarms",
+      "school",
+      "drills",
+      "kitchen",
+      "controlling",
+      "what",
+      "to",
+      "do",
+      "in",
+      "a",
+      "alarm",
+      "extinguisher"
+    ]
+  },
+  {
+    "id": "concept:concept-conductor-insulator",
+    "kind": "concept",
+    "title": "Conductors and insulators",
+    "summary": "Conductors such as copper, aluminium and steel let electric charge move through them easily; insulators such as rubber, plastic, dry wood and glass do not.",
+    "href": "/simulations#concept-conductor-insulator",
+    "classLevels": [
+      6
+    ],
+    "subjects": [
+      "physics"
+    ],
+    "conceptIds": [
+      "concept-conductor-insulator"
+    ],
+    "tokens": [
+      "conductors",
+      "and",
+      "insulators",
+      "such",
+      "as",
+      "copper",
+      "aluminium",
+      "steel",
+      "let",
+      "electric",
+      "charge",
+      "move",
+      "through",
+      "them",
+      "easily",
+      "rubber",
+      "plastic",
+      "dry",
+      "wood",
+      "glass",
+      "do",
+      "not",
+      "explains",
+      "why",
+      "wires",
+      "have",
+      "metal",
+      "inside",
+      "covering",
+      "outside",
+      "good",
+      "poor",
+      "electrical",
+      "conductor",
+      "insulator",
+      "tester"
+    ]
+  },
+  {
+    "id": "concept:concept-effects-of-current",
+    "kind": "concept",
+    "title": "Effects of electric current",
+    "summary": "Electric current can produce light in a lamp, heat in a heater, movement in a fan and magnetic effects in an electromagnet.",
+    "href": "/simulations#concept-effects-of-current",
+    "classLevels": [
+      7
+    ],
+    "subjects": [
+      "physics"
+    ],
+    "conceptIds": [
+      "concept-effects-of-current"
+    ],
+    "tokens": [
+      "effects",
+      "of",
+      "electric",
+      "current",
+      "can",
+      "produce",
+      "light",
+      "in",
+      "a",
+      "lamp",
+      "heat",
+      "heater",
+      "movement",
+      "fan",
+      "and",
+      "magnetic",
+      "an",
+      "electromagnet",
+      "connects",
+      "circuits",
+      "to",
+      "lamps",
+      "kettles",
+      "fans",
+      "bells",
+      "used",
+      "every",
+      "day",
+      "heating",
+      "effect",
+      "uses",
+      "electricity",
+      "kettle",
+      "electrical",
+      "safety"
     ]
   },
   {
@@ -6943,6 +7428,205 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "physics",
       "pull",
       "stretch"
+    ]
+  },
+  {
+    "id": "simulation:c8-ch06-a01-combustion-and-ignition-temperature",
+    "kind": "simulation",
+    "title": "Combustion and Flame: The Mystery of the Dancing Flame",
+    "summary": "Find the fuel, oxygen and heat in a candle, take the fire triangle apart, look inside a flame, compare clean and sooty burning, then practise fire safety.",
+    "href": "/simulations/c8-ch06-a01-combustion-and-ignition-temperature",
+    "classLevels": [
+      8
+    ],
+    "subjects": [
+      "chemistry"
+    ],
+    "conceptIds": [
+      "concept-combustion-fire-triangle",
+      "concept-flame-zones",
+      "concept-complete-incomplete-combustion",
+      "concept-fire-safety"
+    ],
+    "releaseMaturity": "internalQA",
+    "moduleId": "sim-c08-ch06-a01-combustion-and-ignition-temperature",
+    "publicationStatus": "released",
+    "evidenceMaturity": "internalQA",
+    "tokens": [
+      "combustion",
+      "and",
+      "flame",
+      "the",
+      "mystery",
+      "of",
+      "dancing",
+      "find",
+      "fuel",
+      "oxygen",
+      "heat",
+      "in",
+      "a",
+      "candle",
+      "take",
+      "fire",
+      "triangle",
+      "apart",
+      "look",
+      "inside",
+      "compare",
+      "clean",
+      "sooty",
+      "burning",
+      "then",
+      "practise",
+      "safety",
+      "students",
+      "will",
+      "identify",
+      "that",
+      "needs",
+      "describe",
+      "three",
+      "zones",
+      "distinguish",
+      "complete",
+      "from",
+      "incomplete",
+      "its",
+      "products",
+      "choose",
+      "safe",
+      "actions",
+      "when",
+      "they",
+      "see",
+      "chemistry",
+      "ignition",
+      "temperature",
+      "structure",
+      "luminous",
+      "non",
+      "inner",
+      "zone",
+      "middle",
+      "outer",
+      "types",
+      "carbon",
+      "monoxide",
+      "soot",
+      "blue",
+      "controlling",
+      "what",
+      "to",
+      "do",
+      "alarm",
+      "extinguisher",
+      "emergency"
+    ]
+  },
+  {
+    "id": "simulation:c6-ch12-a01-electricity-and-circuits",
+    "kind": "simulation",
+    "title": "The Mystery of the Missing Current",
+    "summary": "Watch current flow around a complete loop and stop at a gap, build a circuit with a switch, test conductors and insulators, find and fix the fault in a broken torch, then explore what current does and how to stay safe.",
+    "href": "/simulations/c6-ch12-a01-electricity-and-circuits",
+    "classLevels": [
+      6
+    ],
+    "subjects": [
+      "physics"
+    ],
+    "conceptIds": [
+      "concept-electric-current",
+      "concept-closed-circuit",
+      "concept-conductor-insulator",
+      "concept-effects-of-current"
+    ],
+    "releaseMaturity": "internalQA",
+    "moduleId": "sim-c06-ch12-a01-electricity-and-circuits",
+    "publicationStatus": "released",
+    "evidenceMaturity": "internalQA",
+    "tokens": [
+      "the",
+      "mystery",
+      "of",
+      "missing",
+      "current",
+      "watch",
+      "flow",
+      "around",
+      "a",
+      "complete",
+      "loop",
+      "and",
+      "stop",
+      "at",
+      "gap",
+      "build",
+      "circuit",
+      "with",
+      "switch",
+      "test",
+      "conductors",
+      "insulators",
+      "find",
+      "fix",
+      "fault",
+      "in",
+      "broken",
+      "torch",
+      "then",
+      "explore",
+      "what",
+      "does",
+      "how",
+      "to",
+      "stay",
+      "safe",
+      "students",
+      "will",
+      "describe",
+      "electric",
+      "as",
+      "charge",
+      "conducting",
+      "path",
+      "simple",
+      "sort",
+      "materials",
+      "into",
+      "why",
+      "not",
+      "light",
+      "name",
+      "effects",
+      "choose",
+      "actions",
+      "electricity",
+      "physics",
+      "ampere",
+      "electron",
+      "closed",
+      "battery",
+      "bulb",
+      "wire",
+      "good",
+      "poor",
+      "electrical",
+      "conductor",
+      "insulator",
+      "copper",
+      "rubber",
+      "plastic",
+      "tester",
+      "heating",
+      "effect",
+      "magnetic",
+      "uses",
+      "electromagnet",
+      "fan",
+      "kettle",
+      "safety"
     ]
   },
   {
@@ -16683,48 +17367,6 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "companion",
       "observation",
       "sheet"
-    ]
-  },
-  {
-    "id": "simulation:c8-ch06-a01-combustion-and-ignition-temperature",
-    "kind": "simulation",
-    "title": "Combustion and Ignition temperature",
-    "summary": "Combustion and Flame · Class 8 chemistry",
-    "href": "/simulations#c8-ch06-a01-combustion-and-ignition-temperature",
-    "classLevels": [
-      8
-    ],
-    "subjects": [
-      "chemistry"
-    ],
-    "conceptIds": [],
-    "releaseMaturity": "catalogued",
-    "tokens": [
-      "combustion",
-      "and",
-      "ignition",
-      "temperature",
-      "flame",
-      "chemistry",
-      "experimentbench",
-      "use",
-      "variable",
-      "controls",
-      "predict",
-      "observe",
-      "explain",
-      "prompts",
-      "resettable",
-      "safe",
-      "lab",
-      "state",
-      "visible",
-      "invisible",
-      "forces",
-      "or",
-      "particles",
-      "where",
-      "useful"
     ]
   },
   {

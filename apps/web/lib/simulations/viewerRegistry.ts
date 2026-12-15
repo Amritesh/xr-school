@@ -133,6 +133,14 @@ const VIEWER_INPUTS = {
     sourcePath: 'apps/web/components/simulations/ForceMotionViewer.tsx',
     load: () => import('../../components/simulations/ForceMotionViewer'),
   },
+  'combustion-lab': {
+    sourcePath: 'apps/web/components/simulations/CombustionLabViewer.tsx',
+    load: () => import('../../components/simulations/CombustionLabViewer'),
+  },
+  'electric-current-lab': {
+    sourcePath: 'apps/web/components/simulations/ElectricLabViewer.tsx',
+    load: () => import('../../components/simulations/ElectricLabViewer'),
+  },
   'fungi-development': {
     sourcePath: 'apps/web/components/simulations/FungiDevelopmentViewer.tsx',
     load: () => import('../../components/simulations/FungiDevelopmentViewer'),

@@ -96,6 +96,30 @@ Ask students to list the five effects of force they just caused: starting motion
 REVISION TRIGGER
 One week later, show a photo of a stretched rubber band and a dented can and ask students which shape changes are elastic (spring back) and which are not, and to name the effect of force in each case.`;
 
+const combustionScript = `SETUP
+Ask students what a candle needs to keep burning. Non-headset students list three places at home or school where something burns on purpose.
+
+DURING HEADSET BATCH
+Guide students through the seven stations in order: find the fuel, oxygen and heat in a candle; remove one fire-triangle token at a time; inspect the three flame zones; compare a clean blue flame with a sooty yellow one; match everyday uses of combustion; choose the safe action in three fire situations; then answer the quiz.
+
+DEBRIEF
+Ask students to name the three parts of the fire triangle, which flame zone is generally the hottest, and why too little oxygen can make carbon monoxide. Ask what they should do if they see a fire.
+
+REVISION TRIGGER
+One week later, show a photo of a candle flame and ask students to label its three zones, then ask how each way of putting out a fire removes one side of the fire triangle.`;
+
+const electricCurrentScript = `SETUP
+Ask students what a torch needs to light up. Non-headset students draw a torch and mark where they think the current goes.
+
+DURING HEADSET BATCH
+Guide students through the seven stations in order: watch current flow around a complete loop and stop at a gap; build a circuit with a battery, switch and bulb; test which materials conduct; see how a longer, thinner wire dims the bulb; switch on a lamp, fan, kettle and electromagnet; choose the safe action in four situations; then answer the quiz.
+
+DEBRIEF
+Ask students why the bulb only lit when the loop was complete, to name two conductors and two insulators, and which wire card made the bulb dimmest. Ask what they should do if they see a damaged cable.
+
+REVISION TRIGGER
+One week later, show a photo of a torch with its cover off and ask students to trace the complete path of the current, then name one appliance for each effect of current: light, heat, movement and magnetism.`;
+
 const moneyTownScript = `SETUP
 Show Indian coins and notes and ask students to name where they have seen them used. Non-headset students prepare a simple shop table with item prices.
 
@@ -812,6 +836,140 @@ export const SOLAR_SYSTEM_MISSION_MODULE: SimulationModuleRecord = {
   targetFrameRateFps: 72,
   minQuestStorageGb: 1,
   stages: 8,
+  status: 'released',
+};
+
+export const COMBUSTION_MODULE: SimulationModuleRecord = {
+  id: 'sim-c08-ch06-a01-combustion-and-ignition-temperature',
+  slug: 'c8-ch06-a01-combustion-and-ignition-temperature',
+  viewerKey: 'combustion-lab',
+  legacyAliases: [],
+  title: 'Combustion and Flame: The Mystery of the Dancing Flame',
+  summary: 'Find the fuel, oxygen and heat in a candle, take the fire triangle apart, look inside a flame, compare clean and sooty burning, then practise fire safety.',
+  gradeBands: ['class6To8'],
+  subjects: ['chemistry'],
+  applicableBoards: ['cbse', 'icse'],
+  curriculumMapIds: ['cm-cbse-c8-ch06-combustion-and-flame'],
+  conceptIds: [
+    'concept-combustion-fire-triangle',
+    'concept-flame-zones',
+    'concept-complete-incomplete-combustion',
+    'concept-fire-safety',
+  ],
+  simulationFormat: 'interactive3d',
+  evidenceConfidenceLevel: 'expertDesigned',
+  releaseMaturity: 'internalQA',
+  publicationStatus: 'released',
+  evidenceMaturity: 'internalQA',
+  xrFitType: 'strongVrFit',
+  xrFitJustification: 'Fire cannot safely be handled in a classroom. In the lab a child can pull fuel, oxygen or heat out of a burning flame, step inside a magnified candle flame, and watch soot and carbon monoxide form in a sealed display, with no risk.',
+  learningObjective: 'Students will identify that combustion needs fuel, oxygen and heat, describe the three zones of a candle flame, distinguish complete from incomplete combustion and its products, and choose safe actions when they see a fire.',
+  scientificConceptExplanation: 'Combustion is a chemical reaction in which a fuel reacts with oxygen and gives out heat and light. It needs fuel, oxygen and heat (enough to reach the ignition temperature); removing any one stops it. A candle flame has a dark inner zone of unburnt wax vapour, a bright yellow middle zone where carbon particles glow, and a blue outer zone with more oxygen that is generally the hottest. With plenty of oxygen, combustion is complete and makes carbon dioxide and water; with too little, it is incomplete and can make carbon monoxide and soot.',
+  misconceptionsAddressed: [
+    'A fire only needs fuel to keep burning.',
+    'The brightest part of a flame is always the hottest.',
+    'Carbon monoxide can be seen or smelled.',
+    'Children should try to put out a fire themselves.',
+  ],
+  visualizationStrategy: 'A softly lit school science lab with seven stations: a candle in a glass box, a three-token fire triangle around a live flame, a magnified candle flame with labelled zones, two sealed displays (blue and sooty yellow flames), everyday combustion exhibits with energy arrows, and a fire safety wall. A yellow guide arrow and a step panel always show what to do next.',
+  interactionStrategy: 'Students point at or grab objects, or use matching buttons: they find the fuel, oxygen and heat, pull triangle tokens out and back, inspect each flame zone, choose the cleaner flame and reveal its products, match exhibits to their uses, and choose safe actions, then answer a five-question quiz.',
+  imaginationHelperStrategy: 'The invisible parts of burning are made visible: the flame fades the moment a triangle token leaves, air drifts into the candle box, soot gathers only inside the sealed sooty display, and product cards show what each flame makes.',
+  practicalUseCase: 'Connects to cooking on a gas stove, vehicle engines, boilers and power stations, and to what to do when a fire alarm rings.',
+  cueCardIds: [
+    'cue-combustion-candle-001',
+    'cue-combustion-triangle-002',
+    'cue-combustion-zones-003',
+    'cue-combustion-types-004',
+    'cue-combustion-uses-005',
+    'cue-combustion-safety-006',
+  ],
+  revisionCardIds: ['rev-combustion-flame-001'],
+  assessmentHookIds: [
+    'assess-combustion-pre-001',
+    'assess-combustion-post-001',
+    'assess-combustion-misconception-001',
+  ],
+  instructorScript: combustionScript,
+  batchActivityPrompt: 'Draw the fire triangle and write one way to put out a fire that removes each side. Then label the three zones of a candle flame.',
+  expectedDurationMinutes: 12,
+  maxSessionDurationMinutes: 12,
+  comfortRiskLevel: 'low',
+  safetyNotes: [
+    'Use stationary or seated play with no forced camera movement.',
+    'Remind students that real flames are only lit by adults, and that in a real fire they move away and tell an adult.',
+  ],
+  offlineContentPackId: 'pack-chemistry-combustion-flame-class8-v1',
+  estimatedPackageSizeMb: 60,
+  targetFrameRateFps: 72,
+  minQuestStorageGb: 1,
+  stages: 7,
+  status: 'released',
+};
+
+export const ELECTRIC_CURRENT_MODULE: SimulationModuleRecord = {
+  id: 'sim-c06-ch12-a01-electricity-and-circuits',
+  slug: 'c6-ch12-a01-electricity-and-circuits',
+  viewerKey: 'electric-current-lab',
+  legacyAliases: [],
+  title: 'The Mystery of the Missing Current',
+  summary: 'Watch current flow around a complete loop and stop at a gap, build a circuit with a switch, test conductors and insulators, find and fix the fault in a broken torch, then explore what current does and how to stay safe.',
+  gradeBands: ['class6To8'],
+  subjects: ['physics'],
+  applicableBoards: ['cbse', 'icse'],
+  curriculumMapIds: ['cm-cbse-c6-ch12-electricity-and-circuits', 'cm-cbse-c7-ch17-electric-current-effects'],
+  conceptIds: [
+    'concept-electric-current',
+    'concept-closed-circuit',
+    'concept-conductor-insulator',
+    'concept-effects-of-current',
+  ],
+  simulationFormat: 'interactive3d',
+  evidenceConfidenceLevel: 'expertDesigned',
+  releaseMaturity: 'internalQA',
+  publicationStatus: 'released',
+  evidenceMaturity: 'internalQA',
+  xrFitType: 'strongVrFit',
+  xrFitJustification: 'Current cannot be seen in a real wire. In the lab a child watches glowing beads flow around a loop and stop the moment the path breaks, builds a circuit by hand, and safely meets the situations where electricity is dangerous.',
+  learningObjective: 'Students will describe electric current as the flow of charge around a complete conducting path, build a simple circuit with a switch, sort materials into conductors and insulators, find why a torch does not light, name the effects of current and choose safe actions around electricity.',
+  scientificConceptExplanation: 'Electric current is the flow of electric charge through a conducting path. A cell provides the energy that moves charge, but current flows only when the path is a complete loop; a switch opens or closes that loop. Conductors such as copper, aluminium and steel let charge move easily; insulators such as rubber, plastic, dry wood and glass do not. A torch lights only when its cell can still push and its path has no gaps: a flat cell, a loose contact or a broken bulb filament stops it. Current can produce light, heat, movement and magnetic effects.',
+  misconceptionsAddressed: [
+    'A bulb lights if only one wire joins it to the battery.',
+    'Current is used up by the bulb.',
+    'All metals and all solids conduct electricity.',
+    'It is safe to touch switches or sockets with wet hands.',
+  ],
+  visualizationStrategy: 'A bright school electricity lab with six stations: a big see-through loop with glowing current beads, a circuit board with parts in a tray, a material tester with sorting trays, a big see-through torch with spare parts, four everyday appliances, and a safety wall of scenario cards. Pixi the guide robot moves between stations, and a yellow arrow and step panel always show what to do next.',
+  interactionStrategy: 'Students point at or grab parts, or use matching buttons: they switch the big cell on and trace the loop, place a battery, switch and bulb and join three wires, test and sort seven materials, press a torch button, find and fix three faults, switch on four appliances and match their effects, and choose safe actions, then answer a five-question quiz.',
+  imaginationHelperStrategy: 'Invisible current is drawn as beads and arrows that move only around a complete loop, stop everywhere at once when a switch opens.',
+  practicalUseCase: 'Connects to torches, switches and wiring at home, why cables have plastic covers, and how to stay safe near sockets, damaged cables and water.',
+  cueCardIds: [
+    'cue-electric-current-flow-001',
+    'cue-electric-circuit-build-002',
+    'cue-electric-materials-003',
+    'cue-electric-torch-004',
+    'cue-electric-uses-005',
+    'cue-electric-safety-006',
+  ],
+  revisionCardIds: ['rev-electric-current-001'],
+  assessmentHookIds: [
+    'assess-electric-current-pre-001',
+    'assess-electric-current-post-001',
+    'assess-electric-current-misconception-001',
+  ],
+  instructorScript: electricCurrentScript,
+  batchActivityPrompt: 'Draw a circuit with a cell, a switch and a bulb, and mark the path of the current. Then list two conductors, two insulators and one safety rule.',
+  expectedDurationMinutes: 10,
+  maxSessionDurationMinutes: 12,
+  comfortRiskLevel: 'low',
+  safetyNotes: [
+    'Use stationary or seated play with no forced camera movement.',
+    'Remind students never to touch sockets, damaged cables or electrical things with wet hands, and to tell an adult.',
+  ],
+  offlineContentPackId: 'pack-physics-electric-current-class6-v1',
+  estimatedPackageSizeMb: 40,
+  targetFrameRateFps: 72,
+  minQuestStorageGb: 1,
+  stages: 7,
   status: 'released',
 };
 
