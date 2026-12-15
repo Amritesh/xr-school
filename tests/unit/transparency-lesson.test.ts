@@ -17,7 +17,10 @@ const run = (state: TransparencyState, ...actions: TransparencyAction[]) =>
 
 const atStage = (stage: TransparencyState['stage']) => {
   let state = createTransparencyState();
-  while (state.stage !== stage) state = finishStage(state);
+  for (let step = 0; state.stage !== stage; step += 1) {
+    if (step > TRANSPARENCY_STAGES.length) throw new Error(`never reached stage ${stage}`);
+    state = finishStage(state);
+  }
   return state;
 };
 
@@ -34,6 +37,9 @@ function finishStage(state: TransparencyState): TransparencyState {
       state = run(state, { type: 'torch-switch', on: true },
         ...SHEETS.map(sheet => ({ type: 'torch-move', sheet: sheet.id }) as const));
       break;
+    case 'learn':
+      state = run(state, ...SHEETS.map(sheet => ({ type: 'learn', term: sheet.property }) as const));
+      break;
     case 'name':
       state = run(state, ...SHEETS.map(sheet => ({ type: 'name', sheet: sheet.id, term: sheet.property }) as const));
       break;
@@ -47,8 +53,8 @@ function finishStage(state: TransparencyState): TransparencyState {
 }
 
 describe('transparency lesson', () => {
-  it('runs six stages in order', () => {
-    expect(TRANSPARENCY_STAGES).toEqual(['predict', 'look', 'torch', 'name', 'sort', 'quiz']);
+  it('runs seven stages in order, teaching the three words before asking for them', () => {
+    expect(TRANSPARENCY_STAGES).toEqual(['predict', 'look', 'torch', 'learn', 'name', 'sort', 'quiz']);
     expect(createTransparencyState().stage).toBe('predict');
   });
 
@@ -65,6 +71,8 @@ describe('transparency lesson', () => {
     expect(transparencyPrompt(state)).toMatch(/clear sheet/i);
     state = run(state, { type: 'predict', sheet: 'clear', choice: 'hidden' });
     expect(state.predictions.clear).toBe('hidden');
+    // The child sees their guess was taken before the next sheet is asked.
+    expect(state.feedback).toMatch(/your guess for the clear sheet: not at all/i);
     expect(transparencyPrompt(state)).toMatch(/frosted sheet/i);
     state = run(state, { type: 'predict', sheet: 'frosted', choice: 'hazy' }, { type: 'predict', sheet: 'red', choice: 'hidden' });
     expect(transparencyCanContinue(state)).toBe(true);
@@ -107,6 +115,24 @@ describe('transparency lesson', () => {
       expect(state.torch.on).toBe(false);
       expect(state.torch.readings.clear).toBe(90);
     });
+  });
+
+  it('names the button the child can actually see', () => {
+    const ready = run(createTransparencyState(), ...SHEETS.map(sheet => ({ type: 'predict', sheet: sheet.id, choice: 'clear' }) as const));
+    expect(transparencyPrompt(ready)).toMatch(/press Continue/);
+    expect(transparencyPrompt(ready, { continueLabel: 'Next' })).toMatch(/press Next/);
+    expect(transparencyPrompt(ready)).not.toMatch(/press Next/);
+  });
+
+  it('teaches each word, tied to what the child saw, before the naming stage', () => {
+    let state = atStage('learn');
+    expect(transparencyCanContinue(state)).toBe(false);
+    state = run(state, { type: 'learn', term: 'translucent' });
+    expect(state.learned.translucent).toBe(true);
+    expect(state.feedback).toMatch(/scattered/i);
+    expect(state.feedback).toMatch(/frosted sheet/i);
+    state = run(state, { type: 'learn', term: 'transparent' }, { type: 'learn', term: 'opaque' });
+    expect(transparencyCanContinue(state)).toBe(true);
   });
 
   it('keeps a wrong name with a hint and accepts the right one', () => {

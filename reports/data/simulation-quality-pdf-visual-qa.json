@@ -28,7 +28,7 @@
         26,
         55
       ],
-      "sha256": "07611d0481c55e4fd051642919b14f9c68c4a8a64e0f5c3389628584bb8aae27",
+      "sha256": "22c1dabc25f8668bf2680a5ecaedaa0978a95827ec799a63cc61a6337b4f20b2",
       "checks": [
         "no clipping",
         "readable hierarchy",
@@ -37,7 +37,7 @@
         "A4 static pages"
       ],
       "auditDate": "2026-12-15",
-      "note": "Re-rendered after merging main (47 released lessons); pages 1, 26 (Transparency, Translucency and Opacity) and 55 inspected."
+      "note": "Re-rendered after the learner-test fixes (Transparency now 7 stages); pages 1, 26 and 55 inspected."
     },
     {
       "file": "xr-school-new-simulations-top-10-mistakes.pdf",

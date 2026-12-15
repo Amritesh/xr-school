@@ -30,9 +30,14 @@ const MAX_STEP_SECONDS = 0.1;
 const TORCH_HALF_ANGLE_DEG = 14;
 const TORCH_MOVE_SECONDS = 0.8;
 const TORCH_HEAD_HEIGHT = 0.165;
-/** Where the torch stands to shine through a sheet: in front of it and a little to the left. */
-const STATION_OFFSET = new THREE.Vector3(-0.14, 0, 0.255);
-const ROOM_DIM_IN_TORCH_STAGE = 0.28;
+/**
+ * Where the torch stands to shine through a sheet: well to the left and in front, so from the child's
+ * view the torch never hides its own beam. It aims through the sheet at the car behind it.
+ */
+const STATION_OFFSET = new THREE.Vector3(-0.26, 0, 0.16);
+/** Room light (and the view through the window) during the torch test, as a share of normal. */
+const ROOM_DIM_IN_TORCH_STAGE = 0.22;
+const MARKER_COLOUR = 0xffd23f;
 const DROP_RADIUS = 0.13;
 
 const b = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y);
@@ -119,7 +124,7 @@ function beamCone(colour: number) {
   }
   geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
   const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
-    vertexColors: true, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending,
+    vertexColors: true, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending,
     depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
   }));
   mesh.renderOrder = 6;
@@ -133,6 +138,52 @@ function aimBeam(beam: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3, halfA
   beam.position.copy(from);
   beam.scale.set(radius, radius, length);
   beam.lookAt(to);
+}
+
+/** A dark rounded tag with white text and a coloured edge; a plain tag when there is no canvas (tests). */
+function labelTexture(text: string, accent: string): THREE.Texture {
+  const canvas = typeof document === 'undefined' ? null : document.createElement('canvas');
+  const context = canvas?.getContext('2d');
+  if (!canvas || !context) {
+    const texture = new THREE.DataTexture(new Uint8Array([20, 24, 40, 230]), 1, 1);
+    texture.needsUpdate = true;
+    return texture;
+  }
+  canvas.width = 320;
+  canvas.height = 80;
+  context.fillStyle = 'rgba(15, 23, 42, 0.94)';
+  context.strokeStyle = accent;
+  context.lineWidth = 6;
+  context.beginPath();
+  context.roundRect(5, 5, 310, 70, 35);
+  context.fill();
+  context.stroke();
+  context.fillStyle = '#ffffff';
+  context.font = '800 40px system-ui, sans-serif';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText(text, 160, 43, 284);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function label(text: string, accent: string, width: number) {
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: labelTexture(text, accent), transparent: true, depthWrite: false, toneMapped: false,
+  }));
+  sprite.scale.set(width, width / 4, 1);
+  sprite.renderOrder = 20;
+  sprite.userData.text = text;
+  return sprite;
+}
+
+function setLabel(sprite: THREE.Sprite, text: string, accent: string) {
+  if (sprite.userData.text === text) return;
+  sprite.material.map?.dispose();
+  sprite.material.map = labelTexture(text, accent);
+  sprite.material.needsUpdate = true;
+  sprite.userData.text = text;
 }
 
 // ------------------------------------------------------------------ fallbacks (tests and failed loads)
@@ -370,10 +421,12 @@ export async function createTransparencyLabScene(
   const lensOffset = new THREE.Vector3(0.072, TORCH_HEAD_HEIGHT, 0);
   const homePose = { position: torch.position.clone(), yaw: new THREE.Euler().setFromQuaternion(torch.quaternion, 'YXZ').y };
 
+  const carAim = (id: SheetId) => cars[id].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.06, 0));
   const stationFor = (id: SheetId) => {
     const centre = sheetCentre(id);
     const position = new THREE.Vector3(centre.x, TABLE_TOP, sheetBox[id].max.z).add(STATION_OFFSET);
-    const toSheet = new THREE.Vector3(centre.x - position.x, 0, centre.z - position.z);
+    const aim = carAim(id);
+    const toSheet = new THREE.Vector3(aim.x - position.x, 0, aim.z - position.z);
     // Local +X is the beam direction; rotation about Y by θ sends +X to (cos θ, 0, -sin θ).
     return { position, yaw: Math.atan2(-toSheet.z, toSheet.x) };
   };
@@ -395,31 +448,56 @@ export async function createTransparencyLabScene(
   const lensGlow = glowDisc(0.09, 0xffe7bf);
   root.add(beamIn, beamOut, spotFront, spotBack, sheetGlow, lensGlow);
 
-  // ---------------------------------------------------------------- light meters (one behind each car)
-  const meters = {} as Record<SheetId, { group: THREE.Group; fill: THREE.Mesh; value: number; target: number }>;
-  const meterFrameMaterial = new THREE.MeshStandardMaterial({ color: 0xd9dde3, roughness: 0.5 });
-  const meterFillMaterial = new THREE.MeshBasicMaterial({ color: 0x7dff8a, toneMapped: false });
+  // ---------------------------------------------------------------- light meters (above each sheet, never hidden)
+  // Each meter reads the light that gets through its sheet. It stands just behind the sheet and rises
+  // above it, so from the child's view neither the sheet nor the car can hide it.
+  const meters = {} as Record<SheetId, { group: THREE.Group; fill: THREE.Mesh; text: THREE.Sprite; value: number; target: number }>;
+  const meterFrameMaterial = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+  const meterFillMaterial = new THREE.MeshBasicMaterial({ color: 0x4ade80, toneMapped: false });
+  const meterTrackMaterial = new THREE.MeshBasicMaterial({ color: 0x334155, toneMapped: false });
   for (const sheet of SHEETS) {
     const group = new THREE.Group();
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.17, 0.014), meterFrameMaterial);
-    frame.position.y = 0.085;
-    const fill = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.15, 0.004), meterFillMaterial);
-    fill.geometry.translate(0, 0.075, 0);
-    fill.position.set(0, 0.01, 0.008);
-    fill.scale.y = 0.001;
-    group.add(frame, fill);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.05, 0.012), meterFrameMaterial);
+    const track = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.026, 0.004), meterTrackMaterial);
+    track.position.z = 0.008;
+    const fill = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.026, 0.004), meterFillMaterial);
+    fill.geometry.translate(0.11, 0, 0);
+    fill.position.set(-0.11, 0, 0.011);
+    fill.scale.x = 0.001;
+    const text = label('Light 0%', '#4ade80', 0.16);
+    text.position.set(0, 0.055, 0.02);
+    group.add(frame, track, fill, text);
     const centre = sheetCentre(sheet.id);
-    // Behind the car's back corner: in line with the light that comes through, clear of the sheet next door.
-    group.position.set(centre.x + 0.1, TABLE_TOP, sheetBox[sheet.id].min.z - 0.2);
+    group.position.set(centre.x, sheetBox[sheet.id].max.y + 0.06, sheetBox[sheet.id].min.z - 0.03);
     group.name = `meter-${sheet.id}`;
     root.add(group);
-    meters[sheet.id] = { group, fill, value: 0, target: 0 };
+    meters[sheet.id] = { group, fill, text, value: 0, target: 0 };
+  }
+
+  // ---------------------------------------------------------------- "this one" marker
+  const marker = new THREE.Mesh(
+    new THREE.ConeGeometry(0.028, 0.06, 20).rotateX(Math.PI),
+    new THREE.MeshBasicMaterial({ color: MARKER_COLOUR, toneMapped: false }),
+  );
+  marker.name = 'asked-sheet-marker';
+  marker.visible = false;
+  root.add(marker);
+  let markedSheet: SheetId | null = null;
+  function highlight(id: SheetId | null) {
+    markedSheet = id;
+    marker.visible = id !== null;
+    if (id) {
+      const centre = sheetCentre(id);
+      marker.position.set(centre.x, sheetBox[id].max.y + 0.07, centre.z);
+    }
   }
 
   // ---------------------------------------------------------------- sorting trays
   const trayMaterials: Record<OpticalProperty, THREE.Material> = { transparent: clear, translucent: frostedMaterial(), opaque: new THREE.MeshStandardMaterial({ color: 0xa51410, roughness: 0.45 }) };
   const trayColours: Record<OpticalProperty, number> = { transparent: 0x6fb7ff, translucent: 0xe9e9ef, opaque: 0x8a2b20 };
   const trays = {} as Record<OpticalProperty, THREE.Group>;
+  const trayLabels = {} as Record<OpticalProperty, THREE.Sprite>;
+  const trayAccents: Record<OpticalProperty, string> = { transparent: '#60a5fa', translucent: '#e2e8f0', opaque: '#f87171' };
   TRAY_ORDER.forEach((property, index) => {
     const tray = new THREE.Group();
     // Base and four rims merged into one mesh: one draw call per tray.
@@ -434,6 +512,11 @@ export async function createTransparencyLabScene(
     const sign = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.006), trayMaterials[property]);
     sign.position.set(0, 0.07, -0.072);
     tray.add(sign);
+    const word = property[0]!.toUpperCase() + property.slice(1);
+    const tag = label(word, trayAccents[property], 0.2);
+    tag.position.set(0, 0.035, 0.11);
+    tray.add(tag);
+    trayLabels[property] = tag;
     tray.position.copy(b(-0.22 + index * 0.26, -0.16, TABLE_TOP));
     tray.name = `tray-${property}`;
     tray.traverse(object => { (object as THREE.Mesh).receiveShadow = true; });
@@ -447,8 +530,11 @@ export async function createTransparencyLabScene(
     predict: START,
     look: START,
     torch: focus(b(-0.05, -0.95, 1.52), b(0.06, 0.4, 0.86)),
+    learn: START,
     name: START,
-    sort: focus(b(0.06, -0.78, 1.36), b(0.06, -0.02, TABLE_TOP)),
+    // Back and above the front of the table, so the items and the trays both sit in the upper middle of the view,
+    // clear of the lesson panel (bottom left) and the button tray (bottom right).
+    sort: focus(b(0.06, -1.05, 1.45), b(0.06, -0.15, 0.7)),
     quiz: START,
   };
   const lookFocus = (id: SheetId): Focus => {
@@ -456,7 +542,7 @@ export async function createTransparencyLabScene(
     return focus(new THREE.Vector3(centre.x, 0.95, centre.z + 0.42), new THREE.Vector3(centre.x, 0.86, centre.z - 0.12));
   };
   const VR_SPOTS: Record<TransparencyStage, THREE.Vector3> = {
-    predict: b(0, -0.75, 0), look: b(0, -0.6, 0), torch: b(0, -0.6, 0), name: b(0, -0.75, 0), sort: b(0.05, -0.55, 0), quiz: b(0, -0.75, 0),
+    predict: b(0, -0.75, 0), look: b(0, -0.6, 0), torch: b(0, -0.6, 0), learn: b(0, -0.75, 0), name: b(0, -0.75, 0), sort: b(0.05, -0.55, 0), quiz: b(0, -0.75, 0),
   };
 
   // ---------------------------------------------------------------- state from the lesson
@@ -551,7 +637,8 @@ export async function createTransparencyLabScene(
     const centre = sheetCentre(id);
     const box = sheetBox[id];
     scratch.lens.copy(lensWorld());
-    scratch.dir.copy(centre).sub(scratch.lens).normalize();
+    // Aim through the sheet at the car behind it: what passes through is what reaches the car.
+    scratch.dir.copy(carAim(id)).sub(scratch.lens).normalize();
     // Where the beam meets the front face and leaves the back face of the sheet.
     const tFront = (box.max.z - scratch.lens.z) / scratch.dir.z;
     const tBack = (box.min.z - scratch.lens.z) / scratch.dir.z;
@@ -658,10 +745,15 @@ export async function createTransparencyLabScene(
     hemisphere.intensity = ROOM.hemisphere * roomLevel;
     key.intensity = ROOM.key * roomLevel;
     scene.environmentIntensity = ROOM.environment * (0.35 + 0.65 * roomLevel);
+    scene.backgroundIntensity = roomLevel; // the garden behind the window dims too, or the room still looks lit
     updateLight();
     for (const meter of Object.values(meters)) {
       meter.value = reducedMotion ? meter.target : THREE.MathUtils.damp(meter.value, meter.target, 6, dt);
-      meter.fill.scale.y = Math.max(0.001, meter.value);
+      meter.fill.scale.x = Math.max(0.001, meter.value);
+      setLabel(meter.text, `Light ${Math.round(meter.target * 100)}%`, '#4ade80');
+    }
+    if (marker.visible && markedSheet) {
+      marker.position.y = sheetBox[markedSheet].max.y + 0.07 + (reducedMotion ? 0 : Math.sin(time * 4) * 0.012);
     }
   }
 
@@ -683,6 +775,9 @@ export async function createTransparencyLabScene(
     cars,
     items,
     trays,
+    trayLabels,
+    marker,
+    highlight,
     torch,
     meters,
     lights: { torchSpot, behindSpot, hemisphere, key },

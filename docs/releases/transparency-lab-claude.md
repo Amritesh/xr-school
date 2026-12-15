@@ -121,3 +121,23 @@ To rebuild from the Blender scene, run `scripts/blender/build-transparency-lab.s
 
 - **No headset test.** Controller grab, trigger on the torch and sheets, and teleport spots are written but have never been tried on a Quest. The real Quest frame rate is unmeasured.
 - **No testing with children yet.**
+
+## Learner-test fixes (2026-12-15)
+
+The owner tested the chapter as a learner and found eight problems. All are fixed, and the generic ones became rules for every chapter ("Rules from learner testing" in `docs/simulation-design/simulation-authoring-standard.md`).
+
+| Problem | Fix |
+| --- | --- |
+| Text said "Press Next"; the button says "Continue" | Prompts take the button's label: "Continue" in the browser, "Next" on the VR panel. Tested. |
+| Guess step felt skipped | A yellow arrow marks the sheet being asked about; each guess is confirmed and listed as evidence. |
+| Completion box stuck after "Review final observation" | The button now hides the box and leaves the finished lab in view; the panel's Continue brings the results back. |
+| Torch beam vanished at the frosted and red sheets | The torch hid its own beam. It now stands to the side (`STATION_OFFSET` −0.26, 0.16) and aims through the sheet at the car. |
+| Room did not look dimmed | The window view dims with the room (`scene.backgroundIntensity`), down to 22%. |
+| Light meter hidden behind the car | Each meter is a gauge with a percentage label standing just behind its sheet and rising above it. |
+| Trays unlabelled and under the instruction box | Word labels on each tray; the sort view frames items and trays clear of both panels. |
+| Words asked before being taught | New stage, **Learn the Words**, between the torch test and naming: the learner selects each word to read its meaning, tied to the sheet they measured. The lesson now has 7 stages. |
+
+- **Narration:** two new lines for the learn stage, generated with the owner's approval (11 earlier clips untouched).
+- **Main merged in:** Electric Current and the design language. The released count is now 47.
+- **Tests:** 210 files and 1,837 tests pass. Four browser tests pass, all run strictly silent (muted, speech and media stubbed).
+- **Screenshots:** `transparency-lab-screens/fix-*.jpg`.

@@ -9480,7 +9480,7 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
     "id": "simulation:c6-ch11-a01-transparency-translucency-and-opacity",
     "kind": "simulation",
     "title": "Transparency, Translucency and Opacity",
-    "summary": "Look at the same toy car through clear, frosted and red sheets, shine a torch through each to measure the light that passes, then name and sort everyday materials.",
+    "summary": "Look at the same toy car through clear, frosted and red sheets, shine a torch through each to measure the light that passes, learn the three words, then name and sort everyday materials.",
     "href": "/simulations/c6-ch11-a01-transparency-translucency-and-opacity",
     "classLevels": [
       6
@@ -9522,6 +9522,9 @@ export const CURRICULUM_SEARCH_DOCUMENTS = [
       "light",
       "that",
       "passes",
+      "learn",
+      "three",
+      "words",
       "then",
       "name",
       "sort",

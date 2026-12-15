@@ -7,8 +7,8 @@
       "deviceVerified": 0,
       "classroomVerified": 0
     },
-    "narrationCues": 315,
-    "packagedNarrationClips": 315,
+    "narrationCues": 316,
+    "packagedNarrationClips": 316,
     "missingNarrationFiles": 0,
     "assets": 112,
     "signedQuestAcceptanceRuns": 0,
@@ -4371,17 +4371,17 @@
       "kind": "guided",
       "contribution": "user-story",
       "counts": {
-        "stages": 6,
-        "actions": 6,
-        "evidence": 6,
+        "stages": 7,
+        "actions": 7,
+        "evidence": 7,
         "assessmentPrompts": 2
       },
       "narration": {
-        "cues": 6,
-        "captions": 6,
-        "packagedAudio": 6,
+        "cues": 7,
+        "captions": 7,
+        "packagedAudio": 7,
         "missingFiles": 0,
-        "hashValidated": 6,
+        "hashValidated": 7,
         "fallback": "browserTts"
       },
       "assets": {
@@ -4409,7 +4409,7 @@
           "id": "c6-ch11-a01-transparency-translucency-and-opacity:definition",
           "kind": "source",
           "ref": "packages/simulation-content/src/implemented/guided/transparency-lab.ts",
-          "finding": "6 canonical stages, 2 assessment prompts, and release metadata are declared in the shared content contract.",
+          "finding": "7 canonical stages, 2 assessment prompts, and release metadata are declared in the shared content contract.",
           "dimensions": [
             "education",
             "integrity"
@@ -4442,7 +4442,7 @@
           "id": "c6-ch11-a01-transparency-translucency-and-opacity:narration",
           "kind": "narration",
           "ref": "narration:guided-transparency-lab",
-          "finding": "6 exact captions; 6 packaged clips; fallback browserTts.",
+          "finding": "7 exact captions; 7 packaged clips; fallback browserTts.",
           "dimensions": [
             "audio",
             "usability"

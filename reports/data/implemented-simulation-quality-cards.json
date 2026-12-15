@@ -942,9 +942,9 @@
     },
     "summary": "Transparency, Translucency and Opacity is now a canonical guided class with declared stages, evidence gates, assessment, narration, an auditable visual implementation, route ownership, and release metadata.",
     "strengths": [
-      "6 declared stages connect the curriculum objective to observable learner actions and evidence.",
+      "7 declared stages connect the curriculum objective to observable learner actions and evidence.",
       "2 assessment prompts include misconception and transfer checks; completion is kept separate from mastery.",
-      "6 committed narration clips are owned by the manifest with exact captions."
+      "7 committed narration clips are owned by the manifest with exact captions."
     ],
     "risks": [
       "Evidence maturity remains internal QA: no signed headset acceptance run or classroom outcome study has occurred.",

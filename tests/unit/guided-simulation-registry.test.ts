@@ -42,10 +42,10 @@ function unique(values: readonly string[]) {
 }
 
 describe('guided simulation inventory', () => {
-  it('publishes the 17 PR #8 classes plus nine new evidence-backed guided simulations with 185 stages', () => {
+  it('publishes the 17 PR #8 classes plus nine new evidence-backed guided simulations with 186 stages', () => {
     expect(GUIDED_SIMULATION_DEFINITIONS).toHaveLength(26);
     expect(GUIDED_IMPLEMENTED_SIMULATIONS).toHaveLength(26);
-    expect(GUIDED_SIMULATION_DEFINITIONS.flatMap(item => item.stages)).toHaveLength(185);
+    expect(GUIDED_SIMULATION_DEFINITIONS.flatMap(item => item.stages)).toHaveLength(186);
 
     for (const [slug, moduleId, viewerKey, legacyPath, stageCount] of EXPECTED_GUIDED) {
       const record = GUIDED_IMPLEMENTED_SIMULATIONS.find(
@@ -197,7 +197,7 @@ describe('guided simulation inventory', () => {
       },
     });
     expect(transparencyLab?.experience.stages.map(stage => stage.id)).toEqual(
-      ['predict', 'look', 'torch', 'name', 'sort', 'quiz'],
+      ['predict', 'look', 'torch', 'learn', 'name', 'sort', 'quiz'],
     );
   });
 

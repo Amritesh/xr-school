@@ -62,6 +62,19 @@ const stages = [
       "The room lights are dimmed. Switch the torch on, then move it from sheet to sheet. Watch the light behind each sheet, and the meter.",
   },
   {
+    id: "learn",
+    title: "Learn the Words",
+    cue: "Select transparent, translucent and opaque to learn what each word means, linked to the sheet that shows it.",
+    detail:
+      "Transparent: almost all light passes straight through. Translucent: some light passes but is scattered. Opaque: no light passes. Each word is taught with the sheet the learner has just looked through and measured.",
+    actionId: "learn-the-three-words",
+    actionLabel: "Read all three meanings",
+    evidenceId: "word-meanings-read",
+    evidenceMode: "scene",
+    narrationText:
+      "Now let's learn three new words. Transparent means almost all light passes straight through, like the clear sheet. Translucent means some light passes, but it is scattered, like the frosted sheet. Opaque means no light passes, like the red sheet. Select each word to read it.",
+  },
+  {
     id: "name",
     title: "Name Them",
     cue: "Match transparent, translucent and opaque to the clear, frosted and red sheets.",
@@ -168,7 +181,7 @@ export const TRANSPARENCY_LAB_SIMULATION = defineGuidedImplementedSimulation({
       slug,
       viewerKey,
       summary:
-        "Look at the same toy car through clear, frosted and red sheets, shine a torch through each to measure the light that passes, then name and sort everyday materials.",
+        "Look at the same toy car through clear, frosted and red sheets, shine a torch through each to measure the light that passes, learn the three words, then name and sort everyday materials.",
       gradeBands: ["class6To8"],
       subjects: ["physics"],
       curriculumMapIds: ["cm-cbse-c6-ch11-light-shadows-reflections"],
@@ -193,7 +206,7 @@ export const TRANSPARENCY_LAB_SIMULATION = defineGuidedImplementedSimulation({
       visualizationStrategy:
         "A Blender-built classroom table with a clear, a frosted and a red sheet, each with the same red toy car behind it. A visible torch beam carries on through the clear sheet, spreads as a dim glow through the frosted sheet and stops at the red sheet, with a light meter behind each car.",
       interactionStrategy:
-        "Learners guess, look through each sheet, switch the torch on and off and move it between the sheets, name the three kinds of material and sort five everyday objects into trays, using pointer, keyboard, buttons or Quest controllers.",
+        "Learners guess, look through each sheet, switch the torch on and off and move it between the sheets, learn the three words, name the three kinds of material and sort five everyday objects into trays, using pointer, keyboard, buttons or Quest controllers.",
       practicalUseCase:
         "Explains everyday choices: clear window glass for seeing out, frosted glass for privacy with light, and opaque curtains or walls to block light.",
       cueCardIds: stages.map((stage) => `${viewerKey}:cue:${stage.id}`),

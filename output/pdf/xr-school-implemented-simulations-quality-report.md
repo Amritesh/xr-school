@@ -14,7 +14,7 @@
 
 The released portfolio contains 47 canonical simulations. Its evidence-backed product-indicator average is **79.6/100**: 1 pilot candidates, 46 promising internal-QA classes, 0 needing focused improvement, and 0 requiring rebuild before pilot.
 
-Repository evidence records 315 narration cues, 315 packaged narration clips, 0 missing narration files, and 112 declared assets. These are implementation indicators, not learner-outcome measurements.
+Repository evidence records 316 narration cues, 316 packaged narration clips, 0 missing narration files, and 112 declared assets. These are implementation indicators, not learner-outcome measurements.
 
 Quest and classroom evidence are absent: no signed physical-device acceptance runs or controlled classroom studies are represented in this audit. Every class therefore remains at internal QA evidence maturity.
 
@@ -931,9 +931,9 @@ Transparency, Translucency and Opacity is now a canonical guided class with decl
 
 **Strengths**
 
-- 6 declared stages connect the curriculum objective to observable learner actions and evidence.
+- 7 declared stages connect the curriculum objective to observable learner actions and evidence.
 - 2 assessment prompts include misconception and transfer checks; completion is kept separate from mastery.
-- 6 committed narration clips are owned by the manifest with exact captions.
+- 7 committed narration clips are owned by the manifest with exact captions.
 
 **Gaps and risks**
 

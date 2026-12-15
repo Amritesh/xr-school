@@ -5,6 +5,20 @@ const BUDGET = { drawCalls: 120, triangles: 250_000 };
 
 const lab = (page: Page) => page.getByTestId('transparency-lab');
 
+// Strictly silent: Chrome muted, and speech, media playback and Web Audio stubbed before page scripts run
+// (a missing narration clip falls back to speechSynthesis, which --mute-audio does not silence on Windows).
+test.use({ launchOptions: { args: ['--mute-audio'] } });
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const noop = () => {};
+    try { window.speechSynthesis.speak = noop; window.speechSynthesis.cancel = noop; } catch {}
+    HTMLMediaElement.prototype.play = function play() { return Promise.resolve(); };
+    const Silent = class { constructor() { return new Proxy({}, { get: () => noop }); } };
+    (window as unknown as Record<string, unknown>).AudioContext = Silent;
+    (window as unknown as Record<string, unknown>).webkitAudioContext = Silent;
+  });
+});
+
 async function start(page: Page) {
   await page.goto(ROUTE);
   await page.getByRole('button', { name: /browser/i }).first().click();
@@ -47,8 +61,12 @@ test.describe('transparency lab', () => {
     await expectInsideBudget(page);
     await expect(page.getByRole('button', { name: 'Continue' })).toHaveCount(0);
     await choose(page, 'Clearly');
+    await expect(page.getByTestId('feedback')).toContainText('Your guess for the clear sheet: clearly');
     await choose(page, 'Hazy');
     await choose(page, 'Not at all');
+    // The caption names the button that is on screen.
+    await expect(page.locator('.simulation-experience__caption')).toContainText('press Continue');
+    await expect(page.locator('.simulation-experience__caption')).not.toContainText('Next');
     await next(page, 'look');
 
     await expectInsideBudget(page);
@@ -73,6 +91,13 @@ test.describe('transparency lab', () => {
     await expectInsideBudget(page);
     await press(page, 'Switch the torch off');
     await expect(lab(page)).toHaveAttribute('data-torch', 'off');
+    await next(page, 'learn');
+
+    // The three words are taught before the naming stage asks for them.
+    await choose(page, 'Transparent');
+    await expect(page.getByTestId('feedback')).toContainText('almost all light passes straight through');
+    await choose(page, 'Translucent');
+    await choose(page, 'Opaque');
     await next(page, 'name');
 
     await choose(page, 'Translucent');
@@ -95,6 +120,17 @@ test.describe('transparency lab', () => {
     await choose(page, 'Translucent');
     await choose(page, 'A wooden block');
     await expect(page.getByTestId('completion')).toBeVisible({ timeout: 15_000 });
+
+    // "Review final observation" clears the box so the finished lab can be seen; Continue brings it back.
+    const review = page.getByRole('button', { name: 'Review final observation' });
+    await review.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('completion')).toHaveCount(0);
+    await expect(lab(page)).toHaveAttribute('data-stage', 'quiz');
+    const back = page.getByRole('button', { name: 'Continue' });
+    await back.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('completion')).toBeVisible();
   });
 
   test('records a look when the clear sheet is clicked', async ({ page }) => {
@@ -131,6 +167,7 @@ test.describe('transparency lab', () => {
     await page.getByRole('button', { name: 'Move the torch to the frosted sheet', exact: true }).click();
     await page.getByRole('button', { name: 'Move the torch to the red sheet', exact: true }).click();
     await page.getByRole('button', { name: 'Continue' }).click();
+    await step(['Transparent', 'Translucent', 'Opaque'], 'name');
     await step(['Transparent', 'Translucent', 'Opaque'], 'sort');
     await page.getByTestId('interactive-choice').filter({ hasText: 'Opaque tray' }).first().click();
     await expect(page.getByTestId('feedback')).toContainText('Not that tray');
