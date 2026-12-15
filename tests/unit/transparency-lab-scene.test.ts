@@ -200,3 +200,63 @@ describe('transparency lab scene glow', () => {
     expect(mugMaterial.emissiveIntensity).toBe(0);
   });
 });
+
+describe('transparency lab scene, tester feedback', () => {
+  const settle = (world: Awaited<ReturnType<typeof createTransparencyLabScene>>) => {
+    for (let i = 0; i < 10; i += 1) world.update(0.05);
+  };
+  const make = () => createTransparencyLabScene(new THREE.Scene(), fallbackOnly, { reducedMotion: true, onEvent: () => undefined });
+
+  it('marks the sheet the child is being asked about', async () => {
+    const world = await make();
+    world.highlight('frosted');
+    settle(world);
+    const marker = world.marker;
+    expect(marker.visible).toBe(true);
+    const sheet = new THREE.Box3().setFromObject(world.sheets.frosted);
+    expect(Math.abs(marker.position.x - sheet.getCenter(new THREE.Vector3()).x)).toBeLessThan(0.02);
+    expect(marker.position.y).toBeGreaterThan(sheet.max.y);
+    world.highlight(null);
+    expect(marker.visible).toBe(false);
+  });
+
+  it('keeps the torch out of the line between the start view and every sheet, so its beam stays visible', async () => {
+    const world = await make();
+    const eye = world.focusFor('torch').position;
+    for (const id of ['clear', 'frosted', 'red'] as const) {
+      const centre = new THREE.Box3().setFromObject(world.sheets[id]).getCenter(new THREE.Vector3());
+      const station = world.stationFor(id).position.clone().setY(centre.y);
+      const line = new THREE.Line3(eye, centre);
+      const nearest = line.closestPointToPoint(station, true, new THREE.Vector3());
+      expect(nearest.distanceTo(station), id).toBeGreaterThan(0.12);
+    }
+  });
+
+  it('dims the view through the window with the room for the torch test', async () => {
+    const scene = new THREE.Scene();
+    const world = await createTransparencyLabScene(scene, fallbackOnly, { reducedMotion: true, onEvent: () => undefined });
+    const base = createTransparencyState();
+    world.apply({ ...base, stage: 'torch' });
+    settle(world);
+    expect(scene.backgroundIntensity).toBeLessThan(0.4);
+    world.apply({ ...base, stage: 'learn' });
+    settle(world);
+    expect(scene.backgroundIntensity).toBe(1);
+  });
+
+  it('raises each light meter above its sheet, where the car cannot hide it', async () => {
+    const world = await make();
+    for (const id of ['clear', 'frosted', 'red'] as const) {
+      const sheetTop = new THREE.Box3().setFromObject(world.sheets[id]).max.y;
+      const meter = new THREE.Box3().setFromObject(world.meters[id].group);
+      expect(meter.min.y, id).toBeGreaterThan(sheetTop);
+    }
+  });
+
+  it('labels each sorting tray with its word', async () => {
+    const world = await make();
+    for (const property of ['transparent', 'translucent', 'opaque'] as const) {
+      expect(world.trayLabels[property].userData.text, property).toBe(property[0]!.toUpperCase() + property.slice(1));
+    }
+  });
+});

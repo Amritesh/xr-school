@@ -21,6 +21,7 @@ const viewerPaths = [
   'apps/web/components/simulations/ForceMotionViewer.tsx',
   'apps/web/components/simulations/CircuitViewer.tsx',
   'apps/web/components/simulations/StatesOfMatterViewer.tsx',
+  'apps/web/components/simulations/TransparencyLabViewer.tsx',
 ];
 
 describe('shared VR simulation framework', () => {

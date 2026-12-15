@@ -5,7 +5,7 @@ import { OPTICS, meterReading, visibilityBehind, type OpticalProperty, type Visi
  * Pure: the 3D scene, the HUD and the fallback buttons all dispatch these same actions.
  */
 
-export const TRANSPARENCY_STAGES = ['predict', 'look', 'torch', 'name', 'sort', 'quiz'] as const;
+export const TRANSPARENCY_STAGES = ['predict', 'look', 'torch', 'learn', 'name', 'sort', 'quiz'] as const;
 export type TransparencyStage = (typeof TRANSPARENCY_STAGES)[number];
 
 export type SheetId = 'clear' | 'frosted' | 'red';
@@ -31,6 +31,16 @@ export const TERMS: Record<OpticalProperty, string> = {
   translucent: 'Translucent',
   opaque: 'Opaque',
 };
+/** What each word means, tied to what the child saw and measured in this lab. */
+export const MEANINGS: Record<OpticalProperty, string> = {
+  transparent:
+    'Transparent means almost all light passes straight through, so you see things behind it clearly. Like the clear sheet: the car looked sharp and the meter read 90%.',
+  translucent:
+    'Translucent means some light passes through, but it is scattered, so things behind it look hazy. Like the frosted sheet: the car looked hazy and the meter read 45%.',
+  opaque:
+    'Opaque means no light passes through, so you cannot see what is behind it. Like the red sheet: the car was hidden and the meter read 0%.',
+};
+
 export const VISIBILITY_WORDS: Record<Visibility, string> = {
   clear: 'clearly',
   hazy: 'hazy, with soft edges',
@@ -68,6 +78,7 @@ export interface TransparencyState {
   predictions: Record<SheetId, Visibility | null>;
   looked: Record<SheetId, boolean>;
   torch: { on: boolean; at: SheetId; readings: Record<SheetId, number | null>; everOn: boolean; everOff: boolean };
+  learned: Record<OpticalProperty, boolean>;
   names: Record<SheetId, OpticalProperty | null>;
   sorted: Record<ItemId, OpticalProperty | null>;
   quiz: { current: number; complete: boolean };
@@ -81,6 +92,7 @@ export type TransparencyAction =
   | { type: 'look'; sheet: SheetId }
   | { type: 'torch-switch'; on: boolean }
   | { type: 'torch-move'; sheet: SheetId }
+  | { type: 'learn'; term: OpticalProperty }
   | { type: 'name'; sheet: SheetId; term: OpticalProperty }
   | { type: 'sort'; item: ItemId; tray: OpticalProperty }
   | { type: 'answer'; option: number };
@@ -91,6 +103,7 @@ export function createTransparencyState(): TransparencyState {
     predictions: byId(SHEET_IDS, null),
     looked: byId(SHEET_IDS, false),
     torch: { on: false, at: 'clear', readings: byId(SHEET_IDS, null), everOn: false, everOff: false },
+    learned: { transparent: false, translucent: false, opaque: false },
     names: byId(SHEET_IDS, null),
     sorted: byId(ITEM_IDS, null),
     quiz: { current: 0, complete: false },
@@ -110,6 +123,7 @@ export function transparencyCanContinue(state: TransparencyState): boolean {
     case 'predict': return all(state.predictions, value => value !== null);
     case 'look': return all(state.looked, value => value);
     case 'torch': return all(state.torch.readings, value => value !== null);
+    case 'learn': return all(state.learned, value => value);
     case 'name': return all(state.names, value => value !== null);
     case 'sort': return all(state.sorted, value => value !== null);
     case 'quiz': return state.quiz.complete;
@@ -137,9 +151,16 @@ export function reduceTransparency(state: TransparencyState, action: Transparenc
       if (stageIndex === 0) return state;
       return { ...state, stage: TRANSPARENCY_STAGES[stageIndex - 1]!, feedback: null };
 
-    case 'predict':
+    case 'predict': {
       if (state.stage !== 'predict') return state;
-      return { ...state, predictions: { ...state.predictions, [action.sheet]: action.choice }, feedback: null };
+      const predictions = { ...state.predictions, [action.sheet]: action.choice };
+      const following = SHEETS.find(sheet => predictions[sheet.id] === null);
+      return {
+        ...state,
+        predictions,
+        feedback: `Your guess for the ${SHEET[action.sheet].label}: ${VISIBILITY_WORDS[action.choice]}.${following ? ` Now the ${following.label}.` : ' All three guesses saved.'}`,
+      };
+    }
 
     case 'look': {
       if (state.stage !== 'look') return state;
@@ -179,6 +200,10 @@ export function reduceTransparency(state: TransparencyState, action: Transparenc
         feedback: torch.on ? readingLine(action.sheet, torch.readings[action.sheet]!) : null,
       };
     }
+
+    case 'learn':
+      if (state.stage !== 'learn') return state;
+      return { ...state, learned: { ...state.learned, [action.term]: true }, feedback: MEANINGS[action.term] };
 
     case 'name': {
       if (state.stage !== 'name' || state.names[action.sheet] !== null) return state;
@@ -226,35 +251,45 @@ export function reduceTransparency(state: TransparencyState, action: Transparenc
   }
 }
 
-/** The caption for the current moment: what to do next, in plain words. */
-export function transparencyPrompt(state: TransparencyState): string {
+/**
+ * The caption for the current moment: what to do next, in plain words.
+ * `continueLabel` must be the label of the button the child sees (browser "Continue", VR panel "Next").
+ */
+export function transparencyPrompt(state: TransparencyState, { continueLabel = 'Continue' }: { continueLabel?: string } = {}): string {
+  const go = `press ${continueLabel}`;
   switch (state.stage) {
     case 'predict': {
       const sheet = nextUnpredicted(state);
       return sheet
         ? `A toy car stands behind each sheet. Before you look: through the ${sheet.label}, will you see the car clearly, hazy, or not at all?`
-        : 'Guesses ready. Press Next to look for yourself.';
+        : `Guesses ready. Now ${go} to look for yourself.`;
     }
     case 'look': {
       const sheet = nextUnlooked(state);
-      return sheet ? `Look through the ${sheet.label}. Lean in, or select it. What do you see behind it?` : 'You looked through all three. Press Next.';
+      return sheet ? `Look through the ${sheet.label}. Lean in, or select it. What do you see behind it?` : `You looked through all three. Now ${go}.`;
     }
     case 'torch': {
       if (!state.torch.on) {
         return nextUntested(state)
           ? 'The room lights are dimmed. Switch the torch on, then move it from sheet to sheet.'
-          : 'Torch off. Every sheet is measured. Press Next.';
+          : `Torch off. Every sheet is measured. Now ${go}.`;
       }
       const sheet = nextUntested(state);
-      return sheet ? `Now move the torch to the ${sheet.label} and watch the light behind it.` : 'Every sheet is measured. Switch the torch off, or press Next.';
+      return sheet ? `Now move the torch to the ${sheet.label} and watch the light behind it.` : `Every sheet is measured. Switch the torch off, or ${go}.`;
+    }
+    case 'learn': {
+      const left = (['transparent', 'translucent', 'opaque'] as const).filter(term => !state.learned[term]);
+      return left.length
+        ? `Three new words. Select each one to learn what it means: ${left.map(term => TERMS[term].toLowerCase()).join(', ')}.`
+        : `You know all three words. Now ${go}.`;
     }
     case 'name': {
       const sheet = nextUnnamed(state);
-      return sheet ? `Which word fits the ${sheet.label}?` : 'All three named. Press Next.';
+      return sheet ? `Use the words you learned. Which word fits the ${sheet.label}?` : `All three named. Now ${go}.`;
     }
     case 'sort': {
       const item = nextUnsorted(state);
-      return item ? `Put the ${item.label} in the right tray: transparent, translucent or opaque.` : 'Everything is sorted. Press Next.';
+      return item ? `Put the ${item.label} in the right tray: transparent, translucent or opaque.` : `Everything is sorted. Now ${go}.`;
     }
     case 'quiz':
       return state.quiz.complete ? 'Lesson complete!' : QUIZ[state.quiz.current]!.question;

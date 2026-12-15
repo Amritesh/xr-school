@@ -9,11 +9,14 @@ import SimulationExperienceShell, {
 import SimulationCanvasHost from '@/components/simulation-experience/SimulationCanvasHost';
 import {
   ITEMS,
+  MEANINGS,
   QUIZ,
   SHEETS,
   TERMS,
+  VISIBILITY_WORDS,
   TRANSPARENCY_STAGES,
   createTransparencyState,
+  nextUnlooked,
   nextUnnamed,
   nextUnpredicted,
   nextUnsorted,
@@ -48,6 +51,8 @@ const NARRATIONS = [
   "Through the clear sheet the car looks sharp. Through the frosted sheet it looks hazy. Through the red sheet you cannot see it at all.",
   "The room lights are dimmed. Switch the torch on, then move it from sheet to sheet. Watch the light behind each sheet, and the meter.",
   "Almost all the light went through the clear sheet. Some light went through the frosted sheet, but it was scattered. No light went through the red sheet.",
+  "Now let's learn three new words. Transparent means almost all light passes straight through, like the clear sheet. Translucent means some light passes, but it is scattered, like the frosted sheet. Opaque means no light passes, like the red sheet. Select each word to read it.",
+  "Transparent, translucent and opaque. Now you know all three words.",
   "Now give each sheet its name. Transparent means almost all light passes straight through. Translucent means some light passes, but it is scattered. Opaque means no light passes.",
   "Transparent, translucent, opaque. You named them all.",
   "Look at the things on the table. Put each one in the right tray: transparent, translucent or opaque.",
@@ -68,6 +73,7 @@ const STAGE_TITLES: Record<TransparencyStage, string> = {
   predict: 'Make a Guess',
   look: 'Look Through',
   torch: 'Torch Test',
+  learn: 'Learn the Words',
   name: 'Name Them',
   sort: 'Sort the Things',
   quiz: 'Quick Quiz',
@@ -83,7 +89,7 @@ const DEFAULT_PREFERENCES: ExperiencePreferences = {
   reducedMotion: false,
 };
 
-function snapshotOf(state: TransparencyState): LessonSnapshot {
+function snapshotOf(state: TransparencyState, reviewing = false): LessonSnapshot {
   const index = TRANSPARENCY_STAGES.indexOf(state.stage);
   return {
     experienceId: 'experience-transparency-lab',
@@ -96,7 +102,7 @@ function snapshotOf(state: TransparencyState): LessonSnapshot {
     performedActionIds: [],
     recordedEvidenceIds: [],
     stageComplete: transparencyCanContinue(state),
-    lessonComplete: state.quiz.complete,
+    lessonComplete: state.quiz.complete && !reviewing,
   };
 }
 
@@ -117,6 +123,11 @@ function choicesFor(state: TransparencyState): Choice[] {
           ]
         : [];
     }
+    case 'learn':
+      return (['transparent', 'translucent', 'opaque'] as const).map(term => ({
+        label: state.learned[term] ? `${TERMS[term]} ✓` : TERMS[term],
+        action: { type: 'learn', term },
+      }));
     case 'name': {
       const sheet = nextUnnamed(state);
       return sheet
@@ -145,6 +156,16 @@ function choicesFor(state: TransparencyState): Choice[] {
 
 const sheetLabel = (id: SheetId) => SHEETS.find(sheet => sheet.id === id)!.label;
 
+function markedSheetFor(state: TransparencyState, lastLearned: SheetId | null): SheetId | null {
+  switch (state.stage) {
+    case 'predict': return nextUnpredicted(state)?.id ?? null;
+    case 'look': return nextUnlooked(state)?.id ?? null;
+    case 'learn': return lastLearned;
+    case 'name': return nextUnnamed(state)?.id ?? null;
+    default: return null;
+  }
+}
+
 export default function TransparencyLabViewer() {
   const mountRef = useRef<HTMLDivElement>(null);
   const statsRef = useRef<HTMLDivElement>(null);
@@ -152,6 +173,7 @@ export default function TransparencyLabViewer() {
   const worldRef = useRef<TransparencyLabScene | null>(null);
   const stateRef = useRef<TransparencyState>(createTransparencyState());
   const lookingRef = useRef<SheetId | null>(null);
+  const learnedSheetRef = useRef<SheetId | null>(null);
   const hudDirtyRef = useRef(true);
   const audioRef = useRef(true);
 
@@ -161,6 +183,7 @@ export default function TransparencyLabViewer() {
   const [vrSupported, setVrSupported] = useState(false);
   const [runtimeError, setRuntimeError] = useState('');
   const [ready, setReady] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
 
   audioRef.current = preferences.audio;
   const narrate = useCallback((current: TransparencyState) => {
@@ -172,9 +195,14 @@ export default function TransparencyLabViewer() {
     const next = reduceTransparency(before, action);
     if (next === before) return;
     if (action.type === 'look') lookingRef.current = action.sheet;
-    if (next.stage !== before.stage) lookingRef.current = null;
+    if (action.type === 'learn') learnedSheetRef.current = SHEETS.find(sheet => sheet.property === action.term)!.id;
+    if (next.stage !== before.stage) {
+      lookingRef.current = null;
+      learnedSheetRef.current = null;
+    }
     stateRef.current = next;
     worldRef.current?.apply(next);
+    worldRef.current?.highlight(markedSheetFor(next, learnedSheetRef.current));
     hudDirtyRef.current = true;
     setState(next);
     if (narrationKeyFor(next) !== narrationKeyFor(before)) narrate(next);
@@ -234,6 +262,7 @@ export default function TransparencyLabViewer() {
       }
       worldRef.current = world;
       world.apply(stateRef.current);
+      world.highlight(markedSheetFor(stateRef.current, null));
       host.resources.register('transparency-lab-scene', () => {
         world.dispose();
         if (worldRef.current === world) worldRef.current = null;
@@ -466,7 +495,7 @@ export default function TransparencyLabViewer() {
     }
   }, [narrate]);
 
-  const snapshot = useMemo(() => snapshotOf(state), [state]);
+  const snapshot = useMemo(() => snapshotOf(state, reviewing), [state, reviewing]);
   const choices = choicesFor(state).map((choice, index) => ({
     id: `choice-${index}`,
     label: choice.label,
@@ -489,15 +518,23 @@ export default function TransparencyLabViewer() {
         narrate(stateRef.current);
       }}
       onEnterVr={vrSupported ? enterVr : undefined}
-      onPrevious={() => dispatch({ type: 'back' })}
-      onNext={() => dispatch({ type: 'continue' })}
+      onPrevious={() => {
+        // The completion box's "Review final observation" button calls this too: show the lab, don't step back.
+        if (state.quiz.complete && !reviewing) setReviewing(true);
+        else dispatch({ type: 'back' });
+      }}
+      onNext={() => {
+        // While reviewing the finished lab, the panel's button brings the results back.
+        if (reviewing) setReviewing(false);
+        else dispatch({ type: 'continue' });
+      }}
       evidence={evidenceFor(state)}
-      completed={state.quiz.complete}
+      completed={state.quiz.complete && !reviewing}
       completionEyebrow="Lesson complete"
       completionHeadline="You know how light passes through materials"
       completionBody="Transparent materials let almost all light through, translucent materials let some through but scatter it, and opaque materials stop it."
       choices={choices}
-      caption={preferences.subtitles ? transparencyPrompt(state) : undefined}
+      caption={preferences.subtitles ? transparencyPrompt(state, { continueLabel: 'Continue' }) : undefined}
       feedback={state.feedback ?? undefined}
       onReplayNarration={() => narrate(stateRef.current)}
       error={runtimeError || undefined}
@@ -547,6 +584,10 @@ export default function TransparencyLabViewer() {
 function evidenceFor(state: TransparencyState): string[] {
   const found: string[] = [];
   for (const sheet of SHEETS) {
+    const guess = state.predictions[sheet.id];
+    if (guess) found.push(`Your guess for the ${sheet.label}: ${VISIBILITY_WORDS[guess]}`);
+  }
+  for (const sheet of SHEETS) {
     if (state.looked[sheet.id]) {
       const seen = sheet.property === 'transparent' ? 'clearly' : sheet.property === 'translucent' ? 'hazy' : 'not at all';
       found.push(`Through the ${sheet.label} the car looked ${seen}`);
@@ -555,6 +596,9 @@ function evidenceFor(state: TransparencyState): string[] {
   for (const sheet of SHEETS) {
     const reading = state.torch.readings[sheet.id];
     if (reading !== null) found.push(`Light meter behind the ${sheet.label}: ${reading}%`);
+  }
+  for (const term of ['transparent', 'translucent', 'opaque'] as const) {
+    if (state.learned[term] && !Object.values(state.names).includes(term)) found.push(MEANINGS[term].split('.')[0]!);
   }
   for (const sheet of SHEETS) {
     const name = state.names[sheet.id];
@@ -574,11 +618,13 @@ function hudContent(state: TransparencyState): VrHudContent {
       ? 'Trigger on the torch: on or off. Trigger on a sheet: move the torch there.'
       : state.stage === 'sort'
         ? 'Hold the trigger on a thing, carry it to a tray, let go.'
-        : undefined;
+        : state.stage === 'learn'
+          ? 'Select each word to read what it means.'
+          : undefined;
   return {
     eyebrow: `Stage ${index + 1} of ${TRANSPARENCY_STAGES.length}`,
     title: STAGE_TITLES[state.stage],
-    body: state.feedback ?? transparencyPrompt(state),
+    body: state.feedback ?? transparencyPrompt(state, { continueLabel: 'Next' }),
     hint: canGoOn ? 'Done! Press Next.' : vrHint,
     choices: choicesFor(state).map(choice => ({ label: choice.label })),
     buttons: [

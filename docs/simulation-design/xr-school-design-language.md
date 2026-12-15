@@ -325,6 +325,13 @@ Bottom centre, up to 800 px wide: Pixi's avatar in a `yellow` circle, a small up
 Top-right under the buttons, shown whenever two or more science colours or the marker are on screen:
 one dot per colour in use with its plain name, plus the ring with "You can use this".
 
+### 9.3a Keep targets out of the panels
+
+Frame every stage so the objects the learner must look at or act on sit in the clear centre of the view.
+Nothing the stage asks about may sit under the lesson panel (bottom left) or the button tray (bottom
+right), and the completion card must be clearable so the finished scene can be seen. See "Rules from
+learner testing" in `simulation-authoring-standard.md`.
+
 ### 9.4 Labels in the world
 
 Short uppercase labels for science (for example **OXYGEN**) are HTML chips anchored to the world: science

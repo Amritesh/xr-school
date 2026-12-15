@@ -192,6 +192,19 @@ npm run narration:validate
 npm run verify
 ```
 
+## Rules from learner testing
+
+These came from testing a released chapter with a learner (Transparency, Translucency and Opacity, 2026-12-15). They apply to every chapter.
+
+1. **Name the button that is on screen.** Captions, narration and HUD text name the control exactly as it is labelled where the learner is looking: "Continue" in the browser shell, "Next" on the VR panel. Pass the label into the prompt function; never hard-code "Press Next". A test asserts the caption text.
+2. **A guess stage must visibly take the guess.** Before any reveal, show which object the question is about (a marker in the world, not only words), confirm each answer in the feedback ("Your guess for the clear sheet: clearly"), and list the guesses in the evidence panel. A learner must never feel the stage moved on without them.
+3. **Teach before testing.** Every word or idea a stage asks the learner to name, sort or choose must be taught earlier in the lesson, tied to what they just saw or measured. Order: observe, then name the idea, then apply it, then quiz.
+4. **What the narration says must be true on screen.** If narration says the room is dimmed, the whole frame dims: lights, reflections and the view through windows (`scene.backgroundIntensity`), not just the key light.
+5. **Effects must stay visible from the learner's view.** A light beam, arrow or other effect must not be hidden by the object making it. Place tools to the side of the line between the camera and the target, and check every position in screenshots.
+6. **Measurements are readable at a glance.** Meters, gauges and readouts sit where nothing in the scene can cover them (above or beside the object, not behind it) and show the number as well as a bar.
+7. **Every interactive target is labelled, and stays out of the HUD zones.** Trays, bins, buttons and targets in the world carry a readable text label (see design language section 9.4). Frame each stage so its targets sit in the clear centre, never under the lesson panel (bottom left) or the button tray (bottom right).
+8. **The completion screen can be cleared.** Its review action hides the completion box and leaves the finished scene in view, and the lesson panel's button brings the results back. It must not step the lesson backwards with the box still on screen.
+
 ## Review and release checklist
 
 - [ ] The canonical record contains module, kind, experience, assessment, narration, assets, legacy paths, and contribution provenance.
@@ -208,6 +221,7 @@ npm run verify
 - [ ] Quality scorecards and shareable reports are regenerated and structurally and visually verified.
 - [ ] `publicationStatus` and `evidenceMaturity` are reported separately.
 - [ ] The design language review checklist passes (`xr-school-design-language.md`, section 11.2).
+- [ ] The rules from learner testing hold: on-screen button names in all text, a visible guess step, teaching before testing, narration that matches the screen, unblocked effects, readable meters, labelled targets clear of HUD zones, and a completion screen that can be cleared.
 - [ ] Device and classroom evidence remains unsigned until the corresponding recorded session occurs.
 
 Reviewers reject clone renderers, duplicate content arrays, source-only interaction tests, generic stage advancement, missing captions, undeclared assets, fabricated provenance, networked builds, or evidence claims unsupported by a recorded gate.
