@@ -1,5 +1,9 @@
+/**
+ * Tuned so a child waits about 5 seconds for each store to fill (owner, learner test): with
+ * ideal switching the house tank fills in about 6 s, the school tank 6 s, the pit 3 s and the pond 2 s.
+ */
 export const STORM = Object.freeze({
-  durationSeconds: 75,
+  durationSeconds: 18,
   totalLitres: 3500,
   capacities: Object.freeze({
     houseTank: 800,
@@ -9,8 +13,9 @@ export const STORM = Object.freeze({
   }),
   blockGraceSeconds: 2,
   maxStepSeconds: 0.1,
-  blockIntervalSeconds: 15,
-  maxBlocks: 4,
+  blockIntervalSeconds: 6,
+  blockJitterSeconds: 3,
+  maxBlocks: 2,
 });
 
 export type StormTarget = keyof typeof STORM.capacities;
@@ -48,7 +53,7 @@ export function createStorm({
   const blockTimes = Array.from(
     { length: STORM.maxBlocks },
     (_, index) =>
-      STORM.blockIntervalSeconds * (index + 1) + (random() - 0.5) * 6,
+      STORM.blockIntervalSeconds * (index + 1) + (random() - 0.5) * STORM.blockJitterSeconds,
   );
   return {
     pace,

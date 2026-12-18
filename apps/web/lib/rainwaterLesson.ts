@@ -6,6 +6,7 @@ import {
   pickPiece,
   placePiece,
   removePiece,
+  type AssemblyRejection,
   type AssemblyState,
 } from '@xr-school/simulation-runtime';
 
@@ -46,6 +47,7 @@ export type RainwaterAction =
   | { type: 'open-first-flush' }
   | { type: 'storm-finished'; routedLitres: number }
   | { type: 'retry-storm' }
+  | { type: 'restart' }
   | { type: 'allocate'; target: SummerTarget }
   | { type: 'try-drinking' };
 
@@ -58,12 +60,22 @@ export interface RainwaterState {
   readonly stormBestLitres: number | null;
   readonly allocated: Readonly<Record<SummerTarget, number>>;
   readonly feedback: string | null;
+  /** `error` for a mistake or a refusal (shown red), `info` for a neutral note. */
+  readonly feedbackTone: FeedbackTone | null;
+}
+
+export type FeedbackTone = 'error' | 'info';
+
+/** What the panel should show under the prompt, and how. */
+export interface RainwaterNotice {
+  readonly text: string;
+  readonly tone: FeedbackTone;
 }
 
 const SAFETY_MESSAGE =
   'Filtered rainwater is not safe to drink until it has had proper treatment and testing.';
 
-const TAKE_OFF_HINT = 'Select a piece to take it off.';
+const TAKE_OFF_HINT = 'Take the layers off from the top, then build again.';
 
 const litres = (value: number) => value.toLocaleString('en-US');
 
@@ -76,6 +88,7 @@ export function createRainwaterState(): RainwaterState {
     stormBestLitres: null,
     allocated: { garden: 0, animals: 0, cleaning: 0 },
     feedback: null,
+    feedbackTone: null,
     assemblies: {
       rooftop: createSocketAssembly({
         pieces: {
@@ -98,6 +111,7 @@ export function createRainwaterState(): RainwaterState {
           { id: 'filter-middle', solutionKind: 'sand' },
           { id: 'filter-bottom', solutionKind: 'charcoal' },
         ],
+        stackOrder: ['filter-bottom', 'filter-middle', 'filter-top'],
       }),
       school: createSocketAssembly({
         pieces: {
@@ -110,6 +124,7 @@ export function createRainwaterState(): RainwaterState {
           { id: 'school-pipe-socket', solutionKind: 'pipe' },
           { id: 'school-tank-socket', solutionKind: 'tank' },
         ],
+        matchKinds: true,
       }),
       recharge: createSocketAssembly({
         pieces: {
@@ -122,6 +137,7 @@ export function createRainwaterState(): RainwaterState {
           { id: 'pit-middle', solutionKind: 'small-stones' },
           { id: 'pit-top', solutionKind: 'sand' },
         ],
+        stackOrder: ['pit-bottom', 'pit-middle', 'pit-top'],
       }),
     },
   };
@@ -146,10 +162,14 @@ export function savedLitres(state: RainwaterState): number {
   return built + (state.stormBestLitres ?? 0);
 }
 
+/** Water sent into the ground by the recharge pit: saved, but not in any tank. */
+export function rechargedLitres(state: RainwaterState): number {
+  return stageSolved(state, 'recharge') ? STAGE_LITRES.recharge : 0;
+}
+
 /** Water available in tanks and the pond; recharged water is in the ground. */
 export function storedLitres(state: RainwaterState): number {
-  const recharged = stageSolved(state, 'recharge') ? STAGE_LITRES.recharge : 0;
-  return savedLitres(state) - recharged;
+  return savedLitres(state) - rechargedLitres(state);
 }
 
 export function spillingSockets(state: RainwaterState): string[] {
@@ -203,23 +223,59 @@ function applyAssembly(assembly: AssemblyState, input: AssemblyInput): AssemblyS
 }
 
 const DROUGHT_FEEDBACK: Record<Exclude<DroughtOption, 'collect'>, string> = {
-  drain: 'Rain sent down the drain is gone by summer. The pond stays dry.',
-  road: 'Water left on the road floods it now and is gone by summer.',
+  drain: 'Not that one. Rain sent down the drain is gone by summer. The pond stays dry.',
+  road: 'Not that one. Water left on the road floods it now and is gone by summer.',
 };
+
+const SCHOOL_PIECE_NAMES: Record<string, string> = {
+  gutter: 'long gutter',
+  pipe: 'pipe',
+  tank: 'tank cover',
+};
+const SCHOOL_SOCKET_NAMES: Record<string, string> = {
+  'school-gutter-socket': 'the roof edge',
+  'school-pipe-socket': 'the wall',
+  'school-tank-socket': 'the tank',
+};
+const STACK_NAMES: Partial<Record<AssemblyStageId, string>> = { filter: 'filter', recharge: 'pit' };
+
+/** Why a piece would not go where the child put it, in their words. */
+function rejectionMessage(
+  stage: AssemblyStageId,
+  reason: AssemblyRejection,
+  assembly: AssemblyState,
+  socketId: string,
+): string {
+  const stack = STACK_NAMES[stage] ?? 'stack';
+  switch (reason) {
+    case 'wrong-kind': {
+      const kind = assembly.picked ? assembly.pieces[assembly.picked] : undefined;
+      const piece = (kind && SCHOOL_PIECE_NAMES[kind]) ?? 'piece';
+      const place = SCHOOL_SOCKET_NAMES[socketId] ?? 'there';
+      return `The ${piece} does not fit on ${place}. The gutter goes on the roof edge, the pipe down the wall, and the cover on the tank.`;
+    }
+    case 'gap-below':
+      return `Layers rest on each other. Fill the bottom of the ${stack} first, then build up.`;
+    case 'load-above':
+      return 'Another layer is resting on that one. Take off the top layer first.';
+    case 'occupied':
+      return 'Something is already there. Take it off first.';
+  }
+}
 
 export function reduceRainwater(
   state: RainwaterState,
   action: RainwaterAction,
 ): RainwaterState {
-  const base = { ...state, feedback: null };
+  const base = { ...state, feedback: null, feedbackTone: null };
+  const error = (feedback: string): RainwaterState => ({ ...base, feedback, feedbackTone: 'error' });
+  const info = (feedback: string): RainwaterState => ({ ...base, feedback, feedbackTone: 'info' });
   const index = RAINWATER_STAGES.indexOf(state.stage);
   switch (action.type) {
     case 'continue': {
       const next = RAINWATER_STAGES[index + 1];
       if (!next) return base;
-      if (!rainwaterCanContinue(state)) {
-        return { ...state, feedback: 'Finish this step first.' };
-      }
+      if (!rainwaterCanContinue(state)) return error('Finish this step first.');
       return { ...base, stage: next };
     }
     case 'back':
@@ -230,17 +286,21 @@ export function reduceRainwater(
       if (state.stage !== 'drought') return state;
       return action.option === 'collect'
         ? { ...base, choseCollect: true }
-        : { ...base, feedback: DROUGHT_FEEDBACK[action.option] };
+        : error(DROUGHT_FEEDBACK[action.option]);
     case 'assembly': {
       const stage = assemblyStage(state.stage);
       if (!stage) return state;
-      return {
-        ...base,
-        assemblies: {
-          ...state.assemblies,
-          [stage]: applyAssembly(state.assemblies[stage], action.action),
-        },
-      };
+      const before = state.assemblies[stage];
+      const after = applyAssembly(before, action.action);
+      const next = { ...base, assemblies: { ...state.assemblies, [stage]: after } };
+      if (after.lastResult === 'rejected' && after.lastRejection && action.action.kind !== 'pick') {
+        return {
+          ...next,
+          feedback: rejectionMessage(stage, after.lastRejection, before, action.action.socketId),
+          feedbackTone: 'error',
+        };
+      }
+      return next;
     }
     case 'open-first-flush':
       return state.stage === 'filter' ? { ...base, firstFlushOpen: true } : state;
@@ -254,21 +314,21 @@ export function reduceRainwater(
     }
     case 'retry-storm':
       return state.stormBestLitres === null ? state : { ...base, stage: 'storm' };
+    case 'restart':
+      return createRainwaterState();
     case 'allocate': {
       if (state.stage !== 'summer') return state;
       const { target } = action;
       if (state.allocated[target] >= SUMMER_NEEDS[target]) {
-        return { ...base, feedback: `The ${target} has enough water now.` };
+        return info(`The ${target} has enough water now.`);
       }
       if (storedLitres(state) - allocatedLitres(state) < SUMMER_STEP_LITRES) {
         const left = storedLitres(state) - allocatedLitres(state);
-        return {
-          ...base,
-          feedback:
-            left > 0
-              ? `Only ${litres(left)} litres are left, not enough for another share.`
-              : 'The tanks are empty. Every litre has been used.',
-        };
+        return info(
+          left > 0
+            ? `Only ${litres(left)} litres are left, not enough for another share.`
+            : 'The tanks are empty. Every litre has been used.',
+        );
       }
       return {
         ...base,
@@ -279,7 +339,7 @@ export function reduceRainwater(
       };
     }
     case 'try-drinking':
-      return state.stage === 'summer' ? { ...base, feedback: SAFETY_MESSAGE } : state;
+      return state.stage === 'summer' ? error(`Stop! ${SAFETY_MESSAGE}`) : state;
   }
 }
 
@@ -313,12 +373,44 @@ export function narrationKeyFor(state: RainwaterState): RainwaterNarrationKey {
   }
 }
 
-function assemblyPrompt(
-  assembly: AssemblyState,
-  building: string,
-  wrongOrder: string,
-): string {
-  return isAssemblyFull(assembly) && !isAssemblySolved(assembly) ? wrongOrder : building;
+function builtWrong(assembly: AssemblyState): boolean {
+  return isAssemblyFull(assembly) && !isAssemblySolved(assembly);
+}
+
+/** A finished but wrong build: what is wrong and how to fix it. */
+function wrongBuild(state: RainwaterState): string | null {
+  if (state.stage === 'filter' && state.firstFlushOpen && builtWrong(state.assemblies.filter)) {
+    return `The water is still cloudy. Water must pass through stones, then sand, then charcoal. ${TAKE_OFF_HINT}`;
+  }
+  if (state.stage === 'recharge' && builtWrong(state.assemblies.recharge)) {
+    return `Water cannot soak through well in that order. Use large stones at the bottom, small stones in the middle, and sand on top. ${TAKE_OFF_HINT}`;
+  }
+  return null;
+}
+
+/** The message under the prompt: the last reaction, or what is wrong with the build. */
+export function rainwaterNotice(state: RainwaterState): RainwaterNotice | null {
+  if (state.feedback) return { text: state.feedback, tone: state.feedbackTone ?? 'info' };
+  const wrong = wrongBuild(state);
+  return wrong ? { text: wrong, tone: 'error' } : null;
+}
+
+/**
+ * Why "saved" and "stored" differ: recharged water is saved, but it is in the
+ * ground, not in a tank the village can pour from.
+ */
+export function savedSplit(state: RainwaterState): string {
+  const recharged = rechargedLitres(state);
+  const stored = litres(storedLitres(state));
+  return recharged > 0
+    ? `You saved ${litres(savedLitres(state))} litres. ${litres(recharged)} litres soaked into the ground through the recharge pit to refill the wells, so ${stored} litres are in the tanks and pond.`
+    : `You saved ${stored} litres, all in the tanks and pond.`;
+}
+
+/** What each summer need has had so far (the browser shows it on the buttons). */
+export function summerShares(state: RainwaterState): string {
+  const { garden, animals, cleaning } = state.allocated;
+  return `Garden ${litres(garden)} of ${litres(SUMMER_NEEDS.garden)} L, animals ${litres(animals)} of ${litres(SUMMER_NEEDS.animals)} L, cleaning ${litres(cleaning)} of ${litres(SUMMER_NEEDS.cleaning)} L.`;
 }
 
 export function rainwaterPrompt(state: RainwaterState): string {
@@ -343,38 +435,26 @@ export function rainwaterPrompt(state: RainwaterState): string {
       if (!state.firstFlushOpen) {
         return `Open the first-flush valve to send the dirty first rain away. ${SAFETY_MESSAGE}`;
       }
-      return `${assemblyPrompt(
-        state.assemblies.filter,
-        'Stack the filter layers so water passes through stones, then sand, then charcoal.',
-        `The water is still cloudy. Water must pass through stones, then sand, then charcoal. ${TAKE_OFF_HINT}`,
-      )} ${SAFETY_MESSAGE}`;
+      return `Build the filter from the bottom up so water passes through stones, then sand, then charcoal: charcoal at the bottom, sand in the middle, stones on top. ${SAFETY_MESSAGE}`;
     case 'school':
       return isAssemblySolved(state.assemblies.school)
         ? 'A bigger roof catches far more rain, so the tank fills faster.'
-        : assemblyPrompt(
-            state.assemblies.school,
-            'Connect the school roof: the long gutter at the roof edge, the pipe down the wall, and the cover on the big tank.',
-            `Something is in the wrong place. The gutter goes on the roof edge, the pipe goes down the wall, and the cover goes on the tank. ${TAKE_OFF_HINT}`,
-          );
+        : 'Connect the school roof: the long gutter at the roof edge, the pipe down the wall, and the cover on the big tank.';
     case 'recharge':
       return isAssemblySolved(state.assemblies.recharge)
         ? 'Water soaks slowly through the layers and refills the ground.'
-        : assemblyPrompt(
-            state.assemblies.recharge,
-            'Build the pit from the bottom up: large stones, small stones, then sand.',
-            `Water cannot soak through well in that order. Use large stones at the bottom, small stones in the middle, and sand on top. ${TAKE_OFF_HINT}`,
-          );
+        : 'Build the pit from the bottom up: large stones, small stones, then sand.';
     case 'storm':
       return state.stormBestLitres === null
         ? 'Heavy rain! Turn the valves to send water to whichever store has room.'
         : `Your best is ${litres(state.stormBestLitres)} litres saved in the storm. Play again to beat it, or continue.`;
     case 'summer': {
       const shortage = summerShortage(state);
-      const { garden, animals, cleaning } = state.allocated;
-      const shared = `Garden ${litres(garden)} of ${litres(SUMMER_NEEDS.garden)} L, animals ${litres(animals)} of ${litres(SUMMER_NEEDS.animals)} L, cleaning ${litres(cleaning)} of ${litres(SUMMER_NEEDS.cleaning)} L.`;
+      const left = Math.max(0, storedLitres(state) - allocatedLitres(state));
+      const split = savedSplit(state);
       return shortage > 0
-        ? `You stored ${litres(storedLitres(state))} litres, but the village needs ${litres(totalSummerNeed())}. Choose carefully. ${shared}`
-        : `You stored ${litres(storedLitres(state))} litres. Share it between the garden, the animals and cleaning. ${shared}`;
+        ? `${split} The village needs ${litres(totalSummerNeed())} litres, so choose carefully. ${litres(left)} litres are left to share.`
+        : `${split} Share the tank water between the garden, the animals and cleaning. ${litres(left)} litres are left to share.`;
     }
     case 'finale':
       return saved >= RAINWATER_GOAL_LITRES

@@ -48,8 +48,16 @@ interface SimulationExperienceShellProps {
   };
   caption?: string;
   feedback?: string;
+  /** 'error' shows the feedback in red with a ✕ (design language 3.1a). */
+  feedbackTone?: 'error' | 'info';
   onReplayNarration?: () => void;
   onRestart?: () => void;
+  /** Ask this question before restarting, e.g. "Start again from Step 1?". */
+  confirmRestart?: string;
+  /** Show the shared mute, volume and captions controls beside Replay narration. */
+  soundControls?: boolean;
+  /** Reserve Back's and Continue's places while they are hidden, so nothing moves when they appear. */
+  steadyActions?: boolean;
   helpText?: string;
   focusGuide?: FocusGuideState;
   error?: string;
@@ -82,8 +90,12 @@ export default function SimulationExperienceShell({
   assessment,
   caption,
   feedback,
+  feedbackTone,
   onReplayNarration,
   onRestart,
+  confirmRestart,
+  soundControls = false,
+  steadyActions = false,
   helpText,
   focusGuide,
   error,
@@ -135,8 +147,12 @@ export default function SimulationExperienceShell({
           assessment={assessment}
           caption={caption}
           feedback={feedback}
+          feedbackTone={feedbackTone}
           onReplayNarration={onReplayNarration}
           onRestart={onRestart}
+          confirmRestart={confirmRestart}
+          soundControls={soundControls}
+          steadyActions={steadyActions}
           helpText={helpText}
           onPrevious={onPrevious}
           onNext={onNext}

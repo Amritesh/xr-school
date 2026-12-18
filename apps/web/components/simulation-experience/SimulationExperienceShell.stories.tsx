@@ -153,3 +153,18 @@ export const CustomCompletion = {
     completionActionLabel: 'Review final comparison',
   },
 };
+
+/** The shell with the opt-in lesson sound controls, red mistakes, a restart that asks first and steady buttons. */
+export const LessonControls = {
+  args: {
+    ...Default.args,
+    snapshot: INCOMPLETE_SNAPSHOT,
+    feedback: 'Not quite. Try the other resistor.',
+    feedbackTone: 'error',
+    onReplayNarration: noAction,
+    onRestart: noAction,
+    soundControls: true,
+    confirmRestart: 'Start again from Step 1?',
+    steadyActions: true,
+  },
+};

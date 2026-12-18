@@ -47,6 +47,9 @@ export function disposeObjectTree(root: THREE.Object3D): void {
   });
 }
 
+/** Waits before each retry of a model that failed to load. */
+const RETRY_DELAYS_MS = [400, 1200];
+
 /** Offline-safe GLB loading: meshopt and KTX2 decoders are served from this app. */
 export function createGlbAssetLoader(
   renderer: THREE.WebGLRenderer,
@@ -56,10 +59,20 @@ export function createGlbAssetLoader(
   const gltf = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
   const loaded = new Set<THREE.Group>();
 
+  // A busy or restarting server can drop a request; try again before a lab falls back to plain shapes.
   const load = async (url: string) => {
-    const result = await gltf.loadAsync(url);
-    loaded.add(result.scene);
-    return result.scene;
+    let lastError: unknown;
+    for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
+      if (attempt > 0) await new Promise(resolve => setTimeout(resolve, RETRY_DELAYS_MS[attempt - 1]));
+      try {
+        const result = await gltf.loadAsync(url);
+        loaded.add(result.scene);
+        return result.scene;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError;
   };
 
   return {
