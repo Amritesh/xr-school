@@ -121,3 +121,26 @@ export const CustomCompletion = {
     onNext: noAction,
   },
 };
+
+/** A wrong answer shown in red with a cross, so the mistake does not rely on colour alone. */
+export const MistakeFeedback = {
+  args: {
+    ...Default.args,
+    snapshot: IN_PROGRESS_SNAPSHOT,
+    feedback: 'Not quite. That flower was never touched by a bee.',
+    feedbackTone: 'error',
+  },
+};
+
+/** Opt-in lesson sound controls (replay, mute, volume, captions), a restart that asks first and buttons that keep their place. */
+export const SoundAndSteadyControls = {
+  args: {
+    ...Default.args,
+    snapshot: IN_PROGRESS_SNAPSHOT,
+    onReplayNarration: noAction,
+    onRestart: noAction,
+    soundControls: true,
+    confirmRestart: 'Start again from Step 1?',
+    steadyActions: true,
+  },
+};

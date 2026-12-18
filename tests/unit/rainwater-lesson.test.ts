@@ -5,7 +5,11 @@ import {
   SUMMER_NEEDS,
   createRainwaterState,
   rainwaterCanContinue,
+  rainwaterNotice,
   rainwaterPrompt,
+  rechargedLitres,
+  savedSplit,
+  summerShares,
   reduceRainwater,
   savedLitres,
   spillingSockets,
@@ -45,9 +49,9 @@ const filterDone = () =>
     rooftopDone(),
     go,
     { type: 'open-first-flush' },
-    ...put('stones', 'filter-top'),
-    ...put('sand', 'filter-middle'),
     ...put('charcoal', 'filter-bottom'),
+    ...put('sand', 'filter-middle'),
+    ...put('stones', 'filter-top'),
   );
 const schoolDone = () =>
   apply(
@@ -131,9 +135,9 @@ describe('rainwater lesson', () => {
     const closed = apply(
       rooftopDone(),
       go,
-      ...put('stones', 'filter-top'),
-      ...put('sand', 'filter-middle'),
       ...put('charcoal', 'filter-bottom'),
+      ...put('sand', 'filter-middle'),
+      ...put('stones', 'filter-top'),
     );
     expect(waterIsClear(closed)).toBe(false);
     expect(savedLitres(closed)).toBe(1250);
@@ -142,9 +146,9 @@ describe('rainwater lesson', () => {
       rooftopDone(),
       go,
       { type: 'open-first-flush' },
-      ...put('sand', 'filter-top'),
-      ...put('stones', 'filter-middle'),
       ...put('charcoal', 'filter-bottom'),
+      ...put('stones', 'filter-middle'),
+      ...put('sand', 'filter-top'),
     );
     expect(waterIsClear(wrongOrder)).toBe(false);
     expect(rainwaterCanContinue(wrongOrder)).toBe(false);
@@ -153,8 +157,8 @@ describe('rainwater lesson', () => {
       wrongOrder,
       { type: 'assembly', action: { kind: 'remove', socketId: 'filter-top' } },
       { type: 'assembly', action: { kind: 'remove', socketId: 'filter-middle' } },
-      ...put('stones', 'filter-top'),
       ...put('sand', 'filter-middle'),
+      ...put('stones', 'filter-top'),
     );
     expect(waterIsClear(fixed)).toBe(true);
     expect(savedLitres(fixed)).toBe(2500);
@@ -224,9 +228,10 @@ describe('rainwater lesson', () => {
 
   it('shows what has been shared so far in summer', () => {
     const state = reduceRainwater(atSummer(1000), { type: 'allocate', target: 'garden' });
-    expect(rainwaterPrompt(state)).toContain('Garden 500 of 2,500 L');
-    expect(rainwaterPrompt(state)).toContain('animals 0 of 2,000 L');
-    expect(rainwaterPrompt(state)).toContain('cleaning 0 of 1,500 L');
+    expect(summerShares(state)).toContain('Garden 500 of 2,500 L');
+    expect(rainwaterPrompt(state)).toMatch(/left to share/);
+    expect(summerShares(state)).toContain('animals 0 of 2,000 L');
+    expect(summerShares(state)).toContain('cleaning 0 of 1,500 L');
   });
 
   it('does not say the tanks are empty while water remains', () => {
@@ -260,16 +265,20 @@ describe('rainwater lesson', () => {
       ...put('small-stones', 'pit-middle'),
       ...put('large-stones', 'pit-top'),
     );
-    expect(rainwaterPrompt(wrong)).toMatch(/select a piece to take it off/i);
+    expect(rainwaterNotice(wrong)).toEqual({
+      text: expect.stringMatching(/take the layers off from the top/i),
+      tone: 'error',
+    });
     const filter = apply(
       rooftopDone(),
       go,
       { type: 'open-first-flush' },
-      ...put('sand', 'filter-top'),
-      ...put('stones', 'filter-middle'),
       ...put('charcoal', 'filter-bottom'),
+      ...put('stones', 'filter-middle'),
+      ...put('sand', 'filter-top'),
     );
-    expect(rainwaterPrompt(filter)).toMatch(/select a piece to take it off/i);
+    expect(rainwaterNotice(filter)?.text).toMatch(/still cloudy.*take the layers off from the top/i);
+    expect(rainwaterNotice(filter)?.tone).toBe('error');
   });
 
   it('says the dirty water was emptied before the clean water fills the tank', () => {
@@ -277,9 +286,9 @@ describe('rainwater lesson', () => {
       rooftopDone(),
       go,
       { type: 'open-first-flush' },
-      ...put('stones', 'filter-top'),
-      ...put('sand', 'filter-middle'),
       ...put('charcoal', 'filter-bottom'),
+      ...put('sand', 'filter-middle'),
+      ...put('stones', 'filter-top'),
     );
     expect(rainwaterPrompt(done)).toMatch(/emptied/i);
   });
@@ -336,5 +345,79 @@ describe('rainwater lesson', () => {
 
   it('keeps the non-drinking safety message on the filter stage', () => {
     expect(rainwaterPrompt(apply(rooftopDone(), go))).toContain('treatment and testing');
+  });
+
+  describe('learner-test fixes', () => {
+    it('refuses a school piece on the wrong part and keeps it in hand, in red', () => {
+      const atSchool = apply(filterDone(), go);
+      const swapped = apply(atSchool, ...put('school-pipe', 'school-gutter-socket'));
+      expect(swapped.assemblies.school.placed['school-gutter-socket']).toBeUndefined();
+      expect(swapped.assemblies.school.picked).toBe('school-pipe');
+      expect(rainwaterNotice(swapped)).toEqual({
+        text: expect.stringMatching(/pipe does not fit on the roof edge/i),
+        tone: 'error',
+      });
+      const fixed = reduceRainwater(swapped, {
+        type: 'assembly',
+        action: { kind: 'place', socketId: 'school-pipe-socket' },
+      });
+      expect(fixed.assemblies.school.placed['school-pipe-socket']).toBe('school-pipe');
+      expect(rainwaterNotice(fixed)).toBeNull();
+    });
+
+    it('never leaves a layer floating over a gap in the filter or the pit', () => {
+      const atRecharge = apply(schoolDone(), go);
+      const floating = apply(atRecharge, ...put('pit-sand', 'pit-top'));
+      expect(floating.assemblies.recharge.placed['pit-top']).toBeUndefined();
+      expect(rainwaterNotice(floating)?.text).toMatch(/bottom of the pit first/i);
+      expect(rainwaterNotice(floating)?.tone).toBe('error');
+
+      const built = rechargeDone();
+      const pulled = reduceRainwater(built, {
+        type: 'assembly',
+        action: { kind: 'remove', socketId: 'pit-bottom' },
+      });
+      expect(pulled.assemblies.recharge.placed['pit-bottom']).toBe('large-stones');
+      expect(rainwaterNotice(pulled)?.text).toMatch(/top layer first/i);
+
+      const atFilter = apply(rooftopDone(), go);
+      expect(apply(atFilter, ...put('stones', 'filter-top')).assemblies.filter.placed['filter-top'])
+        .toBeUndefined();
+    });
+
+    it('shows mistakes as errors and neutral notes as info', () => {
+      const atDrought = apply(createRainwaterState(), { type: 'observe' }, go);
+      expect(rainwaterNotice(reduceRainwater(atDrought, { type: 'choose', option: 'road' }))?.tone)
+        .toBe('error');
+      expect(rainwaterNotice(reduceRainwater(createRainwaterState(), go))?.tone).toBe('error');
+      const summer = atSummer(3500);
+      expect(rainwaterNotice(reduceRainwater(summer, { type: 'try-drinking' }))?.tone).toBe('error');
+      let full = summer;
+      for (let i = 0; i < 5; i += 1) full = reduceRainwater(full, { type: 'allocate', target: 'garden' });
+      const enough = reduceRainwater(full, { type: 'allocate', target: 'garden' });
+      expect(rainwaterNotice(enough)).toEqual({ text: expect.stringMatching(/enough/), tone: 'info' });
+      expect(rainwaterNotice(reduceRainwater(enough, { type: 'allocate', target: 'animals' }))).toBeNull();
+    });
+
+    it('explains how saved, stored and recharged water add up in Step 8', () => {
+      const summer = atSummer(2199);
+      expect(savedLitres(summer)).toBe(8699);
+      expect(storedLitres(summer)).toBe(7199);
+      expect(rechargedLitres(summer)).toBe(1500);
+      expect(savedSplit(summer)).toBe(
+        'You saved 8,699 litres. 1,500 litres soaked into the ground through the recharge pit to refill the wells, so 7,199 litres are in the tanks and pond.',
+      );
+      expect(rainwaterPrompt(summer)).toContain(savedSplit(summer));
+      expect(rainwaterPrompt(summer)).toMatch(/7,199 litres are left to share/);
+    });
+
+    it('restarts from Step 1 with nothing built, from any step', () => {
+      const finale = apply(atSummer(3500), ...Array.from({ length: 12 }, () => ({
+        type: 'allocate', target: 'garden',
+      }) as RainwaterAction));
+      const restarted = reduceRainwater({ ...finale, stage: 'finale' }, { type: 'restart' });
+      expect(restarted).toEqual(createRainwaterState());
+      expect(reduceRainwater(rechargeDone(), { type: 'restart' }).stage).toBe('rainy-day');
+    });
   });
 });

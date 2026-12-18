@@ -2,6 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { isAssemblySolved, type LessonSnapshot } from "@xr-school/simulation-runtime";
+import SimulationExperienceShell, {
+  type ExperiencePreferences,
+} from "@/components/simulation-experience/SimulationExperienceShell";
+import SimulationCanvasHost from "@/components/simulation-experience/SimulationCanvasHost";
+import { setLessonAudioSettings } from "@/lib/lessonAudioSettings";
+import { FLUSH_VALVE_ID, rainwaterGuideTarget } from "@/lib/rainwaterGuide";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import {
   createRainwaterState,
@@ -9,12 +16,16 @@ import {
   RAINWATER_NARRATION_KEYS,
   RAINWATER_STAGES,
   rainwaterCanContinue,
+  rainwaterNotice,
   rainwaterPrompt,
+  rechargedLitres,
   reduceRainwater,
   savedLitres,
+  savedSplit,
   spillingSockets,
   storedLitres,
   SUMMER_NEEDS,
+  summerShares,
   summerShortage,
   waterIsClear,
   type AssemblyStageId,
@@ -59,9 +70,13 @@ import {
   unlockNarration,
 } from "./narrationAudio";
 import { createQuestVrControls } from "./questVrControls";
+import {
+  useLessonAudioSettings,
+  useLessonCaption,
+} from "./shared/LessonNarrationControls";
 
 const NARRATIONS = [
-  "Namaste, young explorers! I am Droppy. Welcome to Sundargram. It is raining hard, but look at the road. Follow a raindrop and see where it goes.",
+  "Hi, I am Pixi! Welcome to Sundargram. It is raining hard, but look at the road. Follow a raindrop and see where it goes.",
   "Off the roof, down the road and into the drain. All of this rain is being lost, and nobody is saving a single drop.",
   "Now it is summer. The pond is almost dry and the crops are wilting. All that rain fell, but nobody stored it. What should the village do next monsoon?",
   "Back to the monsoon. This roof catches a lot of rain. Pick up each gutter and snap it to the edge of the roof. If you leave a gap, the water spills onto the road.",
@@ -141,8 +156,14 @@ const STORM_ROUTES: { target: StormTarget; label: string; key: string }[] = [
   { target: "pond", label: "Village pond", key: "4" },
 ];
 
-const FLUSH_VALVE_ID = "first-flush-valve";
+const TITLE = "Rainwater Storage";
+const OBJECTIVE =
+  "Join Pixi in Sundargram. Build real rainwater-harvesting systems with your own hands and see how much water you can save before summer returns.";
+/** Hover colour for things you can pick up, as in the Combustion and Electric Current labs. */
+const HIGHLIGHT = 0x7ce7ff;
 const FOCUS_SECONDS = 0.9;
+/** Rough speaking rate used to keep Pixi "talking" while a narration line plays, as in Electric Current. */
+const WORDS_PER_SECOND = 2.6;
 
 function assemblyStageOf(stage: RainwaterStageId): AssemblyStageId | null {
   return stage === "rooftop" ||
@@ -168,6 +189,33 @@ export default function RainwaterStorageViewer() {
   const [vrSupported, setVrSupported] = useState(false);
   const [storm, setStorm] = useState<StormState | null>(null);
   const [lostLitres, setLostLitres] = useState(0);
+  const [reviewing, setReviewing] = useState(false);
+  const [preferenceState, setPreferenceState] = useState<ExperiencePreferences>({
+    audio: true,
+    subtitles: true,
+    comfort: true,
+    seated: false,
+    reducedMotion: false,
+  });
+  const audioSettings = useLessonAudioSettings();
+  const caption = useLessonCaption();
+  const captionText = caption?.text ?? null;
+  useEffect(() => {
+    if (!captionText) return;
+    worldRef.current?.pixiSpeak(captionText.split(/\s+/).length / WORDS_PER_SECOND);
+  }, [captionText]);
+  // Audio and subtitles are the shared lesson sound settings, so the launch
+  // checkboxes and the top bar's mute and CC buttons always agree.
+  const preferences: ExperiencePreferences = {
+    ...preferenceState,
+    audio: !audioSettings.muted,
+    subtitles: audioSettings.captions,
+  };
+  const setPreferences = useCallback((next: ExperiencePreferences) => {
+    setPreferenceState(next);
+    setLessonAudioSettings({ muted: !next.audio, captions: next.subtitles });
+  }, []);
+  const restartRef = useRef<() => void>(() => undefined);
 
   const publishStorm = useCallback((next: StormState | null) => {
     stormRef.current = next;
@@ -199,6 +247,7 @@ export default function RainwaterStorageViewer() {
     const next = reduceRainwater(before, action);
     if (next === before) return;
     stateRef.current = next;
+    if (next.stage !== before.stage) setReviewing(false);
     worldRef.current?.apply(next);
     hudNeedsDrawRef.current = true;
     setState(next);
@@ -213,6 +262,19 @@ export default function RainwaterStorageViewer() {
       playNarration(narrationFor(next));
     }
   }, []);
+
+  /** A full restart: Step 1, empty tanks, no storm, nothing built. */
+  const restartLesson = useCallback(() => {
+    setReviewing(false);
+    stormRef.current = null;
+    setStorm(null);
+    audioRef.current?.setRain(0);
+    worldRef.current?.reset();
+    worldRef.current?.applyStorm(null);
+    setLostLitres(0);
+    dispatch({ type: "restart" });
+  }, [dispatch]);
+  restartRef.current = restartLesson;
 
   useEffect(() => {
     (navigator as Navigator & {
@@ -258,7 +320,7 @@ export default function RainwaterStorageViewer() {
     controls.target.set(1.15, 1.5, 1.2);
     controls.enableDamping = true;
     controls.minDistance = 2.5;
-    controls.maxDistance = 13;
+    controls.maxDistance = 22;
     controls.maxPolarAngle = Math.PI / 2 - 0.03;
 
     const controllers = [
@@ -318,6 +380,7 @@ export default function RainwaterStorageViewer() {
       replay: () =>
         playNarration(narrationFor(stateRef.current)),
       exit: () => void renderer.xr.getSession()?.end(),
+      restart: () => restartRef.current(),
       help: () => dispatch({ type: "try-drinking" }),
       "choice-a": () => hudChoice(stateRef.current, 0, dispatch, startStorm),
       "choice-b": () => hudChoice(stateRef.current, 1, dispatch, startStorm),
@@ -386,13 +449,13 @@ export default function RainwaterStorageViewer() {
         interaction.register(id, object);
       }
       for (const [id, object] of world.pieceTargets) {
-        interaction.register(id, object, { highlightColor: 0xffc23d });
+        interaction.register(id, object, { highlightColor: HIGHLIGHT });
       }
       interaction.register(FLUSH_VALVE_ID, world.valve, {
-        highlightColor: 0xffc23d,
+        highlightColor: HIGHLIGHT,
       });
       for (const [id, object] of world.stormTargets) {
-        interaction.register(id, object, { highlightColor: 0xffffff });
+        interaction.register(id, object, { highlightColor: HIGHLIGHT });
       }
       socketInput = createSocketInput({
         pieces: world.pieceTargets,
@@ -426,11 +489,14 @@ export default function RainwaterStorageViewer() {
     let focusTo: Focus | null = null;
     let focusTime = 0;
     let vrSpotStage: RainwaterStageId | null = null;
+    let guided: string | null = null;
+    const viewer = new THREE.Vector3();
     renderer.setAnimationLoop(() => {
       const delta = clock.getDelta();
       const elapsed = clock.elapsedTime;
       questVr.update();
-      worldRef.current?.update(delta);
+      (renderer.xr.isPresenting ? renderer.xr.getCamera() : camera).getWorldPosition(viewer);
+      worldRef.current?.update(delta, viewer);
       socketInput?.update(delta);
       const playing = stormRef.current;
       if (playing && !stormResult(playing).finished) {
@@ -458,11 +524,13 @@ export default function RainwaterStorageViewer() {
         }
       }
       const current = stateRef.current;
-      interaction.setSuggested(
-        current.stage === "filter" && !current.firstFlushOpen
-          ? FLUSH_VALVE_ID
-          : undefined,
-      );
+      // The yellow arrow and the suggested-target pulse mark the same next thing.
+      const nextTarget = worldRef.current ? rainwaterGuideTarget(current, stormRef.current) : null;
+      if (nextTarget !== guided) {
+        guided = nextTarget;
+        worldRef.current?.pointAt(nextTarget);
+        interaction.setSuggested(nextTarget ?? undefined);
+      }
       interaction.update(elapsed);
       const presenting = renderer.xr.isPresenting;
       if (presenting && worldRef.current && vrSpotStage !== current.stage) {
@@ -596,479 +664,345 @@ export default function RainwaterStorageViewer() {
   }, []);
 
   const saved = savedLitres(state);
+  const stored = storedLitres(state);
+  const recharged = rechargedLitres(state);
+  const notice = rainwaterNotice(state);
   const stageIndex = RAINWATER_STAGES.indexOf(state.stage);
   const assemblyStage = assemblyStageOf(state.stage);
   const assembly = assemblyStage ? state.assemblies[assemblyStage] : null;
   const placedPieces = new Set(Object.values(assembly?.placed ?? {}));
   const canContinue = rainwaterCanContinue(state);
+  const stormFinished = storm ? stormResult(storm).finished : false;
+  const finale = state.stage === "finale";
+  const guideTarget = rainwaterGuideTarget(state, storm);
+  const litres = (value: number) => value.toLocaleString("en-US");
+
+  const snapshot: LessonSnapshot = {
+    experienceId: "experience-rainwater-storage",
+    objective: OBJECTIVE,
+    stageIndex,
+    stageCount: RAINWATER_STAGES.length,
+    stageId: state.stage,
+    stageTitle: STAGE_TITLES[state.stage],
+    cue: rainwaterPrompt(state),
+    performedActionIds: [],
+    recordedEvidenceIds: [],
+    // While the finished village is on view, Continue brings the results back.
+    stageComplete: canContinue || (finale && reviewing),
+    lessonComplete: finale && !reviewing,
+  };
 
   return (
-    <div
-      ref={rootRef}
-      data-testid="rainwater-mission"
-      data-ready={ready}
-      data-stage={state.stage}
-      data-saved-litres={saved}
-      data-spilling={state.stage === "rooftop" ? spillingSockets(state).length : 0}
-      data-first-flush={state.firstFlushOpen}
-      data-water-clear={waterIsClear(state)}
-      data-lost-litres={lostLitres}
-      data-storm-active={storm?.active ?? ""}
-      data-storm-elapsed={storm ? storm.elapsed.toFixed(2) : ""}
-      data-storm-paused={storm?.paused ?? false}
-      data-storm-blocked={storm?.blocked ?? false}
-      style={{
-        position: "relative",
-        width: "100%",
-        height: "100vh",
-        overflow: "hidden",
-        background: "#082f49",
+    <SimulationExperienceShell
+      title={TITLE}
+      classContext="Class 5 Science · Every Drop Counts"
+      objective={OBJECTIVE}
+      snapshot={snapshot}
+      started={started}
+      preferences={preferences}
+      onPreferencesChange={setPreferences}
+      onStartBrowser={() => {
+        unlockNarration();
+        setStarted(true);
+        playNarration(narrationFor(stateRef.current));
       }}
+      onEnterVr={vrSupported ? enterVR : undefined}
+      onPrevious={() => {
+        // The completion box's button shows the finished village; it never steps back.
+        if (finale && !reviewing) setReviewing(true);
+        else dispatch({ type: "back" });
+      }}
+      onNext={() => {
+        if (finale && reviewing) setReviewing(false);
+        else dispatch({ type: "continue" });
+      }}
+      evidence={evidenceFor(state)}
+      completed={finale && !reviewing}
+      completionEyebrow="Lesson complete"
+      completionHeadline="You are a Rainwater Guardian!"
+      completionBody={`${savedSplit(state)} A village that lets its rain run away saves nothing.${
+        summerShortage(state) > 0
+          ? ` This summer you were ${litres(summerShortage(state))} litres short: try the storm again to save more.`
+          : ""
+      }`}
+      completionActionLabel="Look at your village"
+      caption={preferences.subtitles && caption ? caption.text : undefined}
+      feedback={notice?.text}
+      feedbackTone={notice?.tone}
+      helpText={guideTarget ? "Look for the yellow arrow, or use the buttons on the right." : undefined}
+      onReplayNarration={() => playNarration(narrationFor(stateRef.current))}
+      soundControls
+      onRestart={restartLesson}
+      confirmRestart="Start again from Step 1?"
+      steadyActions
     >
-      <div ref={mountRef} style={{ width: "100%", height: "100%" }} />
-      {!started && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            zIndex: 10,
-            display: "grid",
-            placeItems: "center",
-            background:
-              "radial-gradient(circle at 50% 25%, #0e7490 0%, #082f49 72%)",
-          }}
-        >
-          <div style={{ maxWidth: 720, padding: 28, textAlign: "center" }}>
-            <div style={{ fontSize: 82 }}>💧🧢🌧️🏘️</div>
-            <div
-              style={{
-                margin: "14px 0 10px",
-                color: "#7dd3fc",
-                fontSize: "0.78rem",
-                fontWeight: 800,
-                letterSpacing: "0.12em",
-                textTransform: "uppercase",
-              }}
-            >
-              Class 5 • Chapter 6 • Every Drop Counts
-            </div>
-            <h1
-              style={{
-                color: "#f0f9ff",
-                fontSize: "clamp(2.15rem, 5vw, 3.4rem)",
-                lineHeight: 1.05,
-                margin: "0 0 12px",
-              }}
-            >
-              The Secret of the Lost Raindrops
-            </h1>
-            <p
-              style={{
-                color: "#e0f2fe",
-                lineHeight: 1.7,
-                maxWidth: 620,
-                margin: "0 auto",
-              }}
-            >
-              Join Droppy in Sundargram. Build real rainwater-harvesting systems
-              with your own hands and see how much water you can save before
-              summer returns.
-            </p>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                flexWrap: "wrap",
-                gap: 12,
-                marginTop: 25,
-              }}
-            >
-              {vrSupported && (
-                <button onClick={enterVR} style={primaryButtonStyle}>
-                  🥽 Start Mission in VR
-                </button>
-              )}
-              <button
-                onClick={() => {
-                  unlockNarration();
-                  setStarted(true);
-                  playNarration(narrationFor(state));
-                }}
-                style={secondaryButtonStyle}
-              >
-                💻 Start Mission in Browser
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <div
+        ref={rootRef}
+        data-testid="rainwater-mission"
+        data-ready={ready}
+        data-stage={state.stage}
+        data-saved-litres={saved}
+        data-stored-litres={stored}
+        data-recharged-litres={recharged}
+        data-feedback-tone={notice?.tone ?? ""}
+        data-guide={guideTarget ?? ""}
+        data-spilling={state.stage === "rooftop" ? spillingSockets(state).length : 0}
+        data-first-flush={state.firstFlushOpen}
+        data-water-clear={waterIsClear(state)}
+        data-lost-litres={lostLitres}
+        data-storm-active={storm?.active ?? ""}
+        data-storm-elapsed={storm ? storm.elapsed.toFixed(2) : ""}
+        data-storm-paused={storm?.paused ?? false}
+        data-storm-blocked={storm?.blocked ?? false}
+        style={{ position: "absolute", inset: 0 }}
+      >
+        <SimulationCanvasHost ref={mountRef} className="rainwater-world-mount" ariaLabel="Sundargram village in the rain" />
+      </div>
 
       {started && (
-        <>
-          <div
-            style={{
-              position: "absolute",
-              top: 12,
-              left: 12,
-              width: "min(420px, calc(100vw - 24px))",
-              padding: "10px 14px",
-              borderRadius: 12,
-              background: "rgba(8,47,73,0.88)",
-              color: "#f0f9ff",
-              zIndex: 5,
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                gap: 10,
-                fontSize: "0.78rem",
-                fontWeight: 800,
-              }}
-            >
-              <span>💧 WATER SAVED</span>
-              <span>{saved.toLocaleString("en-US")} / 10,000 L</span>
-            </div>
-            <div
-              style={{
-                height: 8,
-                marginTop: 7,
-                borderRadius: 4,
-                background: "rgba(255,255,255,0.16)",
-                overflow: "hidden",
-              }}
-            >
-              <div
-                style={{
-                  width: `${Math.min(100, saved / 100)}%`,
-                  height: "100%",
-                  background: "linear-gradient(90deg, #38bdf8, #4ade80)",
-                  transition: "width 0.9s ease",
-                }}
-              />
-            </div>
-            {state.stage === "rainy-day" && state.observedRunoff && (
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  marginTop: 8,
-                  color: "#fda4af",
-                  fontSize: "0.78rem",
-                  fontWeight: 800,
-                }}
-              >
-                <span>🚰 LOST TO THE DRAIN</span>
-                <span>{lostLitres.toLocaleString("en-US")} L</span>
-              </div>
-            )}
+        <aside className="rainwater-meter" aria-label="Water saved">
+          <div className="rainwater-meter__row">
+            <span>💧 Water saved</span>
+            <span data-testid="saved-total">{litres(saved)} / 10,000 L</span>
           </div>
-
-          <aside
-            style={{
-              position: "absolute",
-              right: 12,
-              bottom: 12,
-              width: "min(330px, calc(100vw - 24px))",
-              maxHeight: "calc(100vh - 92px)",
-              overflowY: "auto",
-              padding: 14,
-              borderRadius: 12,
-              background: "rgba(8,47,73,0.9)",
-              color: "#f0f9ff",
-              zIndex: 5,
-            }}
+          <div
+            className="rainwater-meter__bar"
+            role="img"
+            aria-label={
+              recharged > 0
+                ? `${litres(stored)} litres in tanks and pond, ${litres(recharged)} litres into the ground`
+                : `${litres(saved)} litres saved`
+            }
           >
-            <div
-              style={{
-                color: "#7dd3fc",
-                fontSize: "0.72rem",
-                fontWeight: 800,
-                letterSpacing: "0.08em",
-              }}
-            >
-              STEP {stageIndex + 1} OF {RAINWATER_STAGES.length}
+            <i className="rainwater-meter__stored" style={{ width: `${Math.min(100, stored / 100)}%` }} />
+            <i className="rainwater-meter__ground" style={{ width: `${Math.min(100, recharged / 100)}%` }} />
+          </div>
+          {recharged > 0 && (
+            <div className="rainwater-meter__key" data-testid="saved-split">
+              <span>
+                <i className="rainwater-meter__dot rainwater-meter__stored" />
+                {litres(stored)} L in tanks and pond
+              </span>
+              <span>
+                <i className="rainwater-meter__dot rainwater-meter__ground" />
+                {litres(recharged)} L into the ground
+              </span>
             </div>
-            <h2 style={{ margin: "4px 0 8px", fontSize: "1.1rem" }}>
-              {STAGE_TITLES[state.stage]}
-            </h2>
-            <p style={bodyCopyStyle}>{rainwaterPrompt(state)}</p>
-            <div
-              role="status"
-              style={{ minHeight: 18, color: "#fde68a", fontSize: "0.8rem" }}
-            >
-              {state.feedback}
+          )}
+          {state.stage === "rainy-day" && state.observedRunoff && (
+            <div className="rainwater-meter__row rainwater-meter__lost">
+              <span>🚰 Lost to the drain</span>
+              <span>{litres(lostLitres)} L</span>
             </div>
+          )}
+        </aside>
+      )}
 
-            {state.stage === "rainy-day" && (
+      {started && ready && (
+        <section className="rainwater-action-tray" aria-label="Rainwater actions">
+          <span>Or use a button</span>
+          {state.stage === "rainy-day" && (
+            <div>
               <button
-                style={primaryButtonStyle}
+                type="button"
+                className="secondary"
+                disabled={state.observedRunoff}
                 onClick={() => dispatch({ type: "observe" })}
               >
-                Follow the raindrop
+                {state.observedRunoff ? "✓ Raindrop followed" : "Follow the raindrop"}
               </button>
-            )}
-            {state.stage === "drought" &&
-              DROUGHT_CHOICES.map(({ option, label }) => (
+            </div>
+          )}
+          {state.stage === "drought" && (
+            <div>
+              {DROUGHT_CHOICES.map(({ option, label }) => (
                 <button
                   key={option}
-                  style={secondaryButtonStyle}
+                  type="button"
+                  className="secondary"
                   onClick={() => dispatch({ type: "choose", option })}
                 >
                   {label}
                 </button>
               ))}
-            {state.stage === "filter" && (
+            </div>
+          )}
+          {state.stage === "filter" && (
+            <div>
               <button
-                style={secondaryButtonStyle}
+                type="button"
+                className="secondary"
                 disabled={state.firstFlushOpen}
                 onClick={() => dispatch({ type: "open-first-flush" })}
               >
-                {state.firstFlushOpen
-                  ? "First-flush valve is open"
-                  : "Open the first-flush valve"}
+                {state.firstFlushOpen ? "✓ First-flush valve is open" : "Open the first-flush valve"}
               </button>
-            )}
-            {assembly && (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                {Object.keys(assembly.pieces)
-                  .filter((id) => !placedPieces.has(id))
-                  .map((id) => (
+            </div>
+          )}
+          {assembly && (
+            <div className="rainwater-build">
+              <div role="group" aria-label="Pieces">
+                <small>Pieces</small>
+                {Object.keys(assembly.pieces).map((id) => {
+                  const placed = placedPieces.has(id);
+                  const holding = assembly.picked === id;
+                  return (
                     <button
                       key={id}
-                      aria-pressed={assembly.picked === id}
-                      style={
-                        assembly.picked === id
-                          ? primaryButtonStyle
-                          : secondaryButtonStyle
-                      }
-                      onClick={() =>
-                        dispatch({
-                          type: "assembly",
-                          action: { kind: "pick", pieceId: id },
-                        })
-                      }
+                      type="button"
+                      className="secondary"
+                      aria-pressed={holding}
+                      disabled={placed}
+                      onClick={() => dispatch({ type: "assembly", action: { kind: "pick", pieceId: id } })}
                     >
-                      Pick up {PIECE_LABELS[id]}
+                      {placed
+                        ? `✓ ${PIECE_LABELS[id]} placed`
+                        : holding
+                          ? `Holding ${PIECE_LABELS[id]}`
+                          : `Pick up ${PIECE_LABELS[id]}`}
                     </button>
-                  ))}
-                {assembly.sockets.map(({ id }) => {
-                  const piece = assembly.placed[id];
-                  return piece ? (
+                  );
+                })}
+              </div>
+              <div role="group" aria-label="Places">
+                <small>Places</small>
+                {assembly.sockets.map(({ id }) =>
+                  assembly.placed[id] ? (
                     <button
                       key={id}
-                      style={secondaryButtonStyle}
-                      onClick={() =>
-                        dispatch({
-                          type: "assembly",
-                          action: { kind: "remove", socketId: id },
-                        })
-                      }
+                      type="button"
+                      className="secondary"
+                      onClick={() => dispatch({ type: "assembly", action: { kind: "remove", socketId: id } })}
                     >
                       Remove from {SOCKET_LABELS[id]}
                     </button>
                   ) : (
                     <button
                       key={id}
+                      type="button"
+                      className="secondary"
                       disabled={assembly.picked === null}
-                      style={{
-                        ...secondaryButtonStyle,
-                        opacity: assembly.picked === null ? 0.5 : 1,
-                      }}
-                      onClick={() =>
-                        dispatch({
-                          type: "assembly",
-                          action: { kind: "place", socketId: id },
-                        })
-                      }
+                      onClick={() => dispatch({ type: "assembly", action: { kind: "place", socketId: id } })}
                     >
                       Place on {SOCKET_LABELS[id]}
+                    </button>
+                  ),
+                )}
+              </div>
+            </div>
+          )}
+          {state.stage === "storm" && !storm && (
+            <div>
+              <button type="button" onClick={() => startStorm(1)}>
+                ⛈️ Start the storm
+              </button>
+              <button type="button" className="secondary" onClick={() => startStorm(0.5)}>
+                Start at a slower pace
+              </button>
+            </div>
+          )}
+          {state.stage === "storm" && storm && (
+            <>
+              <div>
+                {STORM_ROUTES.map(({ target, label, key }) => {
+                  const level = storm.levels[target];
+                  const capacity = STORM.capacities[target];
+                  const full = level >= capacity - 1;
+                  return (
+                    <button
+                      key={target}
+                      type="button"
+                      className="secondary rainwater-route"
+                      data-full={full}
+                      aria-pressed={storm.active === target}
+                      disabled={stormFinished}
+                      onClick={() => routeTo(target)}
+                    >
+                      <i aria-hidden style={{ width: `${Math.min(100, (level / capacity) * 100)}%` }} />
+                      <span>
+                        {key}: {label} {full ? "(full)" : ""}
+                      </span>
                     </button>
                   );
                 })}
               </div>
-            )}
-            {state.stage === "storm" && !storm && (
-              <>
-                <button style={primaryButtonStyle} onClick={() => startStorm(1)}>
-                  ⛈️ Start the storm
-                </button>
+              <div className="rainwater-pair">
                 <button
-                  style={secondaryButtonStyle}
-                  onClick={() => startStorm(0.5)}
+                  type="button"
+                  className="secondary rainwater-alert"
+                  disabled={!storm.blocked || stormFinished}
+                  onClick={clearLeaves}
                 >
-                  Start at a slower pace
+                  🍂 Clear the leaves (B)
                 </button>
-              </>
-            )}
-            {state.stage === "storm" && storm && (
-              <>
-                <div style={{ display: "grid", gap: 5, marginBottom: 6 }}>
-                  {STORM_ROUTES.map(({ target, label, key }) => {
-                    const level = storm.levels[target];
-                    const capacity = STORM.capacities[target];
-                    const full = level >= capacity - 1;
-                    return (
-                      <button
-                        key={target}
-                        aria-pressed={storm.active === target}
-                        disabled={stormResult(storm).finished}
-                        onClick={() => routeTo(target)}
-                        style={{
-                          ...(storm.active === target
-                            ? primaryButtonStyle
-                            : secondaryButtonStyle),
-                          marginTop: 0,
-                          position: "relative",
-                          overflow: "hidden",
-                        }}
-                      >
-                        <span
-                          aria-hidden
-                          style={{
-                            position: "absolute",
-                            left: 0,
-                            top: 0,
-                            bottom: 0,
-                            width: `${Math.min(100, (level / capacity) * 100)}%`,
-                            background: full
-                              ? "rgba(248,113,113,0.5)"
-                              : "rgba(56,189,248,0.4)",
-                          }}
-                        />
-                        <span style={{ position: "relative" }}>
-                          {key}: {label} {full ? "(full)" : ""}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {storm.blocked && (
-                  <button style={primaryButtonStyle} onClick={clearLeaves}>
-                    🍂 Clear the leaves (B)
-                  </button>
-                )}
-                {storm.paused && !stormResult(storm).finished && (
-                  <button
-                    style={primaryButtonStyle}
-                    onClick={() => publishStorm(setStormPaused(storm, false))}
-                  >
-                    Resume the storm
-                  </button>
-                )}
-                <div style={{ fontSize: "0.8rem", color: "#e0f2fe", marginTop: 4 }}>
-                  Routed {Math.round(storm.routed).toLocaleString("en-US")} L •
-                  Flooded {Math.round(storm.flooded).toLocaleString("en-US")} L
-                  {!stormResult(storm).finished &&
-                    ` • ${Math.ceil(STORM.durationSeconds - storm.elapsed)} s left`}
-                </div>
-                {stormResult(storm).finished && (
-                  <button
-                    style={secondaryButtonStyle}
-                    onClick={() => startStorm(storm.pace)}
-                  >
+                {stormFinished ? (
+                  <button type="button" onClick={() => startStorm(storm.pace)}>
                     Play the storm again
                   </button>
-                )}
-              </>
-            )}
-            {state.stage === "summer" && (
-              <>
-                {SUMMER_CHOICES.map(({ target, label }) => (
+                ) : (
                   <button
-                    key={target}
-                    style={secondaryButtonStyle}
-                    onClick={() => dispatch({ type: "allocate", target })}
+                    type="button"
+                    className={storm.paused ? undefined : "secondary"}
+                    onClick={() => publishStorm(setStormPaused(storm, !storm.paused))}
                   >
-                    {label} ({state.allocated[target].toLocaleString("en-US")} /{" "}
-                    {SUMMER_NEEDS[target].toLocaleString("en-US")} L)
+                    {storm.paused ? "▶ Resume the storm" : "⏸ Pause the storm"}
                   </button>
-                ))}
+                )}
+              </div>
+              <p>
+                Routed {litres(Math.round(storm.routed))} L • Flooded {litres(Math.round(storm.flooded))} L
+                {stormFinished ? " • Finished" : ` • ${Math.ceil(STORM.durationSeconds - storm.elapsed)} s left`}
+              </p>
+            </>
+          )}
+          {state.stage === "summer" && (
+            <div>
+              {SUMMER_CHOICES.map(({ target, label }) => (
                 <button
-                  style={secondaryButtonStyle}
-                  onClick={() => dispatch({ type: "try-drinking" })}
+                  key={target}
+                  type="button"
+                  className="secondary"
+                  onClick={() => dispatch({ type: "allocate", target })}
                 >
-                  Drink it
+                  {label} ({litres(state.allocated[target])} / {litres(SUMMER_NEEDS[target])} L)
                 </button>
-              </>
-            )}
-            {state.stage === "finale" && (
-              <>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: 6,
-                    marginBottom: 6,
-                    fontSize: "0.78rem",
-                  }}
-                >
-                  <div style={compareCardStyle}>
-                    <strong>A village that lets its rain run away</strong>
-                    <div>0 L saved</div>
-                    <div>Pond dry, crops wilting</div>
-                  </div>
-                  <div style={compareCardStyle}>
-                    <strong>Your Sundargram</strong>
-                    <div>{saved.toLocaleString("en-US")} L saved</div>
-                    <div>
-                      {summerShortage(state) > 0
-                        ? `${summerShortage(state).toLocaleString("en-US")} L short this summer`
-                        : `${storedLitres(state).toLocaleString("en-US")} L stored for summer`}
-                    </div>
-                  </div>
-                </div>
-                <button
-                  style={primaryButtonStyle}
-                  onClick={() => dispatch({ type: "retry-storm" })}
-                >
-                  Replay the storm
-                </button>
-              </>
-            )}
-
-            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              <button
-                style={{ ...navButtonStyle, opacity: stageIndex === 0 ? 0.45 : 1 }}
-                disabled={stageIndex === 0}
-                onClick={() => dispatch({ type: "back" })}
-              >
-                Back
+              ))}
+              <button type="button" className="secondary" onClick={() => dispatch({ type: "try-drinking" })}>
+                Drink it
               </button>
-              {state.stage !== "finale" && (
-                <button
-                  style={{
-                    ...navButtonStyle,
-                    opacity: canContinue ? 1 : 0.45,
-                    fontWeight: 800,
-                  }}
-                  disabled={!canContinue}
-                  onClick={() => dispatch({ type: "continue" })}
-                >
-                  Continue
-                </button>
-              )}
             </div>
-            <button
-              style={secondaryButtonStyle}
-              onClick={() =>
-                playNarration(narrationFor(state))
-              }
-            >
-              🔊 Replay Droppy’s narration
-            </button>
-            {vrSupported && (
-              <button onClick={enterVR} style={secondaryButtonStyle}>
-                🥽 Enter VR
+          )}
+          {finale && (
+            <div>
+              <button type="button" onClick={restartLesson}>
+                ↻ Play again from Step 1
               </button>
-            )}
-          </aside>
-        </>
+              <button type="button" className="secondary" onClick={() => dispatch({ type: "retry-storm" })}>
+                Replay the storm (Step 7)
+              </button>
+            </div>
+          )}
+        </section>
       )}
-    </div>
+    </SimulationExperienceShell>
   );
 }
+
+/** What the learner has done and found so far, for the Evidence drawer. */
+function evidenceFor(state: RainwaterState): string[] {
+  const found: string[] = [];
+  const litres = (value: number) => value.toLocaleString("en-US");
+  if (state.observedRunoff) found.push("Rain that is not caught runs off the roof, down the road and into the drain");
+  if (state.choseCollect) found.push("Collecting and storing rain keeps water for summer");
+  if (isAssemblySolved(state.assemblies.rooftop)) found.push("Gutters on every roof edge send rain to the tank");
+  if (waterIsClear(state)) found.push("First flush and a charcoal, sand and stones filter make the tank water clear");
+  if (isAssemblySolved(state.assemblies.school)) found.push("A bigger roof catches much more rain");
+  if (isAssemblySolved(state.assemblies.recharge)) found.push("A recharge pit sends rain into the ground to refill wells");
+  if (state.stormBestLitres !== null) found.push(`In the storm you saved ${litres(state.stormBestLitres)} litres`);
+  if (savedLitres(state) > 0) found.push(`Saved so far: ${litres(savedLitres(state))} litres`);
+  return found;
+}
+
 
 function hudChoiceLabels(state: RainwaterState): string[] {
   if (state.stage === "rainy-day") return ["Follow the raindrop"];
@@ -1116,61 +1050,22 @@ function hudContent(
   return {
     eyebrow: `Step ${index + 1} of ${RAINWATER_STAGES.length} • ${savedLitres(state).toLocaleString("en-US")} L saved`,
     title: STAGE_TITLES[state.stage],
-    body: state.feedback ?? rainwaterPrompt(state),
-    hint: rainwaterCanContinue(state) ? "Ready: press A to continue" : undefined,
+    body: rainwaterNotice(state)?.text ?? rainwaterPrompt(state),
+    bodyTone: rainwaterNotice(state)?.tone === "error" ? "error" : undefined,
+    hint: rainwaterCanContinue(state)
+      ? "Ready: press A to continue"
+      : state.stage === "summer"
+        ? summerShares(state)
+        : undefined,
     choices: (storm && state.stage === "storm"
       ? ["Play again", "Slower pace"]
       : hudChoiceLabels(state)
     ).map((label) => ({ label })),
     buttons:
       state.stage === "finale"
-        ? ["previous", "replay", "exit"]
+        ? ["previous", "restart", "replay", "exit"]
         : state.stage === "summer"
           ? ["previous", "next", "help", "exit"]
           : ["previous", "next", "replay", "exit"],
   };
 }
-
-const primaryButtonStyle = {
-  width: "100%",
-  padding: "9px 10px",
-  borderRadius: 9,
-  border: 0,
-  background: "linear-gradient(135deg, #0284c7, #0e7490)",
-  color: "#ffffff",
-  fontWeight: 800,
-  cursor: "pointer",
-  marginTop: 7,
-} as const;
-
-const compareCardStyle = {
-  padding: 8,
-  borderRadius: 8,
-  background: "rgba(125,211,252,0.1)",
-  display: "grid",
-  gap: 4,
-} as const;
-
-const secondaryButtonStyle = {
-  ...primaryButtonStyle,
-  border: "1px solid rgba(125,211,252,0.42)",
-  background: "rgba(125,211,252,0.1)",
-  color: "#e0f2fe",
-} as const;
-
-const bodyCopyStyle = {
-  margin: "0 0 11px",
-  color: "#e0f2fe",
-  fontSize: "0.83rem",
-  lineHeight: 1.52,
-} as const;
-
-const navButtonStyle = {
-  flex: 1,
-  padding: "9px 10px",
-  borderRadius: 8,
-  border: "1px solid rgba(255,255,255,0.14)",
-  background: "rgba(255,255,255,0.07)",
-  color: "#e0f2fe",
-  cursor: "pointer",
-} as const;

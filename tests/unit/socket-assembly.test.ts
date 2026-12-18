@@ -4,9 +4,11 @@ import {
   emptySockets,
   isAssemblyFull,
   isAssemblySolved,
+  nextStackSocket,
   pickPiece,
   placePiece,
   removePiece,
+  topStackSocket,
 } from '../../packages/simulation-runtime/src/experience/socketAssembly';
 
 const ordered = () =>
@@ -63,5 +65,57 @@ describe('socket assembly', () => {
   it('does not let one piece fill two sockets', () => {
     const state = place(ordered(), 'a', 'top');
     expect(pickPiece(state, 'a').picked).toBeNull();
+  });
+
+  it('stacks layers from the bottom up and takes them off from the top down', () => {
+    const stack = createSocketAssembly({
+      pieces: { big: 'large', small: 'small', sand: 'sand' },
+      sockets: [
+        { id: 'bottom', solutionKind: 'large' },
+        { id: 'middle', solutionKind: 'small' },
+        { id: 'top', solutionKind: 'sand' },
+      ],
+      stackOrder: ['bottom', 'middle', 'top'],
+    });
+    expect(nextStackSocket(stack)).toBe('bottom');
+    const floating = place(stack, 'sand', 'top');
+    expect(floating.placed.top).toBeUndefined();
+    expect(floating.picked).toBe('sand');
+    expect(floating.lastRejection).toBe('gap-below');
+
+    let state = place(place(place(stack, 'sand', 'bottom'), 'small', 'middle'), 'big', 'top');
+    expect(isAssemblyFull(state)).toBe(true);
+    expect(isAssemblySolved(state)).toBe(false);
+    expect(topStackSocket(state)).toBe('top');
+
+    const underLoad = removePiece(state, 'bottom');
+    expect(underLoad.placed.bottom).toBe('sand');
+    expect(underLoad.lastRejection).toBe('load-above');
+
+    state = removePiece(removePiece(removePiece(state, 'top'), 'middle'), 'bottom');
+    expect(emptySockets(state)).toEqual(['bottom', 'middle', 'top']);
+    expect(state.lastRejection).toBeNull();
+  });
+
+  it('refuses a piece in a socket of another kind when kinds must match', () => {
+    const school = createSocketAssembly({
+      pieces: { gutter: 'gutter', pipe: 'pipe' },
+      sockets: [
+        { id: 'roof', solutionKind: 'gutter' },
+        { id: 'wall', solutionKind: 'pipe' },
+      ],
+      matchKinds: true,
+    });
+    const swapped = place(school, 'pipe', 'roof');
+    expect(swapped.placed.roof).toBeUndefined();
+    expect(swapped.picked).toBe('pipe');
+    expect(swapped.lastResult).toBe('rejected');
+    expect(swapped.lastRejection).toBe('wrong-kind');
+    expect(placePiece(swapped, 'wall').placed.wall).toBe('pipe');
+  });
+
+  it('keeps the old free placement when no rule is set', () => {
+    expect(nextStackSocket(ordered())).toBeNull();
+    expect(place(ordered(), 'b', 'top').placed.top).toBe('b');
   });
 });

@@ -1,3 +1,8 @@
+import {
+  effectiveLessonVolume,
+  isAutomatedBrowser,
+  subscribeLessonAudio,
+} from './lessonAudioSettings';
 import { savedLitres, type AssemblyStageId, type RainwaterState } from './rainwaterLesson';
 
 export type RainwaterSound = 'pick' | 'snap' | 'wrong' | 'earn' | 'stage' | 'valve' | 'pour';
@@ -40,11 +45,22 @@ const TONES: Record<RainwaterSound, { from: number; to: number; seconds: number;
 /** Generated sounds, so the lesson stays offline and adds no audio files. */
 export function createRainwaterAudio() {
   let context: AudioContext | null = null;
+  let master: GainNode | null = null;
   let rainGain: GainNode | null = null;
+  const stopFollowing = subscribeLessonAudio(() => {
+    if (master) master.gain.value = effectiveLessonVolume();
+  });
 
   function ensureContext() {
     if (typeof window === 'undefined' || !window.AudioContext) return null;
-    context ??= new window.AudioContext();
+    // Never a sound under automation, and no sound engine at all while muted.
+    if (isAutomatedBrowser() || effectiveLessonVolume() === 0) return null;
+    if (!context) {
+      context = new window.AudioContext();
+      master = context.createGain();
+      master.connect(context.destination);
+    }
+    master!.gain.value = effectiveLessonVolume();
     void context.resume();
     return context;
   }
@@ -61,7 +77,7 @@ export function createRainwaterAudio() {
       oscillator.frequency.linearRampToValueAtTime(tone.to, start + tone.seconds);
       gain.gain.setValueAtTime(tone.volume, start);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + tone.seconds);
-      oscillator.connect(gain).connect(audio.destination);
+      oscillator.connect(gain).connect(master!);
       oscillator.start(start);
       oscillator.stop(start + tone.seconds);
       start += tone.seconds * 0.9;
@@ -70,6 +86,8 @@ export function createRainwaterAudio() {
 
   /** Looped filtered noise for the storm; 0 is silent. */
   function setRain(level: number) {
+    // Silence needs no sound engine: do not create one just to set 0.
+    if (level <= 0 && !rainGain) return;
     const audio = ensureContext();
     if (!audio) return;
     if (!rainGain) {
@@ -84,7 +102,7 @@ export function createRainwaterAudio() {
       filter.frequency.value = 1400;
       rainGain = audio.createGain();
       rainGain.gain.value = 0;
-      source.connect(filter).connect(rainGain).connect(audio.destination);
+      source.connect(filter).connect(rainGain).connect(master!);
       source.start();
     }
     rainGain.gain.setTargetAtTime(Math.max(0, Math.min(1, level)) * 0.12, audio.currentTime, 0.3);
@@ -94,8 +112,10 @@ export function createRainwaterAudio() {
     play,
     setRain,
     dispose() {
+      stopFollowing();
       void context?.close();
       context = null;
+      master = null;
       rainGain = null;
     },
   };

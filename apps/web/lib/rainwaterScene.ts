@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { isAssemblySolved } from '@xr-school/simulation-runtime';
+import { isAssemblySolved, nextStackSocket } from '@xr-school/simulation-runtime';
 import {
   RAINWATER_GOAL_LITRES,
   RAINWATER_STAGES,
@@ -13,7 +13,10 @@ import {
   type RainwaterStageId,
   type RainwaterState,
 } from './rainwaterLesson';
+import { FLUSH_VALVE_ID } from './rainwaterGuide';
 import { STORM, stormResult, type StormState, type StormTarget } from './rainwaterStorm';
+import { createGuideArrow } from './world-builder/guideArrow';
+import { createPixi, type PixiFace } from './pixi/pixi';
 import { disposeObjectTree, type GlbAssetLoader } from './world-builder/glbAssets';
 import { createStylizedLighting, type StylizedMood } from './world-builder/stylizedKit';
 import {
@@ -33,6 +36,8 @@ const SCHOOL_FILL_SECONDS = 4;
 const CLEARING_SECONDS = 2.5;
 const DRAIN_SECONDS = 2;
 const DIRTY_CLARITY = 0.15;
+/** How full the first, dirty rain makes the house tank: enough to see it is brown. */
+const DIRTY_FILL = 0.45;
 const RAIN_PER_SECOND = 130;
 const STORM_RAIN_PER_SECOND = 320;
 const SPILL_INTERVAL_SECONDS = 0.05;
@@ -48,8 +53,23 @@ const CUTAWAY = new THREE.Vector3(8.5, 0, 2.5);
 const POND = new THREE.Vector3(-5.5, 0, 7.5);
 const FIELD = new THREE.Vector3(5.4, 0, 1.2);
 const STATION = new THREE.Vector3(0, 0, 7.2);
-const DROPPY_HOME = new THREE.Vector3(1.05, 0.05, 3.7);
+/** Where the Guardian badge floats at the finale. */
+const BADGE_SPOT = new THREE.Vector3(1.05, 1.3, 3.7);
 const TABLE_TOP_Y = 0.8;
+/** Pixi is modelled at about 38 cm; the village is seen from metres away, so Pixi is shown larger. */
+const PIXI_SCALE = 2.4;
+/** Where Pixi floats on each stage: the left third of that stage's view, clear of the work. */
+const PIXI_SPOTS: Record<RainwaterStageId, [number, number, number]> = {
+  'rainy-day': [-1.7, 1.25, 4.9],
+  drought: [-1.7, 1.25, 4.9],
+  rooftop: [-3.5, 1.3, 5.0],
+  filter: [-1.9, 1.7, 5.2],
+  school: [-12.4, 2.6, 6.2],
+  recharge: [5.0, 1.6, 5.8],
+  storm: [-5.5, 2.6, 12.5],
+  summer: [-3.0, 2.8, 7.0],
+  finale: [-1.2, 1.25, 4.8],
+};
 
 const TABLES: Partial<Record<RainwaterStageId, THREE.Vector3>> = {
   rooftop: new THREE.Vector3(-1.95, 0, 4.0),
@@ -67,12 +87,15 @@ const focus = (p: [number, number, number], t: [number, number, number]): Focus 
   target: new THREE.Vector3(...t),
 });
 const WIDE_FOCUS = focus([0.1, 2.1, 8.9], [1.15, 1.5, 1.2]);
+// Each stage's work sits in the clear centre, above the lesson panel (bottom
+// left), the caption bar (bottom centre) and the Back/Continue tray (bottom right).
 const FOCI: Partial<Record<RainwaterStageId, Focus>> = {
-  filter: focus([0.75, 2.2, 7.2], [1.35, 1.4, 2.6]),
-  school: focus([-8.0, 4.4, 12.6], [-6.9, 1.7, 1.8]),
-  recharge: focus([7.4, 2.2, 8.4], [8.4, 1.05, 2.6]),
-  storm: focus([3.6, 7.4, 17.5], [3.6, 0.9, 3.2]),
-  summer: focus([0.6, 2.7, 10.4], [0.3, 1.0, 2.8]),
+  rooftop: focus([-0.2, 3.6, 9.6], [-0.2, 1.25, 2.9]),
+  filter: focus([0.9, 3.7, 8.3], [0.6, 1.05, 3.1]),
+  school: focus([-9.4, 4.9, 12.8], [-8.3, 1.5, 2.0]),
+  recharge: focus([6.6, 2.7, 8.7], [7.6, 1.0, 2.7]),
+  storm: focus([-1.2, 11.5, 20.5], [-0.8, 0.0, 4.9]),
+  summer: focus([-1.0, 4.4, 11.6], [-0.2, 0.7, 3.3]),
   finale: focus([0.8, 2.4, 9.2], [1.1, 1.4, 2.4]),
 };
 
@@ -157,12 +180,6 @@ function fallbackValve() {
   return group(flatMesh(new THREE.TorusGeometry(0.13, 0.024, 6, 14), 0xe4476b));
 }
 
-function fallbackDroppy() {
-  const body = flatMesh(new THREE.ConeGeometry(0.3, 0.8, 10), 0x3fb6e8);
-  body.position.y = 0.4;
-  return group(body);
-}
-
 /** A work table: a thin top on four legs, merged into one draw call. */
 function benchGeometry() {
   const parts = [new THREE.BoxGeometry(1.3, 0.05, 1.4).translate(0, 0.72, 0)];
@@ -198,8 +215,6 @@ function makeLabel(text: string, colour: number): THREE.Object3D {
   sprite.renderOrder = 20;
   return sprite;
 }
-
-export type DroppyMood = 'idle' | 'worried' | 'cheering';
 
 export async function createRainwaterScene(
   scene: THREE.Scene,
@@ -239,7 +254,6 @@ export async function createRainwaterScene(
           ['crops', 'crops', fallbackBox(2.4, 0.5, 3.2, 0x4f8a4a)],
           ['station', 'control-station', fallbackBox(3.2, 1.2, 0.3, 0x7a5233)],
           ['leaves', 'leaf-pile', fallbackDisc(0.3, 0.15, 0x4f8a4a)],
-          ['droppy', 'droppy', fallbackDroppy],
           ['badge', 'guardian-badge', fallbackDisc(0.26, 0.04, 0xf2c230)],
           ['summerProps', 'summer-props', () => new THREE.Group()],
           ['goat', 'goat', fallbackBox(0.7, 0.5, 0.25, 0xf3e7c9)],
@@ -266,7 +280,7 @@ export async function createRainwaterScene(
   m.pond!.position.copy(POND);
   m.crops!.position.copy(FIELD);
   m.station!.position.copy(STATION);
-  m.badge!.position.set(DROPPY_HOME.x, 1.3, DROPPY_HOME.z);
+  m.badge!.position.copy(BADGE_SPOT);
   const goats = [m.goat!, m.goat!.clone()];
   goats[0]!.position.set(-3.3, 0, 3.15);
   goats[1]!.position.set(-2.2, 0, 4.0);
@@ -292,6 +306,9 @@ export async function createRainwaterScene(
   tankShell.position.copy(TANK).setY(TANK.y + 0.5);
   const tankWater = createFillVolume({ radius: 0.49, height: 0.97, color: 0x46a7dd });
   tankWater.object.position.copy(TANK).setY(TANK.y + 0.01);
+  // Draw the water after the pale shell, so dirty water reads brown, not grey.
+  tankWater.object.renderOrder = 2;
+  tankWater.material.roughness = 0.6;
   const sumpShell = new THREE.Mesh(new THREE.CylinderGeometry(0.97, 0.97, 1, 18, 1, true), shellMaterial);
   sumpShell.position.copy(SUMP).setY(0.5);
   const sumpWater = createFillVolume({ radius: 0.93, height: 0.96, color: 0x46a7dd });
@@ -317,10 +334,23 @@ export async function createRainwaterScene(
   summer.add(trough.object, bucketShell, bucket.object);
   root.add(tankWater.object, tankShell, sumpWater.object, sumpShell, pondWater.object, groundwater.object, flood.object);
 
-  const droppy = m.droppy!;
-  droppy.name = 'droppy';
-  droppy.position.copy(DROPPY_HOME);
-  root.add(droppy);
+  // Pixi, the XR School host, is the only character and narrates every stage.
+  const pixiHolder = new THREE.Group();
+  pixiHolder.name = 'pixi-holder';
+  pixiHolder.scale.setScalar(PIXI_SCALE);
+  root.add(pixiHolder);
+  const pixi = await createPixi(pixiHolder, assets, { reducedMotion, onDiagnostic });
+  const pixiSpots = new Map<RainwaterStageId, THREE.Object3D>();
+  for (const [stageId, at] of Object.entries(PIXI_SPOTS) as [RainwaterStageId, [number, number, number]][]) {
+    const spot = new THREE.Object3D();
+    spot.name = `PixiSpot_${stageId}`;
+    spot.position.set(...at);
+    root.add(spot);
+    pixiSpots.set(stageId, spot);
+  }
+  let pixiStage: RainwaterStageId | null = null;
+  let pixiSpeakingFor = 0;
+  let shownFace: PixiFace = 'happy';
 
   // Pieces the child carries, and the glowing places they go.
   const work = new THREE.Group();
@@ -334,8 +364,10 @@ export async function createRainwaterScene(
   const restPositions = new Map<string, THREE.Vector3>();
   const socketPositions = new Map<string, THREE.Vector3>();
   const ribbons = new Map<string, ReturnType<typeof createFlowRibbon>>();
+  // Where a piece goes: the brand marker colour (design language 6), so the yellow
+  // arrow and the purple slot read as "this one, there".
   const socketMaterial = new THREE.MeshBasicMaterial({
-    color: 0xffc23d,
+    color: 0x7a2cff,
     transparent: true,
     opacity: 0.55,
     depthWrite: false,
@@ -539,6 +571,16 @@ export async function createRainwaterScene(
   root.add(rain.mesh);
 
   const targets = new Map<string, THREE.Object3D>([...pieceTargets, ...socketTargets]);
+
+  // The yellow "do this next" arrow, as in the Combustion and Electric Current labs.
+  const guide = createGuideArrow({ reducedMotion, size: 5, lift: 0.08 });
+  root.add(guide.object);
+  const guideObjects = new Map<string, THREE.Object3D>([...targets, ...stormTargets, [FLUSH_VALVE_ID, m.valve!]]);
+  let guideId: string | null = null;
+  function pointAt(id: string | null) {
+    guideId = id;
+    guide.point(id ? guideObjects.get(id) ?? null : null);
+  }
   const ASSEMBLY_STAGES: AssemblyStageId[] = ['rooftop', 'filter', 'school', 'recharge'];
   const DROUGHT_TINT = new THREE.Color(0xe6c88e);
   const WET_TINT = new THREE.Color(0xf0f4ee);
@@ -582,6 +624,25 @@ export async function createRainwaterScene(
   const approach = (value: number, goal: number, rate: number) =>
     reducedMotion ? goal : value + THREE.MathUtils.clamp(goal - value, -rate, rate);
 
+  /** Back to the very start: empty tanks, dry ground, the lost-rain count at zero. */
+  function reset() {
+    storm = null;
+    previousSaved = 0;
+    tankLevel = 0;
+    schoolLevel = 0;
+    groundLevel = 0.25;
+    pond = 0.55;
+    crops = 0.7;
+    troughLevel = 0;
+    bucketLevel = 0;
+    clarity = DIRTY_CLARITY;
+    lostClock = 0;
+    cheerUntil = -1;
+    flash = 0;
+    tankWater.setClarity(clarity);
+    tankStream.setClarity(clarity);
+  }
+
   function flushFlowing() {
     return state !== null && state.stage === 'filter' && state.firstFlushOpen && !waterIsClear(state);
   }
@@ -607,9 +668,14 @@ export async function createRainwaterScene(
     for (const activeStage of ASSEMBLY_STAGES) {
       const assembly = assemblies[activeStage];
       const placedPieces = new Set(Object.values(assembly.placed));
+      // A stack shows only the slot it takes next, so a click cannot land on a higher one.
+      const nextLayer = nextStackSocket(assembly);
       for (const { id: socketId } of assembly.sockets) {
         const pieceId = assembly.placed[socketId];
-        socketTargets.get(socketId)!.visible = stage === activeStage && pieceId === undefined;
+        socketTargets.get(socketId)!.visible =
+          stage === activeStage
+          && pieceId === undefined
+          && (!assembly.stackOrder || socketId === nextLayer);
         if (pieceId) {
           const piece = pieceTargets.get(pieceId)!;
           piece.position.copy(socketPositions.get(socketId)!);
@@ -625,12 +691,14 @@ export async function createRainwaterScene(
         if (assembly.picked !== pieceId) piece.position.copy(restPositions.get(pieceId)!);
       }
     }
-    tankStream.setFlow(isAssemblySolved(assemblies.rooftop) && rainingNow ? 1 : 0);
     flushStream.setFlow(flushFlowing() ? 1 : 0);
-    schoolStream.setFlow(isAssemblySolved(assemblies.school) && rainingNow ? 1 : 0);
-    pitTrickle.setFlow(isAssemblySolved(assemblies.recharge) && rainingNow ? 1 : 0);
+    setPours();
     lostStream.setFlow(stage === 'rainy-day' && next.observedRunoff ? 1 : 0);
     if (stage !== 'storm') applyStorm(null);
+    if (pixiStage !== stage) {
+      pixiStage = stage;
+      pixi.placeAt(pixiSpots.get(stage)!);
+    }
 
     const saved = savedLitres(next);
     if (saved > previousSaved) cheerUntil = time + CHEER_SECONDS;
@@ -651,6 +719,31 @@ export async function createRainwaterScene(
         valves.get(id)!.rotation.z = active ? -Math.PI / 2 : 0;
       }
     }
+    setPours();
+  }
+
+  /** The pipes that pour into each store, keyed as the storm names the stores. */
+  const pourStreams = { houseTank: tankStream, schoolTank: schoolStream, rechargePit: pitTrickle } as const;
+  type PourTarget = keyof typeof pourStreams;
+  const pourBuilt: Record<PourTarget, AssemblyStageId> = { houseTank: 'rooftop', schoolTank: 'school', rechargePit: 'recharge' };
+  const pouring = new Set<PourTarget>();
+
+  /**
+   * Water pours into a store only while it really arrives. Outside the storm that is whenever it rains on a
+   * built system; in the storm only the store whose valve is open, while it has room and nothing blocks it.
+   */
+  function setPours() {
+    pouring.clear();
+    if (state) {
+      const inStorm = state.stage === 'storm';
+      const routed = inStorm ? flowingChannel() : null;
+      for (const id of Object.keys(pourStreams) as PourTarget[]) {
+        const built = isAssemblySolved(state.assemblies[pourBuilt[id]]);
+        const flowing = built && (inStorm ? routed === id : raining(state.stage));
+        if (flowing) pouring.add(id);
+      }
+    }
+    for (const id of Object.keys(pourStreams) as PourTarget[]) pourStreams[id].setFlow(pouring.has(id) ? 1 : 0);
   }
 
   function flowingChannel(): StormTarget | null {
@@ -675,16 +768,33 @@ export async function createRainwaterScene(
     return Math.round(RAINWATER_GOAL_LITRES * Math.min(1, lostClock / LOST_COUNT_SECONDS));
   }
 
-  function droppyMood(): DroppyMood {
-    if (time < cheerUntil) return 'cheering';
-    if (!state) return 'idle';
-    if (state.stage === 'drought') return 'worried';
-    if (state.stage === 'rainy-day' && state.observedRunoff) return 'worried';
-    return 'idle';
+  function pixiFace(): PixiFace {
+    if (time < cheerUntil || state?.stage === 'finale') return 'happy';
+    if (!state) return 'happy';
+    if (state.stage === 'drought' || (state.stage === 'rainy-day' && state.observedRunoff)) return 'careful';
+    if (storm?.blocked) return 'careful';
+    return 'curious';
   }
 
-  function update(dt: number) {
+  /** Keep Pixi's face pulsing while a narration line plays. */
+  function pixiSpeak(seconds: number) {
+    pixiSpeakingFor = Math.max(0, seconds);
+  }
+
+  function update(dt: number, viewer?: THREE.Vector3) {
     time += dt;
+    guide.update(dt);
+    pixiSpeakingFor = Math.max(0, pixiSpeakingFor - dt);
+    pixi.setSpeaking(pixiSpeakingFor > 0);
+    const face = pixiFace();
+    if (face !== shownFace) {
+      shownFace = face;
+      pixi.setFace(face);
+    }
+    if (viewer) {
+      // Pixi works in its holder's space; the holder is scaled, so give it the viewer's world position.
+      pixi.update(dt, viewer);
+    }
     for (const ribbon of ribbons.values()) ribbon.update(dt);
     for (const channel of channels.values()) channel.update(dt);
     for (const stream of [tankStream, flushStream, schoolStream, pitTrickle, lostStream]) {
@@ -706,7 +816,7 @@ export async function createRainwaterScene(
           clarity = approach(clarity, DIRTY_CLARITY, dt / CLEARING_SECONDS);
         }
         if (!clear || clarity >= 1) {
-          const goal = Math.min(1, (clear ? 0.5 : 0.25) + stormShare('houseTank') * 0.5);
+          const goal = Math.min(1, (clear ? 0.5 : DIRTY_FILL) + stormShare('houseTank') * 0.5);
           tankLevel = approach(tankLevel, Math.max(goal, tankLevel), dt / HOUSE_FILL_SECONDS);
         }
         tankWater.setClarity(clarity);
@@ -803,33 +913,18 @@ export async function createRainwaterScene(
     flash = Math.max(0, flash - dt * 4);
     lighting.setFlash(flash);
 
-    const mood = droppyMood();
-    if (!reducedMotion) {
-      const bob = Math.sin(time * 1.8);
-      if (mood === 'cheering') {
-        droppy.position.y = DROPPY_HOME.y + Math.abs(Math.sin(time * 7)) * 0.32;
-        droppy.rotation.y = Math.sin(time * 5) * 0.35;
-        droppy.scale.set(1, 1, 1);
-      } else if (mood === 'worried') {
-        droppy.position.y = DROPPY_HOME.y;
-        droppy.rotation.y = Math.sin(time * 2.4) * 0.45;
-        droppy.scale.set(1.08, 0.86, 1.08);
-      } else {
-        droppy.position.y = DROPPY_HOME.y + bob * 0.05;
-        droppy.rotation.y = bob * 0.1;
-        droppy.scale.set(1 + bob * 0.015, 1 - bob * 0.015, 1 + bob * 0.015);
-      }
-      if (m.badge!.visible) m.badge!.rotation.y = time * 0.9;
-    } else {
-      droppy.scale.setScalar(1);
-      droppy.rotation.y = 0;
-      droppy.position.y = DROPPY_HOME.y;
-    }
+    if (!reducedMotion && m.badge!.visible) m.badge!.rotation.y = time * 0.9;
   }
 
   return {
     apply,
     applyStorm,
+    reset,
+    pointAt,
+    pixiSpeak,
+    pixi: pixi.root,
+    pixiSpot: (stage: RainwaterStageId) => pixiSpots.get(stage)!,
+    guideArrow: () => ({ id: guideId, ...guide.state() }),
     update,
     targets,
     pieceTargets,
@@ -847,8 +942,9 @@ export async function createRainwaterScene(
     bucketFill: () => bucketLevel,
     lostLitres,
     flowingChannel,
+    pouringInto: () => [...pouring],
     floodLevel,
-    droppyMood,
+    pixiFace,
     flushFlowing,
     spillCount,
     focusFor: (stage: RainwaterStageId) => FOCI[stage] ?? WIDE_FOCUS,
@@ -863,6 +959,8 @@ export async function createRainwaterScene(
         volume.dispose();
       }
       rain.dispose();
+      guide.dispose();
+      pixi.dispose();
       lighting.dispose();
       disposeObjectTree(root);
       for (const shape of socketGeometries) shape.dispose();

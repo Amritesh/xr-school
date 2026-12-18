@@ -205,6 +205,16 @@ These came from testing a released chapter with a learner (Transparency, Translu
 7. **Every interactive target is labelled, and stays out of the HUD zones.** Trays, bins, buttons and targets in the world carry a readable text label (see design language section 9.4). Frame each stage so its targets sit in the clear centre, never under the lesson panel (bottom left) or the button tray (bottom right).
 8. **The completion screen can be cleared.** Its review action hides the completion box and leaves the finished scene in view, and the lesson panel's button brings the results back. It must not step the lesson backwards with the box still on screen.
 
+These came from the learner test of the Rainwater chapter (2026-12-15):
+
+9. **Every spoken line is on screen, and sound can be turned down.** The caption bar shows the guide's current line, and the HUD has mute, volume and captions controls (the shared `LessonNarrationControls`). Under browser automation (`navigator.webdriver`) a lesson makes no sound at all.
+10. **Mistakes are red.** A wrong answer or a refused action is shown in the `error` colour with a ✕ and says how to fix it (design language 3.1a), in the browser and on the VR panel. Never green or the success colour.
+11. **Buttons never move under the pointer.** Panels and button grids keep their size while the learner works; buttons for things that are done or not yet possible are disabled, not removed, and new buttons do not appear above existing ones.
+12. **Built things obey the world.** A piece goes only where it physically fits: layers stack from the bottom and come off from the top (`stackOrder`), parts of different shapes cannot swap places (`matchKinds`), and nothing is left floating or sticking out of the scene.
+13. **Numbers on screen agree.** When two totals differ (saved and stored, say), the screen says why and shows the split, in the meter and in the text.
+14. **The end offers a full restart.** The completion step can start the lesson again from step 1, with the world reset, as well as replay a single activity.
+15. **Every chapter starts and runs in the shared shell.** The launch screen, top bar, captions, lesson panel and completion box come from `SimulationExperienceShell`; chapter controls go in the "Or use a button" tray; the next thing to pick up or use carries the yellow arrow (`guideArrow.ts`). A chapter never ships its own start page or HUD.
+
 ## Review and release checklist
 
 - [ ] The canonical record contains module, kind, experience, assessment, narration, assets, legacy paths, and contribution provenance.
@@ -221,7 +231,7 @@ These came from testing a released chapter with a learner (Transparency, Translu
 - [ ] Quality scorecards and shareable reports are regenerated and structurally and visually verified.
 - [ ] `publicationStatus` and `evidenceMaturity` are reported separately.
 - [ ] The design language review checklist passes (`xr-school-design-language.md`, section 11.2).
-- [ ] The rules from learner testing hold: on-screen button names in all text, a visible guess step, teaching before testing, narration that matches the screen, unblocked effects, readable meters, labelled targets clear of HUD zones, and a completion screen that can be cleared.
+- [ ] The rules from learner testing hold: on-screen button names in all text, a visible guess step, teaching before testing, narration that matches the screen, unblocked effects, readable meters, labelled targets clear of HUD zones, and a completion screen that can be cleared, captions with mute and volume, red mistakes, buttons that stay put, pieces that obey the world, numbers that agree, a full restart, and the shared shell with its tray and next-step arrow.
 - [ ] Device and classroom evidence remains unsigned until the corresponding recorded session occurs.
 
 Reviewers reject clone renderers, duplicate content arrays, source-only interaction tests, generic stage advancement, missing captions, undeclared assets, fabricated provenance, networked builds, or evidence claims unsupported by a recorded gate.
