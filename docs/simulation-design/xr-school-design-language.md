@@ -75,6 +75,21 @@ the approval board; they show the intended look, not shipped assets.
 The website homepage keeps its own lighter palette for now (`apps/web/app/home.css`). These tokens govern
 lessons, launch screens, the lesson HUD and thumbnails. Aligning the website is an open decision (section 14).
 
+### 3.1a Feedback colours
+
+Feedback in the HUD has fixed colours, so a learner can tell at a glance whether they got it right.
+
+| Token | Hex | Use |
+| --- | --- | --- |
+| `error` | `#FF4D5E` | Border, icon and tint of a wrong answer or a refused action |
+| `error-text` | `#FFB3BA` | Text of that message on `night` (passes 4.5:1) |
+| `success` | `#3EE06B` | A right answer or a finished step (flat UI only) |
+
+- A wrong answer or a refused action is never green, yellow or the colour used for success. It is red with a
+  ✕ icon (colour is never the only signal), and the message says what was wrong and how to fix it.
+- Neutral notes ("the garden has enough water now") use `night-raised` with `paper` text.
+- The VR panel follows the same rule (`bodyTone: 'error'` in `vrHudPanel.ts`).
+
 ### 3.2 Science colours (fixed meaning)
 
 Invisible or abstract phenomena glow in one fixed colour in every chapter.
@@ -198,7 +213,7 @@ shape), so Pixi needs no facial rig.
 - Pixi is the narrator. The caption bar shows Pixi's avatar (9.2). New narration manifests use speaker
   `Pixi`; regenerating existing audio is an explicit human action (authoring standard, narration).
 - Pixi does not answer questions, fabricate evidence or advance stages. It only reacts to lesson state.
-- Chapter guest characters (Droppy in rainwater, Detective Snout in smell) may stay in their chapter as
+- Chapter guest characters (Detective Snout in smell) may stay in their chapter as
   guests, rebuilt in this shape and material language, always alongside Pixi, never instead of Pixi.
 
 ### 5.5 Budget
@@ -219,6 +234,11 @@ and the thumbnails, and it replaces every chapter-specific arrow or highlight.
 - **Arrow:** a curved arrow with a round cap, `purple` fill, white outline (and a `night` outer outline on
   thumbnails). In the world it appears when Pixi points; in HTML it is the focus guide's edge arrow; on
   thumbnails it points at the key detail.
+- **Next-step arrow (shipped now):** until the shared marker module exists, chapters mark the one thing to
+  pick up or use next with the yellow bobbing arrow from `apps/web/lib/world-builder/guideArrow.ts` (as in
+  Combustion, Electric Current and Rainwater), and the lesson panel says "Look for the yellow arrow". It
+  points at the piece to pick up, then at the place the held piece goes, and hides when the step is done.
+  Places a held piece can go are drawn in `purple`.
 - Only the current stage's valid targets carry a ring. A finished or disabled target loses its ring.
 - The marker is never used for decoration and never in a science colour.
 
@@ -311,14 +331,28 @@ See [design-language/lesson-frame.jpg](design-language/lesson-frame.jpg) for the
   cards 20–30 px.
 - Top-left: step number in a `yellow` circle, chapter name in Nunito 900, then the station progress as short
   bars (`yellow` done or current, `night-line` to come).
-- Top-right: **Replay narration** and **Restart** buttons.
+- Top-right: **Replay narration**, the sound controls (mute, volume, captions on/off) and **Restart**, which
+  asks before it starts again from step 1. Every chapter builds its launch screen and HUD from the shared
+  `SimulationExperienceShell`; never a chapter-made start page or HUD. Turn on `soundControls` (the shared
+  `LessonSoundControls` from `apps/web/components/simulations/shared/LessonNarrationControls.tsx`, for any
+  chapter that speaks through `narrationAudio.ts`), `confirmRestart` (the question asked before Restart),
+  `feedbackTone` (red mistakes, 3.1a) and `steadyActions` (Back and Continue keep their places). Mute and
+  volume apply to narration and sound effects and are kept between visits; the launch screen's Audio and
+  Subtitles boxes set the same values.
+- Chapter controls go in the bottom-right **"Or use a button" tray** (as in Transparency, Combustion,
+  Electric Current and Rainwater), one button for every action the world offers.
+- Bottom-right: the **button tray** (Back and Continue), a fixed size.
+- Panels keep their size and their buttons keep their places while the learner works: a placed piece
+  greys out its button instead of removing it, and a button that only sometimes applies (clear the leaves,
+  resume) is shown disabled rather than appearing and pushing others.
 - The centre 60% × 64% of the view stays clear for the experiment (existing safe-zone rule).
 
 ### 9.2 Caption bar
 
 Bottom centre, up to 800 px wide: Pixi's avatar in a `yellow` circle, a small uppercase stage label in
 `yellow` (for example "PREDICT, THEN TRY"), and the caption in Inter 700, 20 px. The bar has a 3 px
-`yellow` border.
+`yellow` border. It shows every narrated line as it is spoken, including when sound is muted or cannot
+start, and sits between the lesson panel and the button tray.
 
 ### 9.3 Colour key
 
@@ -414,7 +448,7 @@ Nothing in sections 4–10 is implemented yet. Build in this order; each step is
 | 4 | Shared marker module (ring, glow card, arrow) replacing per-chapter highlights | `apps/web/lib/world-builder/` |
 | 5 | Thumbnail generator (Blender hero render plus template compositing) | `scripts/` |
 | 6 | The next chapter built entirely on the language, as the test of this document | new chapter |
-| 7 | Migrate released chapters, the most off-brand first: Ancient Fort, the Super Senses set, Rainwater | per chapter |
+| 7 | Migrate released chapters, the most off-brand first: Ancient Fort, the Super Senses set, Rainwater (shared shell, tray and next-step arrow done 2026-12-15; Pixi, marker ring and world labels still to do) | per chapter |
 
 A headset check on Quest is required after steps 3 and 6: Pixi's outline and glow cards, the glass
 treatment and the bright default lighting must hold 72 FPS inside the draw-call and triangle budget.

@@ -109,9 +109,9 @@ describe('rainwater scene', () => {
       apply(
         atFilter(),
         open,
-        ...layer('stones', 'filter-top'),
-        ...layer('sand', 'filter-middle'),
         ...layer('charcoal', 'filter-bottom'),
+        ...layer('sand', 'filter-middle'),
+        ...layer('stones', 'filter-top'),
       );
 
     it('shows the filter parts and valve only from the filter stage', async () => {
@@ -122,7 +122,21 @@ describe('rainwater scene', () => {
       world.apply(atFilter());
       expect(world.valve.visible).toBe(true);
       expect(world.pieceTargets.get('stones')!.visible).toBe(true);
-      expect(world.socketTargets.get('filter-top')!.visible).toBe(true);
+      // Only the slot the stack takes next is shown, so a click cannot land on a higher one.
+      expect(world.socketTargets.get('filter-bottom')!.visible).toBe(true);
+      expect(world.socketTargets.get('filter-top')!.visible).toBe(false);
+      world.apply(apply(atFilter(), ...layer('charcoal', 'filter-bottom')));
+      expect(world.socketTargets.get('filter-middle')!.visible).toBe(true);
+      expect(world.socketTargets.get('filter-top')!.visible).toBe(false);
+    });
+
+    it('never leaves a layer floating: pulling a lower layer keeps the stack', async () => {
+      const { world } = await setup();
+      const built = solved();
+      const pulled = apply(built, { type: 'assembly', action: { kind: 'remove', socketId: 'filter-bottom' } });
+      world.apply(pulled);
+      const charcoal = world.pieceTargets.get('charcoal')!;
+      expect(charcoal.position.distanceTo(world.socketTargets.get('filter-bottom')!.position)).toBeLessThan(0.001);
     });
 
     it('fills the tank with dirty water until the filter works', async () => {
@@ -144,9 +158,9 @@ describe('rainwater scene', () => {
       world.apply(
         apply(
           atFilter(),
-          ...layer('stones', 'filter-top'),
-          ...layer('sand', 'filter-middle'),
           ...layer('charcoal', 'filter-bottom'),
+          ...layer('sand', 'filter-middle'),
+          ...layer('stones', 'filter-top'),
         ),
       );
       world.update(10);
@@ -165,9 +179,9 @@ describe('rainwater scene', () => {
 
     it('moves a placed layer into the filter', async () => {
       const { world } = await setup();
-      world.apply(apply(atFilter(), ...layer('sand', 'filter-middle')));
-      const piece = world.pieceTargets.get('sand')!;
-      const socket = world.socketTargets.get('filter-middle')!;
+      world.apply(apply(atFilter(), ...layer('charcoal', 'filter-bottom')));
+      const piece = world.pieceTargets.get('charcoal')!;
+      const socket = world.socketTargets.get('filter-bottom')!;
       expect(piece.position.distanceTo(socket.position)).toBeLessThan(0.001);
       expect(socket.visible).toBe(false);
     });

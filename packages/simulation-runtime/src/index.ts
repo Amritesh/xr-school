@@ -254,12 +254,15 @@ export {
   emptySockets,
   isAssemblyFull,
   isAssemblySolved,
+  nextStackSocket,
   pickPiece,
   placePiece,
   removePiece,
+  topStackSocket,
 } from './experience/socketAssembly.js';
 export type {
   AssemblyConfig,
+  AssemblyRejection,
   AssemblySocket,
   AssemblyState,
 } from './experience/socketAssembly.js';

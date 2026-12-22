@@ -7,7 +7,7 @@ import {
   type RainwaterState,
 } from '../../apps/web/lib/rainwaterLesson';
 import { createRainwaterScene } from '../../apps/web/lib/rainwaterScene';
-import { createStorm, routeStorm, stepStorm } from '../../apps/web/lib/rainwaterStorm';
+import { clearBlock, createStorm, routeStorm, stepStorm } from '../../apps/web/lib/rainwaterStorm';
 import type { GlbAssetLoader } from '../../apps/web/lib/world-builder/glbAssets';
 
 const fallbackOnly: GlbAssetLoader = {
@@ -38,9 +38,9 @@ const filterDone = () =>
     rooftopDone(),
     go,
     { type: 'open-first-flush' },
-    ...put('stones', 'filter-top'),
-    ...put('sand', 'filter-middle'),
     ...put('charcoal', 'filter-bottom'),
+    ...put('sand', 'filter-middle'),
+    ...put('stones', 'filter-top'),
   );
 const atSchool = () => apply(filterDone(), go);
 const schoolDone = () =>
@@ -154,6 +154,25 @@ describe('rainwater world stages', () => {
     expect(world.flowingChannel()).toBe('pond');
   });
 
+  it('pours into a store in the storm only while its valve is open and it has room', async () => {
+    const { world } = await setup();
+    world.apply(atStorm());
+    expect(world.pouringInto()).toEqual([]);
+    let storm = routeStorm(createStorm({ seed: 2 }), 'schoolTank');
+    world.applyStorm(stepStorm(storm, 0.05));
+    expect(world.pouringInto()).toEqual(['schoolTank']);
+    world.applyStorm(stepStorm(routeStorm(storm, 'pond'), 0.05));
+    expect(world.pouringInto()).toEqual([]);
+    // A full house tank takes no more water, so nothing pours into it.
+    storm = routeStorm(createStorm({ seed: 2 }), 'houseTank');
+    for (let i = 0; i < 400 && storm.levels.houseTank < 800; i += 1) storm = clearBlock(stepStorm(storm, 0.1));
+    world.applyStorm(storm);
+    expect(world.pouringInto()).toEqual([]);
+    // Away from the storm, every built system pours while it rains.
+    world.apply(atRecharge());
+    expect(world.pouringInto().sort()).toEqual(['houseTank', 'schoolTank']);
+  });
+
   it('floods the road as water is lost', async () => {
     const { world } = await setup();
     world.apply(atStorm());
@@ -210,13 +229,29 @@ describe('rainwater world stages', () => {
     expect(world.bucketFill()).toBeCloseTo(1 / 3, 2);
   });
 
-  it('makes Droppy worried at the drought and happy when water is earned', async () => {
+  it('makes Pixi careful at the drought and happy when water is earned', async () => {
     const { world } = await setup();
     world.apply(atDrought());
-    expect(world.droppyMood()).toBe('worried');
+    expect(world.pixiFace()).toBe('careful');
     world.apply(atRooftop());
     world.apply(rooftopDone());
-    expect(world.droppyMood()).toBe('cheering');
+    expect(world.pixiFace()).toBe('happy');
+  });
+
+  it('has Pixi as the only character: no Droppy in the village', async () => {
+    const { scene } = await setup();
+    expect(scene.getObjectByName('droppy')).toBeUndefined();
+  });
+
+  it('has Pixi host every stage, moving to that stage\'s spot', async () => {
+    const { world } = await setup();
+    const worldOf = (object: THREE.Object3D) => object.getWorldPosition(new THREE.Vector3());
+    world.apply(createRainwaterState());
+    expect(worldOf(world.pixi).distanceTo(worldOf(world.pixiSpot('rainy-day')))).toBeLessThan(1e-6);
+    world.apply(atRooftop());
+    world.update(5, new THREE.Vector3(0, 2, 10));
+    expect(worldOf(world.pixi).distanceTo(worldOf(world.pixiSpot('rooftop')))).toBeLessThan(1e-6);
+    expect(world.pixi.visible).toBe(true);
   });
 
   it('shows the badge only in the finale', async () => {

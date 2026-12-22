@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type {
   LessonSnapshot,
 } from '@xr-school/simulation-runtime';
+import { LessonSoundControls } from '../simulations/shared/LessonNarrationControls';
 import { ACCEPTANCE_HOOKS } from './acceptanceHooks';
 
 interface BrowserExperienceHudProps {
@@ -32,8 +33,12 @@ interface BrowserExperienceHudProps {
   };
   caption?: string;
   feedback?: string;
+  feedbackTone?: 'error' | 'info';
   onReplayNarration?: () => void;
   onRestart?: () => void;
+  confirmRestart?: string;
+  soundControls?: boolean;
+  steadyActions?: boolean;
   helpText?: string;
   onPrevious(): void;
   onNext(): void;
@@ -55,13 +60,18 @@ export default function BrowserExperienceHud({
   assessment,
   caption,
   feedback,
+  feedbackTone,
   onReplayNarration,
   onRestart,
+  confirmRestart,
+  soundControls = false,
+  steadyActions = false,
   helpText,
   onPrevious,
   onNext,
 }: BrowserExperienceHudProps) {
   const [evidenceOpen, setEvidenceOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
   const progress = ((snapshot.stageIndex + 1) / snapshot.stageCount) * 100;
 
   return (
@@ -80,7 +90,10 @@ export default function BrowserExperienceHud({
           >
             Evidence {evidence.length}
           </button>
-          {onReplayNarration && (
+          {onReplayNarration && soundControls && (
+            <LessonSoundControls onReplay={onReplayNarration} style={SOUND_CONTROLS_STYLE} />
+          )}
+          {onReplayNarration && !soundControls && (
             <button
               type="button"
               className="secondary"
@@ -90,12 +103,30 @@ export default function BrowserExperienceHud({
               Replay narration
             </button>
           )}
-          {onRestart && (
+          {onRestart && asking && (
+            <div role="group" aria-label={confirmRestart} className="simulation-experience__confirm">
+              <span>{confirmRestart}</span>
+              <button
+                type="button"
+                className="simulation-experience__danger"
+                onClick={() => {
+                  setAsking(false);
+                  onRestart();
+                }}
+              >
+                Yes, start again
+              </button>
+              <button type="button" className="secondary" onClick={() => setAsking(false)}>
+                Cancel
+              </button>
+            </div>
+          )}
+          {onRestart && !asking && (
             <button
               type="button"
               className="secondary"
               data-testid={ACCEPTANCE_HOOKS.restart}
-              onClick={onRestart}
+              onClick={confirmRestart ? () => setAsking(true) : onRestart}
             >
               Restart
             </button>
@@ -155,11 +186,19 @@ export default function BrowserExperienceHud({
             <p data-testid={ACCEPTANCE_HOOKS.stageCue}>{snapshot.cue}</p>
             {helpText && <small>{helpText}</small>}
             {feedback && !assessment?.feedback && (
-              <p data-testid={ACCEPTANCE_HOOKS.feedback} role="status">{feedback}</p>
+              <p
+                data-testid={ACCEPTANCE_HOOKS.feedback}
+                data-tone={feedbackTone}
+                className="simulation-experience__feedback"
+                role="status"
+              >
+                {feedbackTone === 'error' && <b aria-hidden="true">✕</b>}
+                {feedback}
+              </p>
             )}
           </div>
-          {(primaryAction || snapshot.stageIndex > 0 || snapshot.stageComplete) && (
-            <div className="simulation-experience__mission-actions">
+          {(primaryAction || snapshot.stageIndex > 0 || snapshot.stageComplete || steadyActions) && (
+            <div className="simulation-experience__mission-actions" data-steady={steadyActions || undefined}>
               {primaryAction && (
                 <button
                   type="button"
@@ -175,11 +214,13 @@ export default function BrowserExperienceHud({
                   Back
                 </button>
               )}
+              {steadyActions && snapshot.stageIndex === 0 && <span className="simulation-experience__slot" aria-hidden="true" />}
               {snapshot.stageComplete && (
                 <button type="button" onClick={onNext}>
                   {snapshot.lessonComplete ? 'Complete' : 'Continue'}
                 </button>
               )}
+              {steadyActions && !snapshot.stageComplete && <span className="simulation-experience__slot" aria-hidden="true" />}
             </div>
           )}
           {!assessment && choices && choices.length > 0 && (
@@ -225,3 +266,6 @@ export default function BrowserExperienceHud({
     </div>
   );
 }
+
+/** The shared sound controls, sized to sit in the top bar. */
+const SOUND_CONTROLS_STYLE = { padding: 2, borderWidth: 2 } as const;

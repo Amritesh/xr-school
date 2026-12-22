@@ -22,6 +22,9 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL: process.env.XR_BASE_URL ?? 'http://127.0.0.1:3000',
     viewport: { width: 1440, height: 900 },
+    // Never audible while testing. Lessons also stay silent under
+    // navigator.webdriver, because Windows speech synthesis ignores this flag.
+    launchOptions: { args: ['--mute-audio'] },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     // `retain-on-failure` still records every test and discards it on pass.

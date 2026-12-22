@@ -39,7 +39,7 @@ function runIdle(start: StormState): StormState {
 
 describe('storm routing simulation', () => {
   it('declares the storm tuning values', () => {
-    expect(STORM.durationSeconds).toBe(75);
+    expect(STORM.durationSeconds).toBe(18);
     expect(STORM.totalLitres).toBe(3500);
     expect(Object.values(STORM.capacities).reduce((a, b) => a + b, 0)).toBe(3900);
   });
@@ -59,8 +59,9 @@ describe('storm routing simulation', () => {
 
   it('ideal play routes all 3500', () => {
     const { routed, flooded } = stormResult(runIdeal(createStorm({ seed: 7 })));
-    expect(routed).toBeGreaterThan(3499);
-    expect(flooded).toBeLessThan(1);
+    // Switching within 5 L of full lets a few litres spill at the storm's peak rate.
+    expect(routed).toBeGreaterThan(3490);
+    expect(flooded).toBeLessThan(10);
   });
 
   it('no play routes at most 800 and floods the rest', () => {
@@ -73,7 +74,7 @@ describe('storm routing simulation', () => {
     expect(runIdle(createStorm({ seed: 5 }))).toEqual(runIdle(createStorm({ seed: 5 })));
   });
 
-  it('blocks the channel at most 4 times', () => {
+  it('blocks the channel at most twice', () => {
     let blocks = 0;
     let state = createStorm({ seed: 11 });
     let wasBlocked = false;
@@ -87,12 +88,14 @@ describe('storm routing simulation', () => {
       state = stepStorm(state, DT);
     }
     expect(blocks).toBeGreaterThanOrEqual(1);
-    expect(blocks).toBeLessThanOrEqual(4);
+    expect(blocks).toBeLessThanOrEqual(STORM.maxBlocks);
   });
 
   it('floods only after the block grace period', () => {
     let state = createStorm({ seed: 2 });
     while (!state.blocked) state = stepStorm(state, DT);
+    // Give the open store room, so only the block can make water flood.
+    state = { ...state, levels: { ...state.levels, [state.active]: 0 } };
     const before = stormResult(state).flooded;
     for (let t = 0; t < STORM.blockGraceSeconds - 0.2; t += DT) state = stepStorm(state, DT);
     expect(stormResult(state).flooded).toBe(before);
@@ -123,7 +126,20 @@ describe('storm routing simulation', () => {
       steps += 1;
     }
     expect(stormResult(state).routed + stormResult(state).flooded).toBeCloseTo(3500, 0);
-    expect(steps * DT).toBeCloseTo(150, 0);
+    expect(steps * DT).toBeCloseTo(STORM.durationSeconds * 2, 0);
+  });
+
+  it('fills each store in about five seconds with ideal switching', () => {
+    const filledAt = new Map<StormTarget, number>();
+    runIdeal(createStorm({ seed: 7 }), state => {
+      for (const target of Object.keys(STORM.capacities) as StormTarget[]) {
+        if (!filledAt.has(target) && state.levels[target] >= STORM.capacities[target] - 5) filledAt.set(target, state.elapsed);
+      }
+    });
+    const house = filledAt.get('houseTank')!;
+    const school = filledAt.get('schoolTank')! - house;
+    expect(house).toBeLessThan(7.5);
+    expect(school).toBeLessThan(7.5);
   });
 
   it('ignores invalid time steps and repeat clears', () => {

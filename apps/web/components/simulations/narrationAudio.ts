@@ -1,4 +1,14 @@
+import {
+  clearLessonCaption,
+  effectiveLessonVolume,
+  isAutomatedBrowser,
+  showLessonCaption,
+  subscribeLessonAudio,
+} from "@/lib/lessonAudioSettings";
+
 let narrationAudio: HTMLAudioElement | null = null;
+let narrationGain: GainNode | null = null;
+let followingSettings = false;
 let narrationContext: AudioContext | null = null;
 let narrationSource: AudioBufferSourceNode | null = null;
 let playSequence = 0;
@@ -23,7 +33,7 @@ function audioElement() {
   if (!narrationAudio) {
     narrationAudio = new Audio();
     narrationAudio.preload = "auto";
-    narrationAudio.volume = 1;
+    narrationAudio.volume = effectiveLessonVolume();
     narrationAudio.muted = false;
     narrationAudio.setAttribute("playsinline", "true");
   }
@@ -34,22 +44,45 @@ function audioContext() {
   if (typeof window === "undefined") return null;
   const AudioContextConstructor = window.AudioContext ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AudioContextConstructor) return null;
-  if (!narrationContext) narrationContext = new AudioContextConstructor();
+  if (!narrationContext) {
+    narrationContext = new AudioContextConstructor();
+    narrationGain = narrationContext.createGain();
+    narrationGain.gain.value = effectiveLessonVolume();
+    narrationGain.connect(narrationContext.destination);
+  }
   return narrationContext;
 }
 
+/** Volume and mute apply at once, to the line already playing too. */
+function followSettings() {
+  if (followingSettings) return;
+  followingSettings = true;
+  subscribeLessonAudio(() => {
+    const volume = effectiveLessonVolume();
+    if (narrationGain) narrationGain.gain.value = volume;
+    if (narrationAudio) narrationAudio.volume = volume;
+    if (volume === 0 && typeof window !== "undefined") window.speechSynthesis?.cancel();
+  });
+}
+
 export function unlockNarration() {
+  if (isAutomatedBrowser()) return;
   const context = audioContext();
   if (context?.state === "suspended") void context.resume();
 }
 
 function speechFallback(text: string) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  // Windows speaks through the OS speech engine, which Chrome's --mute-audio cannot silence.
+  if (isAutomatedBrowser()) return;
+  const volume = effectiveLessonVolume();
+  if (volume === 0) return;
   const speech = window.speechSynthesis;
   speech.cancel();
   speech.resume();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.rate = 0.88;
+  utterance.volume = volume;
   const voices = speech.getVoices();
   utterance.voice = voices.find((voice) => voice.lang.startsWith("en-IN")) ?? voices.find((voice) => voice.lang.startsWith("en")) ?? null;
   speech.speak(utterance);
@@ -57,6 +90,9 @@ function speechFallback(text: string) {
 
 export function playNarration(text: string) {
   const sequence = ++playSequence;
+  showLessonCaption(text);
+  if (isAutomatedBrowser()) return;
+  followSettings();
   const context = audioContext();
   if (context) {
     narrationSource?.stop();
@@ -68,7 +104,7 @@ export function playNarration(text: string) {
       if (sequence !== playSequence) return;
       const source = context.createBufferSource();
       source.buffer = buffer;
-      source.connect(context.destination);
+      source.connect(narrationGain ?? context.destination);
       source.start();
       narrationSource = source;
     }).catch(() => playHtmlNarration(text, sequence));
@@ -83,7 +119,7 @@ function playHtmlNarration(text: string, sequence: number) {
   if (!audio) return;
   audio.pause();
   audio.currentTime = 0;
-  audio.volume = 1;
+  audio.volume = effectiveLessonVolume();
   audio.muted = false;
   audio.src = narrationUrl(text);
   audio.load();
@@ -94,6 +130,7 @@ function playHtmlNarration(text: string, sequence: number) {
 
 export function stopNarration() {
   playSequence += 1;
+  clearLessonCaption();
   narrationSource?.stop();
   narrationSource = null;
   if (narrationAudio) {

@@ -492,14 +492,16 @@
 
 .force-motion-world-mount,
 .transparency-lab-world-mount,
-.combustion-lab-world-mount {
+.combustion-lab-world-mount,
+.rainwater-world-mount {
   width: 100%;
   height: 100%;
 }
 
 .force-motion-action-tray,
 .transparency-lab-action-tray,
-.combustion-lab-action-tray {
+.combustion-lab-action-tray,
+.rainwater-action-tray {
   position: absolute;
   z-index: 5;
   right: 16px;
@@ -517,7 +519,8 @@
 
 .force-motion-action-tray > span,
 .transparency-lab-action-tray > span,
-.combustion-lab-action-tray > span {
+.combustion-lab-action-tray > span,
+.rainwater-action-tray > span {
   color: #94a3b8;
   font-size: .65rem;
   font-weight: 900;
@@ -527,21 +530,24 @@
 
 .force-motion-action-tray > strong,
 .transparency-lab-action-tray > strong,
-.combustion-lab-action-tray > strong {
+.combustion-lab-action-tray > strong,
+.rainwater-action-tray > strong {
   font-size: .93rem;
   line-height: 1.35;
 }
 
 .force-motion-action-tray > div,
 .transparency-lab-action-tray > div,
-.combustion-lab-action-tray > div {
+.combustion-lab-action-tray > div,
+.rainwater-action-tray > div {
   display: grid;
   gap: 6px;
 }
 
 .force-motion-action-tray button,
 .transparency-lab-action-tray button,
-.combustion-lab-action-tray button {
+.combustion-lab-action-tray button,
+.rainwater-action-tray button {
   justify-content: flex-start;
   width: 100%;
   min-height: 38px;
@@ -893,6 +899,69 @@
   gap: 8px;
 }
 
+/* Back and Continue keep fixed places: an empty slot holds each one's place until it applies. */
+.simulation-experience__mission-actions[data-steady] {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-self: end;
+  width: 132px;
+}
+
+.simulation-experience__slot {
+  display: block;
+  min-height: 44px;
+}
+
+/* Feedback colours (design language 3.1a): a wrong answer or refused action is red with a ✕. */
+.simulation-experience__mission-dock p.simulation-experience__feedback[data-tone='error'] {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 2px solid #ff4d5e;
+  border-radius: 12px;
+  background: rgba(255, 77, 94, .16);
+  color: #ffb3ba;
+  font-weight: 700;
+}
+
+.simulation-experience__feedback[data-tone='error'] > b {
+  display: grid;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  background: #ff4d5e;
+  color: #fff;
+  font-size: .7rem;
+}
+
+.simulation-experience__mission-dock p.simulation-experience__feedback[data-tone='info'] {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(211, 223, 255, .2);
+  border-radius: 12px;
+  background: rgba(36, 20, 82, .7);
+  color: #f6f1ff;
+  font-weight: 700;
+}
+
+.simulation-experience__confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .8rem;
+  font-weight: 800;
+}
+
+.simulation-experience button.simulation-experience__danger {
+  border-color: #ff4d5e;
+  background: #ff4d5e;
+  color: #fff;
+}
+
 .simulation-experience__assessment {
   grid-area: assessment;
   display: grid;
@@ -1064,3 +1133,44 @@
   font-size: 0.78rem;
   line-height: 1.45;
 }
+
+/* Rainwater: the water meter (top left) and the build grid in the button tray. */
+.rainwater-meter {
+  position: absolute;
+  z-index: 5;
+  top: 82px;
+  left: 16px;
+  width: min(250px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid rgba(211, 223, 255, .15);
+  border-radius: 12px;
+  background: rgba(8, 12, 31, .78);
+  font-size: .74rem;
+  font-weight: 800;
+  backdrop-filter: blur(12px);
+}
+
+.rainwater-meter__row { display: flex; justify-content: space-between; gap: 8px; }
+.rainwater-meter__bar { display: flex; height: 9px; margin-top: 6px; overflow: hidden; border-radius: 5px; background: rgba(255, 255, 255, .12); }
+.rainwater-meter__bar i { height: 100%; transition: width .9s ease; }
+.rainwater-meter__stored { background: #1f6bff; }
+.rainwater-meter__ground { background: repeating-linear-gradient(135deg, #00d9ff 0 5px, #00a9c9 5px 10px); }
+.rainwater-meter__key { display: grid; gap: 3px; margin-top: 6px; color: #d9cfff; font-weight: 700; }
+.rainwater-meter__dot { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
+.rainwater-meter__lost { margin-top: 8px; color: #ffb3ba; }
+
+.rainwater-action-tray { width: min(340px, calc(100vw - 32px)); }
+.rainwater-action-tray .rainwater-build { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.rainwater-action-tray .rainwater-build > div { display: grid; gap: 6px; align-content: start; }
+.rainwater-action-tray .rainwater-build small { color: #94a3b8; font-size: .62rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+/* Fixed height for one or two lines, so a longer label never grows its row. */
+.rainwater-action-tray .rainwater-build button { height: 46px; min-height: 46px; overflow: hidden; font-size: .76rem; line-height: 1.2; }
+.rainwater-action-tray button[aria-pressed='true'] { outline: 2px solid #ffd23f; outline-offset: 1px; }
+.rainwater-action-tray .rainwater-route { position: relative; overflow: hidden; }
+.rainwater-action-tray .rainwater-route > i { position: absolute; inset: 0 auto 0 0; background: rgba(31, 107, 255, .45); }
+.rainwater-action-tray .rainwater-route[data-full='true'] > i { background: rgba(255, 77, 94, .45); }
+.rainwater-action-tray .rainwater-route > span { position: relative; }
+.rainwater-action-tray .rainwater-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.rainwater-action-tray .rainwater-alert:not(:disabled) { border-color: #ffd23f; background: #ffd23f; color: #160a33; }
+.rainwater-action-tray > p { margin: 0; color: #b5c1d3; font-size: .76rem; font-weight: 700; }

@@ -32,6 +32,11 @@ export interface VrHudContent {
   eyebrow: string;
   title: string;
   body: string;
+  /**
+   * `error` draws the body as a mistake: red with a cross, never in the
+   * colours used for success. Leave it out for ordinary guidance.
+   */
+  bodyTone?: 'error';
   /** Amber "do this next" line under the body. */
   hint?: string;
   /** "Today you learned" list for the completion screen. */
@@ -158,9 +163,17 @@ export function createVrHudPanel(config: VrHudPanelConfig) {
       color: '#f8fafc', fontWeight: 800, maxFontSize: 46, minFontSize: 28,
       maxLines: 2, verticalAlign: 'middle',
     });
-    drawFittedText(ctx, content.body, {
-      x: 40, y: 196, width: w - 80, height: 137,
-      color: '#d1d5db', maxFontSize: 29, minFontSize: 18,
+    const errorBody = content.bodyTone === 'error';
+    if (errorBody) {
+      ctx.fillStyle = 'rgba(255, 77, 94, 0.16)';
+      ctx.fillRect(28, 188, w - 56, 153);
+      ctx.fillStyle = '#ff4d5e';
+      ctx.fillRect(28, 188, 8, 153);
+    }
+    drawFittedText(ctx, errorBody ? `✕ ${content.body}` : content.body, {
+      x: errorBody ? 48 : 40, y: 196, width: errorBody ? w - 88 : w - 80, height: 137,
+      color: errorBody ? '#ff9aa4' : '#d1d5db', maxFontSize: 29, minFontSize: 18,
+      fontWeight: errorBody ? 800 : undefined,
       maxLines: 5,
     });
 
