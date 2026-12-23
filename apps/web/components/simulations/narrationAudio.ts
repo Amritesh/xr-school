@@ -5,6 +5,9 @@ import {
   showLessonCaption,
   subscribeLessonAudio,
 } from "@/lib/lessonAudioSettings";
+import { narrationKey } from "@/lib/narrationKey";
+
+export { narrationKey };
 
 let narrationAudio: HTMLAudioElement | null = null;
 let narrationGain: GainNode | null = null;
@@ -13,15 +16,6 @@ let narrationContext: AudioContext | null = null;
 let narrationSource: AudioBufferSourceNode | null = null;
 let playSequence = 0;
 const NARRATION_ASSET_VERSION = "20260725-neerja-storyteller";
-
-export function narrationKey(text: string) {
-  let hash = 2166136261;
-  for (let index = 0; index < text.length; index += 1) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0).toString(36);
-}
 
 function narrationUrl(text: string) {
   const key = narrationKey(text);
@@ -71,7 +65,7 @@ export function unlockNarration() {
   if (context?.state === "suspended") void context.resume();
 }
 
-function speechFallback(text: string) {
+function speechFallback(text: string, onEnd?: () => void) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   // Windows speaks through the OS speech engine, which Chrome's --mute-audio cannot silence.
   if (isAutomatedBrowser()) return;
@@ -85,11 +79,14 @@ function speechFallback(text: string) {
   utterance.volume = volume;
   const voices = speech.getVoices();
   utterance.voice = voices.find((voice) => voice.lang.startsWith("en-IN")) ?? voices.find((voice) => voice.lang.startsWith("en")) ?? null;
+  if (onEnd) utterance.onend = onEnd;
   speech.speak(utterance);
 }
 
-export function playNarration(text: string) {
+/** `onEnd` runs when the line has been said to its end, not when another line or a stop cuts it off. */
+export function playNarration(text: string, onEnd?: () => void) {
   const sequence = ++playSequence;
+  const ended = onEnd && (() => { if (sequence === playSequence) onEnd(); });
   showLessonCaption(text);
   if (isAutomatedBrowser()) return;
   followSettings();
@@ -105,15 +102,23 @@ export function playNarration(text: string) {
       const source = context.createBufferSource();
       source.buffer = buffer;
       source.connect(narrationGain ?? context.destination);
+      if (ended) source.onended = ended;
       source.start();
       narrationSource = source;
-    }).catch(() => playHtmlNarration(text, sequence));
+    }).catch(() => playHtmlNarration(text, sequence, ended));
     return;
   }
-  playHtmlNarration(text, sequence);
+  playHtmlNarration(text, sequence, ended);
 }
 
-function playHtmlNarration(text: string, sequence: number) {
+/** Says several recorded lines one after another; any new line or a stop ends the rest. */
+export function playNarrationLines(lines: readonly string[]) {
+  const [line, ...rest] = lines;
+  if (line === undefined) return;
+  playNarration(line, rest.length > 0 ? () => playNarrationLines(rest) : undefined);
+}
+
+function playHtmlNarration(text: string, sequence: number, onEnd?: () => void) {
   if (sequence !== playSequence) return;
   const audio = audioElement();
   if (!audio) return;
@@ -123,7 +128,8 @@ function playHtmlNarration(text: string, sequence: number) {
   audio.muted = false;
   audio.src = narrationUrl(text);
   audio.load();
-  const fallback = () => speechFallback(text);
+  const fallback = () => speechFallback(text, onEnd);
+  audio.onended = onEnd ?? null;
   audio.onerror = fallback;
   audio.play().catch(fallback);
 }

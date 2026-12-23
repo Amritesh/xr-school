@@ -1,0 +1,32 @@
+.guide, .board { position: absolute; box-sizing: border-box; background: rgba(22, 10, 51, .93); color: #fff; font-family: Nunito, 'Trebuchet MS', sans-serif; }
+.guide { z-index: 7; left: 50%; transform: translateX(-50%); top: 86px; width: min(860px, calc(100vw - 24px)); padding: 9px 16px 10px; border-radius: 16px; pointer-events: none; }
+.guide header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; }
+.guide h2 { margin: 0; color: #ffc300; font-size: 1.02rem; font-weight: 900; }
+.guide ol { display: flex; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.guide li { display: flex; align-items: center; gap: 5px; padding: 2px 9px 2px 3px; border-radius: 99px; background: rgba(255, 255, 255, .12); color: #cfc6e6; font-size: .74rem; font-weight: 800; }
+.guide li i { display: grid; width: 18px; height: 18px; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .16); font-size: .68rem; font-style: normal; }
+.guide li[data-done] { color: #fff; }
+.guide li[data-now] { background: #ffc300; color: #160a33; }
+.guide li[data-now] i { background: #160a33; color: #ffc300; }
+.guide p { margin: 0; text-align: center; }
+.result { min-height: 1.4em; margin-top: 6px !important; color: #d9f8ff; font-size: .92rem; font-weight: 700; line-height: 1.4; }
+.result[data-tone='error'] { color: #ff9aa4; }
+.ask { margin-top: 2px !important; font-size: 1.12rem; font-weight: 900; line-height: 1.35; }
+.next { color: #ffc300; font-size: .92rem; font-weight: 800; }
+
+/* Between the lesson panel on the left and the 340px button tray on the right. */
+.board { z-index: 5; right: 370px; bottom: 16px; width: 330px; padding: 6px 10px 8px; border-radius: 14px; border-spacing: 0; font-size: .84rem; }
+.board caption { width: max-content; padding: 2px 12px; border-radius: 10px 10px 0 0; margin: 0 auto; background: #ffc300; color: #160a33; font-size: .72rem; font-weight: 900; }
+.board th, .board td { padding: 4px 6px; text-align: left; font-weight: 800; }
+.board thead th { color: #cfc6e6; font-size: .7rem; }
+.board tbody tr > * { border-top: 1px solid rgba(255, 255, 255, .16); }
+.board tr[data-hit] { background: rgba(255, 255, 255, .14); }
+
+@media (max-width: 760px) {
+  .guide { top: 128px; padding: 7px 10px; }
+  .guide li { padding: 2px 5px; font-size: .64rem; }
+  .guide li i { display: none; }
+  .ask { font-size: .95rem; }
+}
+/* No room between the two bottom panels: the board moves above the left one. */
+@media (max-width: 1270px) { .board { right: auto; bottom: 176px; left: 16px; } }

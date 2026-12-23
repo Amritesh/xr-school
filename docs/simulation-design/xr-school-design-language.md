@@ -70,7 +70,7 @@ the approval board; they show the intended look, not shipped assets.
 | `pink` | `#FF2E93` | Accent, button shadow, Pixi's ear pods |
 | `paper` | `#F6F1FF` | Light base, text on dark |
 | `text-muted-on-night` | `#D9CFFF` | Body text on `night` (passes 4.5:1) |
-| `classroom-wall` | `#8E6CFF` | Default lab-classroom wall (tint allowed, see 3.4) |
+| `classroom-wall` | `#8E6CFF` | The first lab-classroom wall, still used by the chapters not yet repainted (see 3.5) |
 
 The website homepage keeps its own lighter palette for now (`apps/web/app/home.css`). These tokens govern
 lessons, launch screens, the lesson HUD and thumbnails. Aligning the website is an open decision (section 14).
@@ -100,8 +100,9 @@ Invisible or abstract phenomena glow in one fixed colour in every chapter.
 | Air, oxygen and other gases | `sci-air` | `#00D9FF` |
 | Force and motion | `sci-force` | `#FF2E93` |
 | Water and other liquids | `sci-water` | `#1F6BFF` |
-| Electricity, light, energy | `sci-energy` | `#FFC300` |
+| Electricity, energy (a lit bulb's glow included) | `sci-energy` | `#FFC300` |
 | Living things, cells, growth | `sci-life` | `#3EE06B` |
+| Light rays and beams: torch beams, reflected and refracted rays, the spot where light lands | `sci-light` | `#FFF4D6` (halo `#FFD36B`) |
 
 Rules:
 
@@ -112,6 +113,10 @@ Rules:
 - Colour is never the only signal: pair it with a label, caption or shape (authoring standard, accessibility).
 - A phenomenon not in the table (sound, magnetism, chemical change…) needs a new row in this document
   before it ships. Do not improvise a colour.
+- `sci-light` (added 2026-12-18 for Light and Mirrors, owner's pick "sunbeam white") is a white-hot core with a
+  pale-gold halo, because light itself is white: a beam is an unlit core tube plus a see-through halo sleeve
+  (`xrs_style.beam_halo`), punchy without bloom. Only white light splitting (prism, rainbow, Newton's disc) shows
+  the spectrum colours (`xrs_style.SPECTRUM`, violet to red); they are physics, not tokens, and never decorate.
 
 ### 3.3 Contrast
 
@@ -133,6 +138,31 @@ and **lightness (L)** in HSL to the layer's range:
 
 The brand layer is never tinted by reference colours. Night-sky and space chapters may take the
 environment down to L 8% but must keep heroes inside the hero range and lit (section 7).
+
+### 3.5 The shared classroom look: Chalk & ink
+
+This is the look of **every chapter set in the shared classroom** (owner's choice, 2026-12-22), because purple walls,
+stands and frames made the chapters look the same. Purple stays the brand: Pixi, buttons, the HUD and thumbnails.
+It is no longer room or prop paint. Light and Mirrors has it first; Electric Current, Combustion and Magnets follow.
+
+| Part | Hex | Notes |
+| --- | --- | --- |
+| Walls | `#EFEBE1` | Off-white, washed with light so they do not turn grey |
+| Ceiling / cabinets | `#F7F4EC` / `#F3EFE6` | Warm whites |
+| Skirting, blinds | `#1E2A4A` | Ink |
+| Stands, boxes, frames | `#22357A` | Ink navy, `painted_metal`; bright enough to read as navy, not black |
+| Bases, housings, bench mats | `#141C36` | Dark ink; mats are matte, the ground behind beams and other glows |
+| Exhibit panels | `#D9D2C3` | Chalk, one step darker than the wall |
+| Display board | `#10172E` | |
+
+Shared light levels (Blender watts; the sun is a strength): ceiling fill 50 per light, windows 90 each, sun 1.0, wall
+wash 30 back, 18 left, 21 right.
+
+- These paints are fixed exceptions to the ranges in 3.4 (chalk is lighter, ink is darker).
+- Put a glow in front of a mat, a board or an ink prop, never in front of bare wall or bench: that is where its
+  contrast comes from.
+- The values live in `THEMES["chalk_ink"]` in `scripts/blender/xrs_lab.py`; a chapter takes them with
+  `lab.init(src, root, theme="chalk_ink")`. A chapter's own station lights stay in its build script.
 
 ---
 
@@ -295,7 +325,8 @@ Greg Zaal (Poly Haven), shipped with Blender. Bundle a 1K copy with its `SOURCES
 
 - **Bright and cheerful by default.** One warm key light (the Quest budget allows one shadow-casting key),
   a hemisphere or environment fill, and the shared environment map for reflections. Daylight-feeling
-  classrooms and outdoor scenes; no dim rooms.
+  classrooms and outdoor scenes; no dim rooms. (One exception, owner's pick 2026-12-18: Light and Mirrors pulls
+  the blinds so its beams read; the walls and benches stay lit.)
 - **One hero per stage.** The current hero is the brightest and most saturated object; the room is calmer.
   The marker and Pixi's face are the only other high-contrast elements.
 - **No bloom, no fog, no full-screen post-processing** in the headset (authoring standard). Glow comes from

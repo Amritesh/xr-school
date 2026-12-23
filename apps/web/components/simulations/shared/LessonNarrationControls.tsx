@@ -110,11 +110,13 @@ export function LessonCaptionBar({ speaker, avatar, style }: CaptionBarProps) {
 
 interface SoundControlsProps {
   onReplay: () => void;
+  /** Left out by lessons whose words are always on screen. */
+  captionsButton?: boolean;
   style?: CSSProperties;
 }
 
 /** Replay, mute, volume and captions: one row of real buttons, 44 px tall. */
-export function LessonSoundControls({ onReplay, style }: SoundControlsProps) {
+export function LessonSoundControls({ onReplay, captionsButton = true, style }: SoundControlsProps) {
   const { volume, muted, captions } = useLessonAudioSettings();
   const silent = muted || volume === 0;
   return (
@@ -162,19 +164,21 @@ export function LessonSoundControls({ onReplay, style }: SoundControlsProps) {
         }}
         style={{ width: 92, accentColor: YELLOW, cursor: "pointer" }}
       />
-      <button
-        type="button"
-        aria-pressed={captions}
-        aria-label={captions ? "Captions on. Hide captions" : "Captions off. Show captions"}
-        onClick={() => setLessonAudioSettings({ captions: !captions })}
-        style={{
-          ...controlButton,
-          color: captions ? NIGHT : MUTED_TEXT,
-          background: captions ? YELLOW : NIGHT_RAISED,
-        }}
-      >
-        CC
-      </button>
+      {captionsButton && (
+        <button
+          type="button"
+          aria-pressed={captions}
+          aria-label={captions ? "Captions on. Hide captions" : "Captions off. Show captions"}
+          onClick={() => setLessonAudioSettings({ captions: !captions })}
+          style={{
+            ...controlButton,
+            color: captions ? NIGHT : MUTED_TEXT,
+            background: captions ? YELLOW : NIGHT_RAISED,
+          }}
+        >
+          CC
+        </button>
+      )}
     </div>
   );
 }
