@@ -13,7 +13,7 @@ import {
   type RainwaterStageId,
   type RainwaterState,
 } from './rainwaterLesson';
-import { FLUSH_VALVE_ID } from './rainwaterGuide';
+import { DRY_FIELD_ID, FLUSH_VALVE_ID, RAINDROP_ID } from './rainwaterGuide';
 import { STORM, stormResult, type StormState, type StormTarget } from './rainwaterStorm';
 import { createGuideArrow } from './world-builder/guideArrow';
 import { createPixi, type PixiFace } from './pixi/pixi';
@@ -53,28 +53,31 @@ const CUTAWAY = new THREE.Vector3(8.5, 0, 2.5);
 const POND = new THREE.Vector3(-5.5, 0, 7.5);
 const FIELD = new THREE.Vector3(5.4, 0, 1.2);
 const STATION = new THREE.Vector3(0, 0, 7.2);
+/** Where the roadside drain takes lost water underground. */
+const DRAIN_GRATE = new THREE.Vector3(4.2, 0, 5.45);
 /** Where the Guardian badge floats at the finale. */
-const BADGE_SPOT = new THREE.Vector3(1.05, 1.3, 3.7);
+const BADGE_SPOT = new THREE.Vector3(0.25, 1.55, 4.4);
+const BADGE_SCALE = 1.8;
 const TABLE_TOP_Y = 0.8;
 /** Pixi is modelled at about 38 cm; the village is seen from metres away, so Pixi is shown larger. */
 const PIXI_SCALE = 2.4;
 /** Where Pixi floats on each stage: the left third of that stage's view, clear of the work. */
 const PIXI_SPOTS: Record<RainwaterStageId, [number, number, number]> = {
-  'rainy-day': [-1.7, 1.25, 4.9],
+  'rainy-day': [-2.7, 1.25, 4.7],
   drought: [-1.7, 1.25, 4.9],
   rooftop: [-3.5, 1.3, 5.0],
   filter: [-1.9, 1.7, 5.2],
   school: [-12.4, 2.6, 6.2],
   recharge: [5.0, 1.6, 5.8],
-  storm: [-5.5, 2.6, 12.5],
-  summer: [-3.0, 2.8, 7.0],
+  storm: [3.6, 1.6, 8.6],
+  summer: [-2.0, 2.8, 6.0],
   finale: [-1.2, 1.25, 4.8],
 };
 
 const TABLES: Partial<Record<RainwaterStageId, THREE.Vector3>> = {
-  rooftop: new THREE.Vector3(-1.95, 0, 4.0),
-  filter: new THREE.Vector3(-0.3, 0, 4.1),
-  school: new THREE.Vector3(-7.4, 0, 3.9),
+  rooftop: new THREE.Vector3(-0.3, 0, 3.9),
+  filter: new THREE.Vector3(0.9, 0, 3.9),
+  school: new THREE.Vector3(-7.4, 0, 4.4),
   recharge: new THREE.Vector3(6.2, 0, 3.6),
 };
 
@@ -87,30 +90,58 @@ const focus = (p: [number, number, number], t: [number, number, number]): Focus 
   target: new THREE.Vector3(...t),
 });
 const WIDE_FOCUS = focus([0.1, 2.1, 8.9], [1.15, 1.5, 1.2]);
-// Each stage's work sits in the clear centre, above the lesson panel (bottom
-// left), the caption bar (bottom centre) and the Back/Continue tray (bottom right).
+// Where the camera stands at first. On the page it then zooms out, slides and steps back until the
+// work of the step (rainwaterPlaces.ts) is in the part no panel covers.
+/** Step 1 once the raindrop is followed: roof, road and drain all in view. */
+const RUNOFF_FOCUS = focus([1.3, 3.5, 10.6], [1.3, 0.9, 3.4]);
 const FOCI: Partial<Record<RainwaterStageId, Focus>> = {
+  // The dry pond on the left and the dry field on the right.
+  drought: focus([0, 6.4, 14], [0, 0.6, 3.4]),
   rooftop: focus([-0.2, 3.6, 9.6], [-0.2, 1.25, 2.9]),
   filter: focus([0.9, 3.7, 8.3], [0.6, 1.05, 3.1]),
   school: focus([-9.4, 4.9, 12.8], [-8.3, 1.5, 2.0]),
   recharge: focus([6.6, 2.7, 8.7], [7.6, 1.0, 2.7]),
-  storm: focus([-1.2, 11.5, 20.5], [-0.8, 0.0, 4.9]),
+  storm: focus([1.0, 8.6, 16.2], [1.0, -0.4, 5.2]),
   summer: focus([-1.0, 4.4, 11.6], [-0.2, 0.7, 3.3]),
   finale: focus([0.8, 2.4, 9.2], [1.1, 1.4, 2.4]),
 };
 
+/** A tall window has room above and below, so the storm is seen from higher up and fills it. */
+const TALL_STORM_FOCUS = focus([1, 15, 14.5], [1, 0, 4.6]);
+const TALL_LABELS = 1.5;
+/** How steeply that camera looks down: the valves and the arrow lean back as much, to face it. */
+const TALL_LEAN = -1.05;
+export type SeenFrom = 'wide' | 'tall' | 'headset';
+
 /** Where the child stands in VR for each stage. The rig faces -Z, towards the work. */
 const VR_SPOTS: Record<RainwaterStageId, THREE.Vector3> = {
-  'rainy-day': new THREE.Vector3(0, 0, 7),
-  drought: new THREE.Vector3(0, 0, 7),
+  'rainy-day': new THREE.Vector3(0.6, 0, 9),
+  drought: new THREE.Vector3(3, 0, 8.5),
   rooftop: new THREE.Vector3(-0.3, 0, 7),
   filter: new THREE.Vector3(1.4, 0, 7.2),
   school: new THREE.Vector3(-6, 0, 8.2),
   recharge: new THREE.Vector3(7.5, 0, 7.2),
-  storm: new THREE.Vector3(0, 0, 9.6),
-  summer: new THREE.Vector3(0, 0, 7.4),
-  finale: new THREE.Vector3(1, 0, 6.8),
+  // Far enough back to have the pond, both tanks and the pit in view between the boards.
+  storm: new THREE.Vector3(-2, 0, 12.4),
+  summer: new THREE.Vector3(0, 0, 10.5),
+  finale: new THREE.Vector3(1, 0, 8),
 };
+
+/** How far from the eye a carried piece floats, so long parts stay in view at their stage's scale. */
+const CARRY_DISTANCE: Partial<Record<RainwaterStageId, number>> = { school: 8, recharge: 5 };
+/** Big parts are shown smaller on the table and in the hand, and full size once fitted. */
+const REST_SCALE: Record<string, number> = { 'school-tank': 0.6, 'large-stones': 0.3, 'small-stones': 0.3, 'pit-sand': 0.3 };
+const CARRY_SCALE: Record<string, number> = {
+  'school-gutter': 0.5,
+  'school-pipe': 0.7,
+  'school-tank': 0.6,
+  'large-stones': 0.5,
+  'small-stones': 0.5,
+  'pit-sand': 0.5,
+};
+/** An opened valve spins one full turn and stops with its lever upright. */
+const VALVE_OPEN_ANGLE = Math.PI * 2.5;
+const VALVE_TURN_SECONDS = 0.6;
 
 const STORM_TARGETS: { id: StormTarget; label: string; colour: number; channelEnd: THREE.Vector3; labelAt: THREE.Vector3 }[] = [
   { id: 'houseTank', label: '1 House', colour: 0x3fb6e8, channelEnd: new THREE.Vector3(3.05, 0.1, 3.2), labelAt: new THREE.Vector3(3.05, 2.75, 2.46) },
@@ -191,6 +222,39 @@ function benchGeometry() {
   return mergeGeometries(parts)!;
 }
 
+/** A square drain mouth with bars, merged into one draw call. */
+function grateGeometry() {
+  const parts = [new THREE.BoxGeometry(0.7, 0.04, 0.5).translate(0, 0.02, 0)];
+  for (const x of [-0.26, -0.13, 0, 0.13, 0.26]) parts.push(new THREE.BoxGeometry(0.05, 0.07, 0.5).translate(x, 0.06, 0));
+  return mergeGeometries(parts)!;
+}
+
+/** The names of the four valves on one board, drawn in one go; each stands over its valve. */
+function makeLabelStrip(targets: readonly { label: string; colour: number }[]): THREE.Mesh | null {
+  const context = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+  if (!context) return null;
+  const { canvas } = context;
+  [canvas.width, canvas.height] = [1024, 104];
+  targets.forEach(({ label, colour }, i) => {
+    context.fillStyle = 'rgb(8,47,73)';
+    context.fillRect(i * 256 + 5, 0, 246, 104);
+    context.fillStyle = `#${colour.toString(16).padStart(6, '0')}`;
+    context.fillRect(i * 256 + 5, 90, 246, 14);
+    context.fillStyle = '#ffffff';
+    context.font = '900 56px sans-serif';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(label, i * 256 + 128, 48, 234);
+  });
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  const names = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.284), new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: false }));
+  // The floating names of the stores behind must not cover these.
+  names.renderOrder = 21;
+  return names;
+}
+
 function makeLabel(text: string, colour: number): THREE.Object3D {
   if (typeof document === 'undefined') return new THREE.Object3D();
   const canvas = document.createElement('canvas');
@@ -211,9 +275,36 @@ function makeLabel(text: string, colour: number): THREE.Object3D {
   const sprite = new THREE.Sprite(
     new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true, fog: false }),
   );
-  sprite.scale.set(1.6, 0.45, 1);
+  sprite.scale.set(2.3, 0.65, 1);
   sprite.renderOrder = 20;
   return sprite;
+}
+
+/** The lettering on the school's signboard, which is blank in the model. */
+function makeSchoolSign() {
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.3, 0.26),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }),
+  );
+  sign.name = 'school-sign';
+  if (typeof document === 'undefined') return sign;
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 116;
+  const context = canvas.getContext('2d');
+  if (!context) return sign;
+  context.fillStyle = '#0f3f86';
+  context.fillRect(0, 0, 1024, 116);
+  context.fillStyle = '#ffffff';
+  context.font = 'bold 84px sans-serif';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText('SUNDARGRAM SCHOOL', 512, 62);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  sign.material.map = texture;
+  return sign;
 }
 
 export async function createRainwaterScene(
@@ -276,11 +367,15 @@ export async function createRainwaterScene(
   m.valve!.position.copy(VALVE_POSITION);
   m.valve!.name = 'first-flush-valve';
   m.school!.position.copy(SCHOOL);
+  const schoolSign = makeSchoolSign();
+  schoolSign.position.set(SCHOOL.x, 2.82, SCHOOL.z + 2.07);
+  root.add(schoolSign);
   m.cutaway!.position.copy(CUTAWAY);
   m.pond!.position.copy(POND);
   m.crops!.position.copy(FIELD);
   m.station!.position.copy(STATION);
   m.badge!.position.copy(BADGE_SPOT);
+  m.badge!.scale.setScalar(BADGE_SCALE);
   const goats = [m.goat!, m.goat!.clone()];
   goats[0]!.position.set(-3.3, 0, 3.15);
   goats[1]!.position.set(-2.2, 0, 4.0);
@@ -446,9 +541,17 @@ export async function createRainwaterScene(
   addSocket('school-gutter-socket', geometry(new THREE.BoxGeometry(8.1, 0.26, 0.28)), SCHOOL_GUTTER);
   addSocket('school-pipe-socket', geometry(new THREE.BoxGeometry(0.34, 2.6, 0.34)), SCHOOL_PIPE);
   addSocket('school-tank-socket', geometry(new THREE.CylinderGeometry(1.03, 1.03, 0.2, 16)), new THREE.Vector3(SUMP.x, 1.03, SUMP.z));
-  addPiece('school-gutter', m.schoolGutter!, new THREE.Vector3(-10, 0.14, 3.7));
-  addPiece('school-pipe', m.schoolPipe!, new THREE.Vector3(-6.4, 1.3, 3.5));
-  addPiece('school-tank', m.schoolCover!, new THREE.Vector3(-7.4, TABLE_TOP_Y, 3.9));
+  // The long gutter lies on the grass by the wall and the pipe stands beside the table, both clear of it.
+  addPiece('school-gutter', m.schoolGutter!, new THREE.Vector3(-10, 0.62, 2.9));
+  // Two blocks hold the long gutter up, clear of the uneven grass.
+  const gutterStands = new THREE.Mesh(
+    geometry(mergeGeometries([-12.6, -8.4].map(x => new THREE.BoxGeometry(0.3, 0.9, 0.4).translate(x, 0.1, 2.9)))),
+    new THREE.MeshStandardMaterial({ color: 0x8a4a2a, flatShading: true }),
+  );
+  gutterStands.visible = false;
+  root.add(gutterStands);
+  addPiece('school-pipe', m.schoolPipe!, new THREE.Vector3(-6.3, 1.1, 4.4));
+  addPiece('school-tank', m.schoolCover!, TABLES.school!.clone().setY(TABLE_TOP_Y));
   addRibbon(
     'school-gutter-socket',
     new THREE.LineCurve3(
@@ -462,13 +565,13 @@ export async function createRainwaterScene(
   const pitShape = geometry(new THREE.BoxGeometry(1.36, 0.34, 1.12));
   (
     [
-      ['large-stones', m.largeStones!, 'pit-bottom', 0.62, 1.62],
-      ['small-stones', m.smallStones!, 'pit-middle', 1.0, 1.25],
-      ['pit-sand', m.pitSand!, 'pit-top', 1.38, 0.88],
+      ['large-stones', m.largeStones!, 'pit-bottom', 0.62, 0.43],
+      ['small-stones', m.smallStones!, 'pit-middle', 1.0, 0],
+      ['pit-sand', m.pitSand!, 'pit-top', 1.38, -0.43],
     ] as const
-  ).forEach(([pieceId, model, socketId, y, restY]) => {
+  ).forEach(([pieceId, model, socketId, y, restX]) => {
     addSocket(socketId, pitShape, new THREE.Vector3(CUTAWAY.x, y, CUTAWAY.z + 0.35));
-    addPiece(pieceId, model, new THREE.Vector3(TABLES.recharge!.x, restY, TABLES.recharge!.z));
+    addPiece(pieceId, model, new THREE.Vector3(TABLES.recharge!.x + restX, TABLE_TOP_Y + 0.05, TABLES.recharge!.z + 0.2));
   });
 
   const tankStream = createFlowRibbon(
@@ -507,40 +610,83 @@ export async function createRainwaterScene(
   );
   root.add(pitTrickle.object);
 
-  // The lost rain: roof to road to drain, with one big raindrop to follow.
-  const lostCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.2, 2.62, 2.42),
-    new THREE.Vector3(-0.2, 0.06, 2.9),
-    new THREE.Vector3(-0.6, 0.05, 4.4),
-    new THREE.Vector3(-2.5, 0.05, 5.45),
-  ]);
-  const lostStream = createFlowRibbon(lostCurve, { width: 0.14, color: 0x8fd2f2, reducedMotion });
+  // The lost rain: off the roof edge, across the yard (left of the door and its rangoli),
+  // then along the roadside drain and down the grate, with one big raindrop to follow.
+  const lostCurve = new THREE.CatmullRomCurve3(
+    [
+      new THREE.Vector3(-1.45, 2.62, 2.6),
+      new THREE.Vector3(-1.45, 0.3, 3.0),
+      new THREE.Vector3(-1.45, 0.07, 3.3),
+      new THREE.Vector3(-1.4, 0.07, 4.9),
+      new THREE.Vector3(-1.0, 0.08, 5.42),
+      new THREE.Vector3(1.5, 0.08, 5.45),
+      new THREE.Vector3(DRAIN_GRATE.x, 0.08, DRAIN_GRATE.z),
+    ],
+    false,
+    'centripetal',
+  );
+  const lostStream = createFlowRibbon(lostCurve, { width: 0.2, color: 0x3fb6ff, reducedMotion, segments: 80 });
   root.add(lostStream.object);
+  const grate = flatMesh(grateGeometry(), 0x15181c);
+  grate.name = 'drain-grate';
+  grate.position.copy(DRAIN_GRATE);
+  root.add(grate);
   const raindrop = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(0.14, 1).scale(1, 1.4, 1),
+    new THREE.IcosahedronGeometry(0.2, 1).scale(1, 1.4, 1),
     new THREE.MeshStandardMaterial({ color: 0x6fc9f2, roughness: 0.15, emissive: 0x124a66 }),
   );
   raindrop.visible = false;
+  raindrop.name = RAINDROP_ID;
   root.add(raindrop);
+
+  const pondMud = new THREE.Mesh(
+    geometry(new THREE.CylinderGeometry(1.45, 1.6, 0.16, 14).translate(0, 0.08, 0)),
+    new THREE.MeshStandardMaterial({ color: 0x6b4426, flatShading: true, roughness: 1 }),
+  );
+  pondMud.position.copy(POND);
+  pondMud.visible = false;
+  root.add(pondMud);
 
   // Storm controls and channels.
   const stormTargets = new Map<string, THREE.Object3D>();
   const stormParts = new THREE.Group();
   root.add(stormParts);
+  /** The four valves and their names, as one board. Seen from above, it is larger, lies over the roof of the stand and leans back. */
+  const valveBoard = new THREE.Group();
+  const boardPlace = new THREE.Vector3(STATION.x, 1.15, STATION.z + 0.1);
+  valveBoard.position.copy(boardPlace);
+  const boardBack = new THREE.Mesh(geometry(new THREE.BoxGeometry(3.1, 1.3, 0.06).translate(0, 0.14, -0.06)), new THREE.MeshStandardMaterial({ color: 0x5b3420, flatShading: true }));
+  boardBack.visible = false;
+  valveBoard.add(boardBack);
+  stormParts.add(valveBoard);
   const channels = new Map<StormTarget, ReturnType<typeof createFlowRibbon>>();
   const valves = new Map<StormTarget, THREE.Object3D>();
   const discGeometry = geometry(new THREE.CircleGeometry(0.07, 12));
+  const leverGeometry = geometry(new THREE.BoxGeometry(0.2, 0.045, 0.02).translate(0.1, 0, 0));
+  const rimGeometry = geometry(new THREE.TorusGeometry(0.17, 0.03, 6, 20));
+  /** One mesh for all the painted parts of a valve, so that a headset draws them in one go. */
+  const painted = (parts: readonly (readonly [THREE.BufferGeometry, THREE.ColorRepresentation, number])[]) => geometry(mergeGeometries(parts.map(([shape, colour, z]) => {
+    const part = shape.clone().translate(0, 0, z);
+    const { r, g, b } = new THREE.Color(colour);
+    part.setAttribute('color', new THREE.BufferAttribute(new Float32Array(Array.from({ length: part.getAttribute('position').count }, () => [r, g, b]).flat()), 3));
+    return part;
+  })));
+  const paint = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const marks = new Map<StormTarget, { mesh: THREE.Mesh; open: THREE.BufferGeometry; shut: THREE.BufferGeometry }>();
   const labelObjects: THREE.Object3D[] = [];
   STORM_TARGETS.forEach(({ id, label, colour, channelEnd, labelAt }, index) => {
     const wheel = m.valve!.clone();
     wheel.position.set(0, 0, 0.02);
-    const disc = new THREE.Mesh(discGeometry, new THREE.MeshBasicMaterial({ color: colour }));
-    disc.position.z = 0.06;
-    const control = group(wheel, disc);
+    // The lever and lit rim show which valve is open: a bare wheel looks the same after a turn.
+    const face = [[discGeometry, colour, 0.06], [leverGeometry, 0xffffff, 0.09]] as const;
+    const [open, shut] = [painted([...face, [rimGeometry, colour, 0.02]]), painted(face)];
+    const mesh = new THREE.Mesh(shut, paint);
+    marks.set(id, { mesh, open, shut });
+    const control = group(wheel, mesh);
     control.name = `valve-${id}`;
-    control.position.set(STATION.x - 1.05 + index * 0.7, 1.15, STATION.z + 0.1);
+    control.position.x = -1.05 + index * 0.7;
     control.scale.setScalar(2);
-    stormParts.add(control);
+    valveBoard.add(control);
     stormTargets.set(`valve-${id}`, control);
     valves.set(id, control);
     const channel = createFlowRibbon(
@@ -559,8 +705,19 @@ export async function createRainwaterScene(
     stormParts.add(sign);
     labelObjects.push(sign);
   });
-  m.leaves!.position.set(STATION.x, 0.1, 6.2);
-  m.leaves!.scale.setScalar(2.2);
+  // Over the valves, the store each one fills.
+  const names = makeLabelStrip(STORM_TARGETS);
+  if (names) {
+    names.position.set(0, 0.63, 0.2);
+    valveBoard.add(names);
+  }
+  // Added after the storm wheels are cloned, so the clones do not get a second lever.
+  const flushLever = new THREE.Mesh(leverGeometry, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  flushLever.position.z = 0.09;
+  m.valve!.add(flushLever);
+  // In front of the valves, where nothing hides them.
+  m.leaves!.position.set(STATION.x, 0.1, STATION.z + 1.7);
+  m.leaves!.scale.setScalar(2.6);
   m.leaves!.name = 'leaf-block';
   stormParts.add(m.leaves!);
   stormTargets.set('leaf-block', m.leaves!);
@@ -575,8 +732,20 @@ export async function createRainwaterScene(
   // The yellow "do this next" arrow, as in the Combustion and Electric Current labs.
   const guide = createGuideArrow({ reducedMotion, size: 5, lift: 0.08 });
   root.add(guide.object);
-  const guideObjects = new Map<string, THREE.Object3D>([...targets, ...stormTargets, [FLUSH_VALVE_ID, m.valve!]]);
+  // A dark edge, so that the arrow stands out on orange earth and yellow leaves too. The headset does without it.
+  const arrowEdge = new THREE.Mesh(
+    geometry(mergeGeometries([
+      new THREE.ConeGeometry(0.05, 0.1, 16).rotateX(Math.PI).translate(0, 0.038, 0),
+      new THREE.CylinderGeometry(0.021, 0.021, 0.085, 8).translate(0, 0.108, 0),
+    ].map(shape => shape.toNonIndexed()))),
+    new THREE.MeshBasicMaterial({ color: 0x2a1505, depthTest: false, transparent: true }),
+  );
+  arrowEdge.renderOrder = 998;
+  arrowEdge.raycast = ignoreRaycast;
+  guide.object.add(arrowEdge);
+  const guideObjects = new Map<string, THREE.Object3D>([...targets, ...stormTargets, [FLUSH_VALVE_ID, m.valve!], [RAINDROP_ID, raindrop], [DRY_FIELD_ID, m.crops!]]);
   let guideId: string | null = null;
+  let seen: SeenFrom = 'wide';
   function pointAt(id: string | null) {
     guideId = id;
     guide.point(id ? guideObjects.get(id) ?? null : null);
@@ -611,6 +780,7 @@ export async function createRainwaterScene(
   let bucketLevel = 0;
   let clarity = DIRTY_CLARITY;
   let lostClock = 0;
+  let dropClock = 0;
   let rainDebt = 0;
   let spillClock = 0;
   let cheerUntil = -1;
@@ -643,6 +813,13 @@ export async function createRainwaterScene(
     tankStream.setClarity(clarity);
   }
 
+  /** The dirty water has been let out, and the tank stays empty until the filter has all its layers. */
+  function tankEmptied() {
+    if (!state || !flushFlowing()) return false;
+    const { placed, sockets } = state.assemblies.filter;
+    return Object.keys(placed).length < sockets.length;
+  }
+
   function flushFlowing() {
     return state !== null && state.stage === 'filter' && state.firstFlushOpen && !waterIsClear(state);
   }
@@ -660,9 +837,19 @@ export async function createRainwaterScene(
     if (table) bench.position.copy(table);
     m.frame!.visible = reached(stage, 'filter');
     m.valve!.visible = reached(stage, 'filter');
-    m.valve!.rotation.z = next.firstFlushOpen ? -Math.PI / 2 : 0;
+    // The house pipe and tank arrive with the Rooftop step, the school tank with the School step.
+    const houseTankHere = reached(stage, 'rooftop');
+    m.downpipe!.visible = tankShell.visible = tankWater.object.visible = houseTankHere;
+    sumpShell.visible = sumpWater.object.visible = reached(stage, 'school');
+    grate.visible = stage === 'rainy-day';
+    if (stage === 'rainy-day' && !next.observedRunoff) {
+      raindrop.position.copy(lostCurve.getPointAt(0));
+      raindrop.visible = true;
+    }
+    if (!rainingNow) rain.clear();
     m.station!.visible = stage === 'storm';
     m.badge!.visible = stage === 'finale';
+    gutterStands.visible = stage === 'school' && Object.keys(assemblies.school.placed).every(id => id !== 'school-gutter-socket');
     summer.visible = stage === 'summer' || stage === 'finale';
 
     for (const activeStage of ASSEMBLY_STAGES) {
@@ -679,6 +866,7 @@ export async function createRainwaterScene(
         if (pieceId) {
           const piece = pieceTargets.get(pieceId)!;
           piece.position.copy(socketPositions.get(socketId)!);
+          piece.scale.setScalar(1);
           piece.visible = true;
         }
         ribbons.get(socketId)?.setFlow(pieceId !== undefined && rainingNow ? 1 : 0);
@@ -688,7 +876,9 @@ export async function createRainwaterScene(
         if (placedPieces.has(pieceId)) continue;
         const piece = pieceTargets.get(pieceId)!;
         piece.visible = stage === activeStage;
-        if (assembly.picked !== pieceId) piece.position.copy(restPositions.get(pieceId)!);
+        const carried = assembly.picked === pieceId;
+        piece.scale.setScalar((carried ? CARRY_SCALE : REST_SCALE)[pieceId] ?? 1);
+        if (!carried) piece.position.copy(restPositions.get(pieceId)!);
       }
     }
     flushStream.setFlow(flushFlowing() ? 1 : 0);
@@ -708,6 +898,8 @@ export async function createRainwaterScene(
   function applyStorm(next: StormState | null) {
     storm = next;
     stormParts.visible = next !== null;
+    // The filter's own lever has nothing to do in the storm.
+    flushLever.visible = next === null;
     for (const [id, target] of stormTargets) {
       target.visible = next !== null && (id !== 'leaf-block' || next.blocked);
     }
@@ -716,7 +908,8 @@ export async function createRainwaterScene(
         channels.get(id)!.setFlow(flowingChannel() === id ? 1 : 0);
         const active = next.active === id;
         valves.get(id)!.scale.setScalar(active ? 2.5 : 2);
-        valves.get(id)!.rotation.z = active ? -Math.PI / 2 : 0;
+        const { mesh, open, shut } = marks.get(id)!;
+        mesh.geometry = active ? open : shut;
       }
     }
     setPours();
@@ -739,7 +932,7 @@ export async function createRainwaterScene(
       const routed = inStorm ? flowingChannel() : null;
       for (const id of Object.keys(pourStreams) as PourTarget[]) {
         const built = isAssemblySolved(state.assemblies[pourBuilt[id]]);
-        const flowing = built && (inStorm ? routed === id : raining(state.stage));
+        const flowing = built && !(id === 'houseTank' && tankEmptied()) && (inStorm ? routed === id : raining(state.stage));
         if (flowing) pouring.add(id);
       }
     }
@@ -784,6 +977,15 @@ export async function createRainwaterScene(
   function update(dt: number, viewer?: THREE.Vector3) {
     time += dt;
     guide.update(dt);
+    // The storm is seen from above on every flat screen, so there the arrow leans back to face the camera.
+    const above = state?.stage === 'storm' && seen !== 'headset';
+    guide.object.scale.setScalar(seen === 'tall' && (above || state?.stage === 'drought') ? 8 : above ? 6.5 : 5);
+    guide.object.rotation.x = above ? (seen === 'tall' ? TALL_LEAN : -0.68) : 0;
+    const turn = (VALVE_OPEN_ANGLE * dt) / VALVE_TURN_SECONDS;
+    m.valve!.rotation.z = approach(m.valve!.rotation.z, state?.firstFlushOpen ? VALVE_OPEN_ANGLE : 0, turn);
+    for (const [id, valve] of valves) {
+      valve.rotation.z = approach(valve.rotation.z, storm?.active === id ? VALVE_OPEN_ANGLE : 0, turn);
+    }
     pixiSpeakingFor = Math.max(0, pixiSpeakingFor - dt);
     pixi.setSpeaking(pixiSpeakingFor > 0);
     const face = pixiFace();
@@ -808,25 +1010,27 @@ export async function createRainwaterScene(
       // Tanks rise as systems come online, then the storm tops them up.
       const clear = waterIsClear(state);
       if (isAssemblySolved(assemblies.rooftop)) {
-        if (clear && clarity < 1) {
+        if (tankEmptied()) {
+          tankLevel = approach(tankLevel, 0, dt / DRAIN_SECONDS);
+        } else if (clear && clarity < 1) {
           // Filtering cannot clean what is already in the tank: empty it first.
           tankLevel = approach(tankLevel, 0, dt / DRAIN_SECONDS);
           if (tankLevel <= 0) clarity = 1;
         } else if (!clear) {
           clarity = approach(clarity, DIRTY_CLARITY, dt / CLEARING_SECONDS);
         }
-        if (!clear || clarity >= 1) {
+        if (!tankEmptied() && (!clear || clarity >= 1)) {
           const goal = Math.min(1, (clear ? 0.5 : DIRTY_FILL) + stormShare('houseTank') * 0.5);
           tankLevel = approach(tankLevel, Math.max(goal, tankLevel), dt / HOUSE_FILL_SECONDS);
         }
         tankWater.setClarity(clarity);
         tankStream.setClarity(clear ? 1 : DIRTY_CLARITY);
-      }
+      } else tankLevel = 0;
       tankWater.setFill(tankLevel);
       if (isAssemblySolved(assemblies.school)) {
         const goal = Math.min(1, 0.5 + stormShare('schoolTank') * 0.5);
         schoolLevel = approach(schoolLevel, Math.max(goal, schoolLevel), dt / SCHOOL_FILL_SECONDS);
-      }
+      } else schoolLevel = 0;
       sumpWater.setFill(schoolLevel);
 
       const groundGoal = isAssemblySolved(assemblies.recharge)
@@ -846,6 +1050,13 @@ export async function createRainwaterScene(
               : 0.5 + stormShare('pond') * 0.5;
       pond = approach(pond, pondGoal, settle);
       pondWater.setFill(pond);
+      // As it dries, bare mud comes up and only a brown puddle is left in the middle.
+      const dried = 1 - THREE.MathUtils.smoothstep(pond, 0.1, 0.34);
+      pondMud.visible = dried > 0;
+      pondMud.scale.y = Math.max(dried, 0.001);
+      pondWater.object.position.y = 0.03 + dried * 0.13;
+      pondWater.object.scale.x = pondWater.object.scale.z = 1 - dried * 0.62;
+      pondWater.setClarity(1 - dried * 0.75);
 
       const garden = state.allocated.garden / SUMMER_NEEDS.garden;
       const cropGoal =
@@ -858,7 +1069,9 @@ export async function createRainwaterScene(
               : 0.7;
       crops = approach(crops, cropGoal, settle);
       m.crops!.scale.y = 0.35 + crops * 0.65;
-      for (const material of cropMaterials) material.color.setRGB(1, 0.72 + crops * 0.28, 0.45 + crops * 0.55);
+      // In the drought the green turns to straw.
+      const parched = THREE.MathUtils.clamp((0.45 - crops) / 0.3, 0, 1);
+      for (const material of cropMaterials) material.color.setRGB(1 + parched * 0.75, 0.72 + crops * 0.28, 0.45 + crops * 0.55 - parched * 0.1);
 
       troughLevel = approach(troughLevel, state.allocated.animals / SUMMER_NEEDS.animals, settle);
       trough.setFill(troughLevel);
@@ -867,11 +1080,18 @@ export async function createRainwaterScene(
 
       if (stage === 'rainy-day' && state.observedRunoff) {
         lostClock = reducedMotion ? LOST_COUNT_SECONDS : Math.min(LOST_COUNT_SECONDS, lostClock + dt);
-        const progress = (lostClock / LOST_COUNT_SECONDS) % 1;
-        raindrop.visible = !reducedMotion && lostClock < LOST_COUNT_SECONDS;
-        if (raindrop.visible) raindrop.position.copy(lostCurve.getPoint(progress));
+        // The drop keeps making the trip, so a child who looked away can still follow one.
+        dropClock += dt;
+        raindrop.visible = !reducedMotion;
+        if (raindrop.visible) {
+          raindrop.position.copy(lostCurve.getPointAt((dropClock / LOST_COUNT_SECONDS) % 1));
+          raindrop.position.y += 0.12;
+        }
       } else {
-        raindrop.visible = false;
+        // Until it is followed, the drop waits on the roof edge.
+        dropClock = 0;
+        raindrop.visible = stage === 'rainy-day';
+        raindrop.position.copy(lostCurve.getPointAt(0));
       }
     }
 
@@ -913,7 +1133,11 @@ export async function createRainwaterScene(
     flash = Math.max(0, flash - dt * 4);
     lighting.setFlash(flash);
 
-    if (!reducedMotion && m.badge!.visible) m.badge!.rotation.y = time * 0.9;
+    // The badge faces the child and only sways, so it is never seen edge-on.
+    if (m.badge!.visible) {
+      const facing = viewer ? Math.atan2(viewer.x - BADGE_SPOT.x, viewer.z - BADGE_SPOT.z) : 0;
+      m.badge!.rotation.y = facing + (reducedMotion ? 0 : Math.sin(time * 1.2) * 0.3);
+    }
   }
 
   return {
@@ -923,6 +1147,23 @@ export async function createRainwaterScene(
     pointAt,
     pixiSpeak,
     pixi: pixi.root,
+    /** A tall window sees the village from further away, and the storm from above: names, valves and arrow are made to suit. */
+    seenFrom(from: SeenFrom) {
+      const tall = from === 'tall';
+      const size = tall ? TALL_LABELS : 1;
+      for (const name of labelObjects) name.scale.set(2.3 * size, 0.65 * size, 1);
+      // From the child's place in the headset this name would hang behind the valves.
+      labelObjects[0]?.position.copy(STORM_TARGETS[0]!.labelAt).setY(STORM_TARGETS[0]!.labelAt.y + (from === 'headset' ? 1.3 : 0));
+      valveBoard.position.copy(boardPlace);
+      if (tall) valveBoard.position.add(new THREE.Vector3(0, 0.95, 0.35));
+      valveBoard.rotation.x = tall ? TALL_LEAN : 0;
+      valveBoard.scale.setScalar(tall ? 1.55 : 1);
+      boardBack.visible = tall;
+      arrowEdge.visible = from !== 'headset';
+      seen = from;
+    },
+    /** Pixi is left out on a small screen where there is no clear room. */
+    showPixi(on: boolean) { pixiHolder.visible = on; },
     pixiSpot: (stage: RainwaterStageId) => pixiSpots.get(stage)!,
     guideArrow: () => ({ id: guideId, ...guide.state() }),
     update,
@@ -947,7 +1188,14 @@ export async function createRainwaterScene(
     pixiFace,
     flushFlowing,
     spillCount,
-    focusFor: (stage: RainwaterStageId) => FOCI[stage] ?? WIDE_FOCUS,
+    raindrop,
+    houseTankVisible: () => tankShell.visible && m.downpipe!.visible,
+    rainDrops: () => rain.liveCount(),
+    valveAngle: (id: StormTarget) => valves.get(id)!.rotation.z,
+    carryDistance: () => (state && CARRY_DISTANCE[state.stage]) ?? 4,
+    /** `tall` is for a window with room above and below. */
+    focusFor: (stage: RainwaterStageId, observedRunoff = false, tall = false) =>
+      stage === 'storm' && tall ? TALL_STORM_FOCUS : stage === 'rainy-day' && observedRunoff ? RUNOFF_FOCUS : FOCI[stage] ?? WIDE_FOCUS,
     vrSpotFor: (stage: RainwaterStageId) => VR_SPOTS[stage],
     dispose() {
       for (const ribbon of ribbons.values()) ribbon.dispose();
@@ -966,6 +1214,13 @@ export async function createRainwaterScene(
       for (const shape of socketGeometries) shape.dispose();
       socketMaterial.dispose();
       shellMaterial.dispose();
+      schoolSign.material.map?.dispose();
+      if (names) {
+        const material = names.material as THREE.MeshBasicMaterial;
+        material.map?.dispose();
+        material.dispose();
+        names.geometry.dispose();
+      }
       for (const label of labelObjects) {
         const sprite = label as THREE.Sprite;
         sprite.material?.map?.dispose();

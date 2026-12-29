@@ -1,6 +1,7 @@
 import type {
   LessonSnapshot,
 } from '@xr-school/simulation-runtime';
+import { Default as Glass } from './LessonGlass.stories';
 import SimulationExperienceShell, {
   type ExperiencePreferences,
 } from './SimulationExperienceShell';
@@ -167,4 +168,9 @@ export const LessonControls = {
     confirmRestart: 'Start again from Step 1?',
     steadyActions: true,
   },
+};
+
+/** The shell with the opt-in glass lesson layout in place of the older panels. */
+export const GlassLesson = {
+  args: { ...Default.args, title: 'Sample chapter', glass: Glass.args },
 };

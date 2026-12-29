@@ -2,14 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { isAssemblySolved, type LessonSnapshot } from "@xr-school/simulation-runtime";
+import type { LessonSnapshot } from "@xr-school/simulation-runtime";
 import SimulationExperienceShell, {
   type ExperiencePreferences,
 } from "@/components/simulation-experience/SimulationExperienceShell";
 import SimulationCanvasHost from "@/components/simulation-experience/SimulationCanvasHost";
 import { setLessonAudioSettings } from "@/lib/lessonAudioSettings";
-import { FLUSH_VALVE_ID, rainwaterGuideTarget } from "@/lib/rainwaterGuide";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { createLessonCamera } from "@/lib/lesson-layout/lessonCamera";
+import { frameFor, type Area } from "@/lib/lesson-layout/lessonLayout";
+import { FLUSH_VALVE_ID, RAINDROP_ID, rainwaterGuideTarget } from "@/lib/rainwaterGuide";
 import {
   createRainwaterState,
   narrationKeyFor,
@@ -21,22 +22,19 @@ import {
   rechargedLitres,
   reduceRainwater,
   savedLitres,
-  savedSplit,
   spillingSockets,
   storedLitres,
-  SUMMER_NEEDS,
-  summerShares,
-  summerShortage,
   waterIsClear,
-  type AssemblyStageId,
   type DroughtOption,
   type RainwaterAction,
   type RainwaterStageId,
   type RainwaterState,
   type SummerTarget,
 } from "@/lib/rainwaterLesson";
-import { createRainwaterScene, type RainwaterScene } from "@/lib/rainwaterScene";
+import { BOARDS, pixiBox, viewOf, workOf, type Place } from "@/lib/rainwaterPlaces";
+import { createRainwaterScene, type RainwaterScene, type SeenFrom } from "@/lib/rainwaterScene";
 import { createRainwaterAudio, soundsFor } from "@/lib/rainwaterSounds";
+import { assemblyStageOf, rainwaterView, STAGE_TITLES, STORM_ROUTES } from "@/lib/rainwaterView";
 import {
   STORM,
   clearBlock,
@@ -48,11 +46,7 @@ import {
   type StormState,
   type StormTarget,
 } from "@/lib/rainwaterStorm";
-import {
-  createVrHudPanel,
-  type VrHudButtonId,
-  type VrHudContent,
-} from "@/lib/vr/vrHudPanel";
+import { createLessonBoards, type Asking } from "@/lib/vr/lessonBoards";
 import { createGlbAssetLoader } from "@/lib/world-builder/glbAssets";
 import { watchInterruptions } from "@/lib/world-builder/sessionInterruptions";
 import { createInteractionSystem } from "@/lib/world-builder/interactionSystem";
@@ -93,86 +87,24 @@ const NARRATIONS = [
 const narrationFor = (state: RainwaterState) =>
   NARRATIONS[RAINWATER_NARRATION_KEYS.indexOf(narrationKeyFor(state))]!;
 
-const STAGE_TITLES: Record<RainwaterStageId, string> = {
-  "rainy-day": "The Lost Raindrops",
-  drought: "Journey into Summer",
-  rooftop: "Rooftop Collector",
-  filter: "Filter and First Flush",
-  school: "Save the School's Rain",
-  recharge: "Recharge the Ground",
-  storm: "The Heavy Rain Challenge",
-  summer: "The Return of Summer",
-  finale: "Rainwater Guardian",
-};
-
-const PIECE_LABELS: Record<string, string> = {
-  "gutter-1": "gutter 1",
-  "gutter-2": "gutter 2",
-  "gutter-3": "gutter 3",
-  "gutter-4": "gutter 4",
-  stones: "stones",
-  sand: "sand",
-  charcoal: "charcoal",
-  "school-gutter": "school gutter",
-  "school-pipe": "school pipe",
-  "school-tank": "tank cover",
-  "large-stones": "large stones",
-  "small-stones": "small stones",
-  "pit-sand": "sand",
-};
-
-const SOCKET_LABELS: Record<string, string> = {
-  "gutter-socket-1": "roof edge 1",
-  "gutter-socket-2": "roof edge 2",
-  "gutter-socket-3": "roof edge 3",
-  "gutter-socket-4": "roof edge 4",
-  "filter-top": "top of filter",
-  "filter-middle": "middle of filter",
-  "filter-bottom": "bottom of filter",
-  "school-gutter-socket": "school roof edge",
-  "school-pipe-socket": "pipe run",
-  "school-tank-socket": "big tank",
-  "pit-bottom": "bottom of pit",
-  "pit-middle": "middle of pit",
-  "pit-top": "top of pit",
-};
-
-const DROUGHT_CHOICES: { option: DroughtOption; label: string }[] = [
-  { option: "drain", label: "Let it enter the drains" },
-  { option: "road", label: "Leave it on the roads" },
-  { option: "collect", label: "Collect and store it" },
-];
-
-const SUMMER_CHOICES: { target: SummerTarget; label: string }[] = [
-  { target: "garden", label: "Water the garden" },
-  { target: "animals", label: "Water the animals" },
-  { target: "cleaning", label: "Use for cleaning" },
-];
-
-const STORM_ROUTES: { target: StormTarget; label: string; key: string }[] = [
-  { target: "houseTank", label: "House tank", key: "1" },
-  { target: "schoolTank", label: "School tank", key: "2" },
-  { target: "rechargePit", label: "Recharge pit", key: "3" },
-  { target: "pond", label: "Village pond", key: "4" },
-];
-
 const TITLE = "Rainwater Storage";
 const OBJECTIVE =
   "Join Pixi in Sundargram. Build real rainwater-harvesting systems with your own hands and see how much water you can save before summer returns.";
 /** Hover colour for things you can pick up, as in the Combustion and Electric Current labs. */
 const HIGHLIGHT = 0x7ce7ff;
 const FOCUS_SECONDS = 0.9;
+/** The usual lens, in degrees, and how far the camera may step back to show all of a step in a small window. */
+const LENS = 62;
+const STEP_BACK = 16;
+/** How far a child on a screen may look round, in radians. */
+const LOOK = { side: 0.7, up: 0.35, down: 0.3 };
 /** Rough speaking rate used to keep Pixi "talking" while a narration line plays, as in Electric Current. */
 const WORDS_PER_SECOND = 2.6;
 
-function assemblyStageOf(stage: RainwaterStageId): AssemblyStageId | null {
-  return stage === "rooftop" ||
-    stage === "filter" ||
-    stage === "school" ||
-    stage === "recharge"
-    ? stage
-    : null;
-}
+/** One press of a button on the cards, the bar or a headset board. */
+type Press = (id: string) => void;
+/** Only a browser test has these. */
+interface TestWindow { lessonTest?: object; rainwaterTest?: object }
 
 export default function RainwaterStorageViewer() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -180,7 +112,11 @@ export default function RainwaterStorageViewer() {
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const stateRef = useRef<RainwaterState>(createRainwaterState());
   const worldRef = useRef<RainwaterScene | null>(null);
-  const hudNeedsDrawRef = useRef(true);
+  const startedRef = useRef(false);
+  const clearRef = useRef<Area | null>(null);
+  const lostRef = useRef(0);
+  const lineRef = useRef<string | null>(null);
+  const pressRef = useRef<Press>(() => undefined);
   const stormRef = useRef<StormState | null>(null);
   const audioRef = useRef<ReturnType<typeof createRainwaterAudio> | null>(null);
   const [state, setState] = useState<RainwaterState>(stateRef.current);
@@ -189,7 +125,9 @@ export default function RainwaterStorageViewer() {
   const [vrSupported, setVrSupported] = useState(false);
   const [storm, setStorm] = useState<StormState | null>(null);
   const [lostLitres, setLostLitres] = useState(0);
-  const [reviewing, setReviewing] = useState(false);
+  const [inVr, setInVr] = useState(false);
+  const [lying, setLying] = useState(false);
+  const [problem, setProblem] = useState<string>();
   const [preferenceState, setPreferenceState] = useState<ExperiencePreferences>({
     audio: true,
     subtitles: true,
@@ -200,6 +138,7 @@ export default function RainwaterStorageViewer() {
   const audioSettings = useLessonAudioSettings();
   const caption = useLessonCaption();
   const captionText = caption?.text ?? null;
+  const saying = useSentence(captionText);
   useEffect(() => {
     if (!captionText) return;
     worldRef.current?.pixiSpeak(captionText.split(/\s+/).length / WORDS_PER_SECOND);
@@ -221,7 +160,6 @@ export default function RainwaterStorageViewer() {
     stormRef.current = next;
     worldRef.current?.applyStorm(next);
     setStorm(next);
-    hudNeedsDrawRef.current = true;
   }, []);
 
   const startStorm = useCallback(
@@ -247,9 +185,7 @@ export default function RainwaterStorageViewer() {
     const next = reduceRainwater(before, action);
     if (next === before) return;
     stateRef.current = next;
-    if (next.stage !== before.stage) setReviewing(false);
     worldRef.current?.apply(next);
-    hudNeedsDrawRef.current = true;
     setState(next);
     for (const sound of soundsFor(before, next)) audioRef.current?.play(sound);
     if (next.stage !== "storm" && stormRef.current) {
@@ -265,16 +201,58 @@ export default function RainwaterStorageViewer() {
 
   /** A full restart: Step 1, empty tanks, no storm, nothing built. */
   const restartLesson = useCallback(() => {
-    setReviewing(false);
     stormRef.current = null;
     setStorm(null);
     audioRef.current?.setRain(0);
     worldRef.current?.reset();
     worldRef.current?.applyStorm(null);
+    lostRef.current = 0;
     setLostLitres(0);
     dispatch({ type: "restart" });
   }, [dispatch]);
   restartRef.current = restartLesson;
+
+  /** Every button of the lesson, wherever it is pressed. */
+  const press = useCallback<Press>(
+    (id) => {
+      const [what, which = ""] = id.split(":");
+      const playing = stormRef.current;
+      switch (what) {
+        case "observe":
+          return dispatch({ type: "observe" });
+        case "choose":
+          return dispatch({ type: "choose", option: which as DroughtOption });
+        case "valve":
+          return dispatch({ type: "open-first-flush" });
+        case "pick":
+          return dispatch({ type: "assembly", action: { kind: "pick", pieceId: which } });
+        case "place":
+          return dispatch({ type: "assembly", action: { kind: "place", socketId: which } });
+        case "remove":
+          return dispatch({ type: "assembly", action: { kind: "remove", socketId: which } });
+        case "storm":
+          return startStorm(which === "0.5" ? 0.5 : 1);
+        case "storm-again":
+          return startStorm(playing?.pace ?? 1);
+        case "route":
+          return routeTo(which as StormTarget);
+        case "leaves":
+          return clearLeaves();
+        case "pause":
+          return playing ? publishStorm(setStormPaused(playing, !playing.paused)) : undefined;
+        case "allocate":
+          return dispatch({ type: "allocate", target: which as SummerTarget });
+        case "drink":
+          return dispatch({ type: "try-drinking" });
+        case "restart":
+          return restartRef.current();
+        case "retry":
+          return dispatch({ type: "retry-storm" });
+      }
+    },
+    [clearLeaves, dispatch, publishStorm, routeTo, startStorm],
+  );
+  pressRef.current = press;
 
   useEffect(() => {
     (navigator as Navigator & {
@@ -309,19 +287,13 @@ export default function RainwaterStorageViewer() {
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(
-      62,
+      LENS,
       mount.clientWidth / mount.clientHeight,
       0.05,
       200,
     );
     camera.position.set(0.1, 2.1, 8.9);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(1.15, 1.5, 1.2);
-    controls.enableDamping = true;
-    controls.minDistance = 2.5;
-    controls.maxDistance = 22;
-    controls.maxPolarAngle = Math.PI / 2 - 0.03;
+    const view = createLessonCamera(camera, mount, { reducedMotion });
 
     const controllers = [
       renderer.xr.getController(0),
@@ -342,11 +314,13 @@ export default function RainwaterStorageViewer() {
       controller.addEventListener("selectstart", onControllerSelect);
     });
 
-    const hud = createVrHudPanel({ scene });
+    const boards = createLessonBoards(scene);
+    let asking: Asking = null;
 
     const carryPoint = new THREE.Vector3();
     const carryDirection = new THREE.Vector3();
     const pointer = new THREE.Vector2();
+    const carryPointer = new THREE.Vector2();
     const pointerCaster = new THREE.Raycaster();
     const onPointerMove = (event: PointerEvent) => {
       const bounds = renderer.domElement.getBoundingClientRect();
@@ -356,6 +330,33 @@ export default function RainwaterStorageViewer() {
       );
     };
     renderer.domElement.addEventListener("pointermove", onPointerMove);
+
+    // Dragging the scene looks round a little; the view comes back with the next step.
+    const look = { yaw: 0, pitch: 0 };
+    let looking: { id: number; x: number; y: number } | null = null;
+    const onLookStart = (event: PointerEvent) => {
+      onPointerMove(event);
+      if (!looking && event.button === 0) looking = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    };
+    const onLook = (event: PointerEvent) => {
+      if (looking?.id !== event.pointerId) return;
+      look.yaw = THREE.MathUtils.clamp(look.yaw + (event.clientX - looking.x) * 0.0025, -LOOK.side, LOOK.side);
+      look.pitch = THREE.MathUtils.clamp(look.pitch + (event.clientY - looking.y) * 0.0025, -LOOK.down, LOOK.up);
+      looking = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    };
+    const onLookEnd = (event: PointerEvent) => {
+      if (looking?.id === event.pointerId) looking = null;
+    };
+    renderer.domElement.addEventListener("pointerdown", onLookStart);
+    window.addEventListener("pointermove", onLook);
+    window.addEventListener("pointerup", onLookEnd);
+    window.addEventListener("pointercancel", onLookEnd);
+
+    /** The part of the lesson no panel covers, in pixels. */
+    const clearArea = (): Area | null =>
+      clearRef.current ?? (startedRef.current ? frameFor(mount.clientWidth, mount.clientHeight).clear : null);
+    /** How far the camera has stepped back from where the stage puts it. */
+    let steppedBack = 0;
     const getCarryPoint = () => {
       if (renderer.xr.isPresenting) {
         activeController.updateMatrixWorld(true);
@@ -365,26 +366,63 @@ export default function RainwaterStorageViewer() {
           .transformDirection(activeController.matrixWorld);
         return carryPoint.addScaledVector(carryDirection, 2);
       }
-      pointerCaster.setFromCamera(pointer, camera);
-      return carryPoint
+      // Keep the piece in the clear part and out of the ground.
+      const [w, h] = [mount.clientWidth, mount.clientHeight];
+      const area = clearArea() ?? { left: 0, right: w, top: 0, bottom: h };
+      carryPointer.set(
+        THREE.MathUtils.clamp(pointer.x, (area.left / w) * 2 - 1, (area.right / w) * 2 - 1),
+        THREE.MathUtils.clamp(pointer.y, 1 - (area.bottom / h) * 2, 1 - ((area.top + h * 0.08) / h) * 2),
+      );
+      pointerCaster.setFromCamera(carryPointer, camera);
+      carryPoint
         .copy(pointerCaster.ray.origin)
-        .addScaledVector(pointerCaster.ray.direction, 4);
+        .addScaledVector(pointerCaster.ray.direction, (worldRef.current?.carryDistance() ?? 4) + steppedBack);
+      carryPoint.y = Math.max(0.3, carryPoint.y);
+      return carryPoint;
     };
 
     let socketInput: SocketInput | null = null;
-    const continueOrComplain = () => dispatch({ type: "continue" });
+    /** A storm that runs is not thrown away by one press; a paused one may be left. */
+    const stormRuns = () => stormRef.current !== null && !stormResult(stormRef.current).finished;
+    const goOn = () => {
+      if (!stormRuns()) dispatch({ type: "continue" });
+    };
+    const goBack = () => {
+      if (!stormRuns() || stormRef.current!.paused) dispatch({ type: "back" });
+    };
+    /** While a question waits for its answer, so does the storm. */
+    let heldByQuestion = false;
+    const ask = (what: Asking) => {
+      if (what && stormRuns() && !stormRef.current!.paused) {
+        heldByQuestion = true;
+        publishStorm(setStormPaused(stormRef.current!, true));
+      } else if (!what && heldByQuestion) {
+        heldByQuestion = false;
+        if (stormRef.current) publishStorm(setStormPaused(stormRef.current, false));
+      }
+      asking = what;
+    };
 
-    const hudActions: Partial<Record<VrHudButtonId, () => void>> = {
-      previous: () => dispatch({ type: "back" }),
-      next: continueOrComplain,
-      replay: () =>
-        playNarration(narrationFor(stateRef.current)),
-      exit: () => void renderer.xr.getSession()?.end(),
-      restart: () => restartRef.current(),
-      help: () => dispatch({ type: "try-drinking" }),
-      "choice-a": () => hudChoice(stateRef.current, 0, dispatch, startStorm),
-      "choice-b": () => hudChoice(stateRef.current, 1, dispatch, startStorm),
-      "choice-c": () => hudChoice(stateRef.current, 2, dispatch, startStorm),
+    const pressBoard = (button: string) => {
+      if (button === "nav:restart") ask("restart");
+      else if (button === "nav:exit") ask("exit");
+      else if (button === "yes" || button === "no") {
+        const what = asking;
+        // On the way out of VR the storm stays paused.
+        if (button === "yes") heldByQuestion = false;
+        ask(null);
+        if (button === "yes" && what === "restart") restartRef.current();
+        if (button === "yes" && what === "exit") void renderer.xr.getSession()?.end();
+      } else if (button === "nav:next") goOn();
+      else if (button === "nav:back") goBack();
+      else if (button.startsWith("answer:")) pressRef.current(button.slice(7));
+    };
+    const controllerRay = new THREE.Ray();
+    const rayOf = (controller: THREE.Object3D) => {
+      controller.updateWorldMatrix(true, false);
+      controllerRay.origin.setFromMatrixPosition(controller.matrixWorld);
+      controllerRay.direction.set(0, 0, -1).transformDirection(controller.matrixWorld);
+      return controllerRay;
     };
 
     const interaction = createInteractionSystem({
@@ -393,8 +431,15 @@ export default function RainwaterStorageViewer() {
       xrControllers: controllers,
       cursor: { hover: "pointer", idle: "grab" },
       onSelect: (id) => {
-        if (id.startsWith("hud:")) {
-          hudActions[id.slice(4) as VrHudButtonId]?.();
+        // The nearest thing wins the trigger, so a piece in front of a board is taken first.
+        if (id.startsWith("board:")) {
+          const button = boards.hit(rayOf(activeController))?.button;
+          if (button) pressBoard(button);
+          return;
+        }
+        if (asking) return;
+        if (id === RAINDROP_ID) {
+          dispatch({ type: "observe" });
           return;
         }
         if (id === FLUSH_VALVE_ID) {
@@ -412,17 +457,19 @@ export default function RainwaterStorageViewer() {
         socketInput?.handleSelect(id);
       },
     });
-    (Object.keys(hud.buttons) as VrHudButtonId[]).forEach((id) =>
-      interaction.register(`hud:${id}`, hud.buttons[id]),
-    );
+    boards.meshes.forEach((mesh, index) => interaction.register(`board:${index}`, mesh));
 
     const questVr = createQuestVrControls({
       renderer,
       scene,
       camera,
       controllers,
-      onPrimary: continueOrComplain,
-      onBack: () => dispatch({ type: "back" }),
+      onPrimary: () => {
+        if (!asking) goOn();
+      },
+      onBack: () => {
+        if (!asking) goBack();
+      },
       onNarrate: () =>
         playNarration(narrationFor(stateRef.current)),
       startPosition: new THREE.Vector3(0, 0, 2.6),
@@ -431,6 +478,8 @@ export default function RainwaterStorageViewer() {
         new THREE.Vector2(18, 13),
       ),
       gripExits: false,
+      // Leaving VR is a button on the board, which asks first.
+      buttonsExit: false,
     });
 
     const assets = createGlbAssetLoader(renderer);
@@ -454,6 +503,7 @@ export default function RainwaterStorageViewer() {
       interaction.register(FLUSH_VALVE_ID, world.valve, {
         highlightColor: HIGHLIGHT,
       });
+      interaction.register(RAINDROP_ID, world.raindrop, { highlightColor: HIGHLIGHT });
       for (const [id, object] of world.stormTargets) {
         interaction.register(id, object, { highlightColor: HIGHLIGHT });
       }
@@ -482,13 +532,154 @@ export default function RainwaterStorageViewer() {
     const clock = new THREE.Clock();
     let lastStatsAt = 0;
     let lastStormUiAt = 0;
-    let lastLost = 0;
+    let lastLostUiAt = 0;
+    // ---------------------------------------------------------------- the camera of a flat screen
     type Focus = { position: THREE.Vector3; target: THREE.Vector3 };
-    let focusedStage: RainwaterStageId = stateRef.current.stage;
-    let focusFrom: Focus | null = null;
-    let focusTo: Focus | null = null;
-    let focusTime = 0;
+    interface Shown { focus: Focus; work: readonly Place[] }
+    const standing: Focus = { position: camera.position.clone(), target: new THREE.Vector3(1.15, 1.5, 1.2) };
+    let shown: Shown | null = null;
+    /** The work the camera is fitted to now; on the way to a new step it slides from the old places to the new. */
+    let fittedTo: readonly Place[] = [];
+    let glide: { from: Focus; work: readonly Place[]; look: { yaw: number; pitch: number }; t: number } | null = null;
+    const works = new Map<string, readonly Place[]>();
+    /** What must stay clear: the work, and Pixi too where the window has the room. */
+    const workNow = (world: RainwaterScene, { stage, observedRunoff }: RainwaterState): readonly Place[] => {
+      const roomy = frameFor(mount.clientWidth, mount.clientHeight).kind === "cards";
+      const key = `${stage} ${observedRunoff} ${roomy}`;
+      const known = works.get(key);
+      if (known) return known;
+      const work = viewOf(stage, observedRunoff);
+      const all = roomy ? [...work, ...pixiBox(world.pixiSpot(stage).position.toArray())] : work;
+      works.set(key, all);
+      return all;
+    };
+    const mixed = (from: readonly Place[], to: readonly Place[], t: number): readonly Place[] =>
+      t >= 1 || from.length === 0
+        ? to
+        : Array.from({ length: Math.max(from.length, to.length) }, (_, i): Place => {
+            const [a, b] = [from[i % from.length]!, to[i % to.length]!];
+            return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+          });
+    const onPage = new THREE.Vector3();
+    const toPage = (place: THREE.Vector3): [number, number] => {
+      onPage.copy(place).project(camera);
+      return [((onPage.x + 1) / 2) * mount.clientWidth, ((1 - onPage.y) / 2) * mount.clientHeight];
+    };
+    const corner = new THREE.Vector3();
+    let seenFrom: SeenFrom = "wide";
+    const frameScene = (world: RainwaterScene, delta: number, jump: boolean) => {
+      const now = stateRef.current;
+      const tall = mount.clientHeight > mount.clientWidth * 0.9;
+      const focus = world.focusFor(now.stage, now.observedRunoff, tall);
+      const from = tall ? "tall" : "wide";
+      if (from !== seenFrom) world.seenFrom((seenFrom = from));
+      const work = workNow(world, now);
+      if (!shown || shown.focus !== focus || shown.work !== work) {
+        const newStep = shown?.focus !== focus || shown.work.length === work.length;
+        if (shown && newStep && !jump && !reducedMotion) {
+          glide = {
+            from: { position: standing.position.clone(), target: standing.target.clone() },
+            work: fittedTo,
+            look: { ...look },
+            t: 0,
+          };
+        } else {
+          glide = null;
+          jump = true;
+          if (newStep) look.yaw = look.pitch = 0;
+        }
+        shown = { focus, work };
+      }
+      let t = 1;
+      if (glide) {
+        glide.t = Math.min(1, glide.t + delta / FOCUS_SECONDS);
+        t = THREE.MathUtils.smoothstep(glide.t, 0, 1);
+        look.yaw = glide.look.yaw * (1 - t);
+        look.pitch = glide.look.pitch * (1 - t);
+        standing.position.lerpVectors(glide.from.position, focus.position, t);
+        standing.target.lerpVectors(glide.from.target, focus.target, t);
+        fittedTo = mixed(glide.work, work, t);
+      } else {
+        standing.position.copy(focus.position);
+        standing.target.copy(focus.target);
+        fittedTo = work;
+      }
+      if (glide || jump) view.stand(standing.position.toArray(), standing.target.toArray());
+      view.setClear(clearArea());
+      view.frame({ step: "lesson", work: fittedTo, wide: LENS, back: STEP_BACK }, glide !== null || jump);
+      if (glide && glide.t >= 1) glide = null;
+      camera.rotation.set(view.base.x + look.pitch, view.base.y + look.yaw, 0, "YXZ");
+      camera.updateMatrixWorld();
+      steppedBack = camera.position.distanceTo(standing.position);
+      // On a small screen Pixi may find no clear room, and is better out of view than half behind a panel.
+      const area = clearArea();
+      if (!glide && look.yaw === 0 && look.pitch === 0) {
+        world.showPixi(!area || pixiBox(world.pixiSpot(now.stage).position.toArray()).every((place) => {
+          const [x, y] = toPage(corner.set(...place));
+          return x > area.left && x < area.right && y > area.top && y < area.bottom;
+        }));
+      }
+    };
+
+    // ---------------------------------------------------------------- the boards of a headset
+    const eye = new THREE.Vector3();
+    const gaze = new THREE.Vector3();
+    /** Where the boards were stood, and which way the child faced. */
+    const stoodAt = new THREE.Vector3();
+    let stoodFacing = 0;
+    let boardsDue = false;
+    let waited = 0;
+    let lostFor = 0;
+    let told = "";
+    let boardsDrawnAt = -1;
+    let drawnFrom: readonly unknown[] = [];
+    const headingNow = () => {
+      camera.getWorldDirection(gaze);
+      return THREE.MathUtils.radToDeg(Math.atan2(gaze.x, -gaze.z));
+    };
+    const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+    const placeBoards = (facing: number) => {
+      camera.getWorldPosition(eye);
+      boards.place(eye, facing, BOARDS[stateRef.current.stage]);
+      stoodAt.copy(eye);
+      stoodFacing = facing;
+      boardsDue = false;
+      waited = 0;
+      lostFor = 0;
+    };
+    const updateBoards = (delta: number, elapsed: number) => {
+      // The headset tells where the child is a few frames after VR starts.
+      if (boardsDue && (camera.position.y > 0.3 || (waited += 1) > 40)) placeBoards(0);
+      camera.getWorldPosition(eye);
+      camera.getWorldDirection(gaze);
+      const read = boards.meshes.find((mesh) => mesh.position.clone().sub(eye).angleTo(gaze) < THREE.MathUtils.degToRad(25));
+      const reading = read !== undefined;
+      /** A board that hangs clear of the work may be read in peace; one in front of the work moves away. */
+      const clear = read !== undefined && read.position.clone().sub(eye).angleTo(gaze) < THREE.MathUtils.degToRad(15) && apart(0, THREE.MathUtils.radToDeg(Math.atan2(read.position.x - eye.x, eye.z - read.position.z))) > 30;
+      // Boards the child has walked or turned away from come along, once they have stood there for a moment.
+      // The work is straight ahead, so once the child faces it again the boards go back to its sides.
+      const back = stoodFacing !== 0 && apart(0, headingNow()) < 45 && !clear;
+      const left = back || eye.distanceTo(stoodAt) > 0.9 || Math.abs(eye.y - stoodAt.y) > 0.2 || (apart(stoodFacing, headingNow()) > 78 && !reading);
+      lostFor = left && !boardsDue ? lostFor + delta : 0;
+      if (lostFor > (back ? 0.4 : 0.9)) placeBoards(back ? 0 : apart(stoodFacing, headingNow()) > 78 ? headingNow() : stoodFacing);
+      // What the child does shows at once. The storm and the lost rain change all the time; twice a second is enough to read.
+      const from = [stateRef.current, asking, lineRef.current, stormRef.current?.active, stormRef.current?.blocked, stormRef.current?.paused, stormRef.current, lostRef.current];
+      const changed = from.findIndex((value, i) => value !== drawnFrom[i]);
+      if (changed >= 0 && (changed < 6 || elapsed - boardsDrawnAt >= 0.5)) {
+        boardsDrawnAt = elapsed;
+        drawnFrom = from;
+        const layout = rainwaterView({ state: stateRef.current, storm: stormRef.current, lost: lostRef.current, line: lineRef.current, vr: true });
+        boards.setContent(layout, asking);
+        if (layout.host.said && layout.host.words !== told) {
+          for (const { gamepad } of renderer.xr.getSession()?.inputSources ?? []) void gamepad?.hapticActuators?.[0]?.pulse?.(0.3, 60)?.catch?.(() => undefined);
+        }
+        told = layout.host.words;
+      }
+      boards.hover(controllers.map((controller) => boards.hit(rayOf(controller))?.button).find(Boolean) ?? null);
+    };
+
     let vrSpotStage: RainwaterStageId | null = null;
+    let wasPresenting = false;
     let guided: string | null = null;
     const viewer = new THREE.Vector3();
     renderer.setAnimationLoop(() => {
@@ -509,18 +700,19 @@ export default function RainwaterStorageViewer() {
           audio.setRain(0);
           setStorm(stepped);
           dispatch({ type: "storm-finished", routedLitres: result.routed });
-          hudNeedsDrawRef.current = true;
         } else if (elapsed - lastStormUiAt >= 0.25) {
           lastStormUiAt = elapsed;
           setStorm(stepped);
-          hudNeedsDrawRef.current = true;
         }
       }
       if (stateRef.current.stage === "rainy-day" && worldRef.current) {
         const lost = worldRef.current.lostLitres();
-        if (lost !== lastLost) {
-          lastLost = lost;
-          setLostLitres(lost);
+        // Told four times a second, so that the page and the boards are not drawn anew every frame.
+        const counted = lost >= 10_000 ? lost : Math.floor(lost / 100) * 100;
+        if (counted !== lostRef.current && (lost === 0 || lost >= 10_000 || elapsed - lastLostUiAt >= 0.25)) {
+          lastLostUiAt = elapsed;
+          lostRef.current = counted;
+          setLostLitres(counted);
         }
       }
       const current = stateRef.current;
@@ -537,40 +729,18 @@ export default function RainwaterStorageViewer() {
         vrSpotStage = current.stage;
         questVr.rig.position.copy(worldRef.current.vrSpotFor(current.stage));
         questVr.rig.rotation.set(0, 0, 0);
+        boardsDue = true;
       } else if (!presenting) {
         vrSpotStage = null;
       }
-      if (focusedStage !== current.stage && worldRef.current && !presenting) {
-        const next = worldRef.current.focusFor(current.stage);
-        const previous = worldRef.current.focusFor(focusedStage);
-        focusedStage = current.stage;
-        if (!next.position.equals(previous.position)) {
-          focusFrom = {
-            position: camera.position.clone(),
-            target: controls.target.clone(),
-          };
-          focusTo = next;
-          focusTime = reducedMotion ? FOCUS_SECONDS : 0;
-        }
-      }
-      if (focusFrom && focusTo) {
-        focusTime = Math.min(FOCUS_SECONDS, focusTime + delta);
-        const t = THREE.MathUtils.smoothstep(focusTime / FOCUS_SECONDS, 0, 1);
-        camera.position.lerpVectors(focusFrom.position, focusTo.position, t);
-        controls.target.lerpVectors(focusFrom.target, focusTo.target, t);
-        if (focusTime >= FOCUS_SECONDS) focusFrom = focusTo = null;
-      }
       if (presenting) {
+        updateBoards(delta, elapsed);
         interaction.updateXrHover();
-        if (hudNeedsDrawRef.current) {
-          hudNeedsDrawRef.current = false;
-          hud.setContent(hudContent(stateRef.current, stormRef.current));
-        }
-        hud.update(renderer.xr.getCamera(), delta);
-      } else {
-        controls.update();
+      } else if (worldRef.current) {
+        frameScene(worldRef.current, delta, wasPresenting);
       }
-      hud.setVisible(presenting);
+      wasPresenting = presenting;
+      boards.show(presenting && startedRef.current && !boardsDue);
       renderer.render(scene, camera);
       if (rootRef.current && elapsed - lastStatsAt >= 1) {
         lastStatsAt = elapsed;
@@ -578,18 +748,120 @@ export default function RainwaterStorageViewer() {
       }
     });
 
+    // Watch the lesson's own box: the window tells of a change before the page has made it.
     const resize = () => {
-      camera.aspect = mount.clientWidth / mount.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(mount.clientWidth, mount.clientHeight);
+      if (!renderer.xr.isPresenting) renderer.setSize(mount.clientWidth, mount.clientHeight);
     };
-    window.addEventListener("resize", resize);
+    const sized = new ResizeObserver(resize);
+    sized.observe(mount);
+    const onVrStart = () => {
+      asking = null;
+      vrSpotStage = null;
+      told = "";
+      drawnFrom = [];
+      look.yaw = look.pitch = 0;
+      view.release();
+      worldRef.current?.showPixi(true);
+      worldRef.current?.seenFrom((seenFrom = "headset"));
+      setInVr(true);
+    };
+    let leavingVr = false;
+    const onVrEnd = () => {
+      // The storm has been paused by the end of VR; the child starts it again.
+      heldByQuestion = false;
+      asking = null;
+      leavingVr = true;
+      setInVr(false);
+      window.setTimeout(() => {
+        leavingVr = false;
+        if (!disposed) resize();
+      }, 0);
+    };
+    renderer.xr.addEventListener("sessionstart", onVrStart);
+    renderer.xr.addEventListener("sessionend", onVrEnd);
+
+    if (navigator.webdriver) {
+      // Lets a browser test look at any moment of the lesson. Never there for a real visitor.
+      const pageBox = (box: THREE.Box3): number[] | null => {
+        const { min, max } = box;
+        const at = pixiCorners(min, max).map((place) => ({ page: toPage(place), z: place.clone().project(camera).z }));
+        if (at.some(({ z }) => z > 1)) return null;
+        const [xs, ys] = [at.map(({ page }) => page[0]), at.map(({ page }) => page[1])];
+        return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      };
+      const visible = (object: THREE.Object3D | null): boolean => !object || (object.visible && visible(object.parent));
+      const test = {
+        /** Shows the lesson as it is after these actions, played by the real rules. */
+        play(actions: readonly RainwaterAction[], playing: StormState | null = null) {
+          const next = actions.reduce(reduceRainwater, createRainwaterState());
+          stateRef.current = next;
+          worldRef.current?.apply(next);
+          setState(next);
+          publishStorm(playing);
+          stopNarration();
+        },
+        work: () => [
+          ...workOf(stateRef.current.stage, stateRef.current.observedRunoff).map((place) => toPage(corner.set(...place))),
+          // What can really be used now, as measured from the scene.
+          ...[...(worldRef.current?.targets ?? []), ...(worldRef.current?.stormTargets ?? [])]
+            .filter(([id, object]) => {
+              const build = assemblyStageOf(stateRef.current.stage);
+              const now = build ? stateRef.current.assemblies[build] : null;
+              return visible(object) && (now ? id in now.pieces || now.sockets.some((socket) => socket.id === id) : stateRef.current.stage === "storm" && /^(valve-|leaf)/.test(id));
+            })
+            .map(([, object]) => object)
+            .map((object) => toPage(new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3()))),
+        ],
+        pixi: () => (worldRef.current && visible(worldRef.current.pixi) ? pageBox(new THREE.Box3().setFromObject(worldRef.current.pixi)) : null),
+        arrow: () => {
+          const arrow = worldRef.current?.guideArrow();
+          return arrow?.visible ? toPage(arrow.position) : null;
+        },
+        settled: () => !glide && !view.moving,
+        /** The middle of anything that can be used, in pixels. */
+        at: (id: string) => {
+          const world = worldRef.current;
+          const object = id === FLUSH_VALVE_ID ? world?.valve : id === RAINDROP_ID ? world?.raindrop : world?.targets.get(id) ?? world?.stormTargets.get(id);
+          return object && visible(object) ? toPage(solidMiddle(object)) : null;
+        },
+        place: (id: string) => {
+          const world = worldRef.current;
+          const object = id === FLUSH_VALVE_ID ? world?.valve : id === RAINDROP_ID ? world?.raindrop : world?.targets.get(id) ?? world?.stormTargets.get(id);
+          return object && visible(object) ? solidMiddle(object).toArray() : null;
+        },
+        button: (id: string) => boards.buttonAt(id)?.toArray() ?? null,
+        boards: () => [...boards.meshes, boards.note].map((mesh) => {
+          mesh.updateWorldMatrix(true, false);
+          mesh.geometry.computeBoundingBox();
+          const { max } = mesh.geometry.boundingBox!;
+          return { visible: mesh.visible, matrix: mesh.matrixWorld.toArray(), half: [max.x, max.y] };
+        }),
+        eye: () => camera.getWorldPosition(new THREE.Vector3()).toArray(),
+        rig: () => ({ at: questVr.rig.position.toArray(), turn: questVr.rig.rotation.y }),
+        workInWorld: () => workOf(stateRef.current.stage, stateRef.current.observedRunoff),
+        arrowInWorld: () => {
+          const arrow = worldRef.current?.guideArrow();
+          return arrow?.visible ? arrow.position.toArray() : null;
+        },
+        info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
+      };
+      Object.assign(window as TestWindow, { lessonTest: test, rainwaterTest: test });
+    }
 
     // An interrupted storm waits: no water lost and no time jump on return.
+    // It goes on by itself only when a browser tab comes back, and never when the child had paused it: putting a
+    // headset on or closing its menu takes a moment, so there the child presses Carry on.
+    let pausedForTab = false;
     const pauseStorm = (paused: boolean) => {
       if (!stormRef.current) return;
-      publishStorm(setStormPaused(stormRef.current, paused));
-      if (paused) audio.setRain(0);
+      if (paused) {
+        pausedForTab = !leavingVr && !renderer.xr.isPresenting && document.hidden && !stormRef.current.paused;
+        publishStorm(setStormPaused(stormRef.current, true));
+        audio.setRain(0);
+      } else if (pausedForTab && !renderer.xr.isPresenting) {
+        pausedForTab = false;
+        publishStorm(setStormPaused(stormRef.current, false));
+      } else publishStorm(setStormPaused(stormRef.current, true));
     };
     const stopWatchingInterruptions = watchInterruptions({
       document,
@@ -612,15 +884,20 @@ export default function RainwaterStorageViewer() {
       audio.dispose();
       audioRef.current = null;
       renderer.setAnimationLoop(null);
-      window.removeEventListener("resize", resize);
+      sized.disconnect();
+      renderer.xr.removeEventListener("sessionstart", onVrStart);
+      renderer.xr.removeEventListener("sessionend", onVrEnd);
+      renderer.domElement.removeEventListener("pointerdown", onLookStart);
+      window.removeEventListener("pointermove", onLook);
+      window.removeEventListener("pointerup", onLookEnd);
+      window.removeEventListener("pointercancel", onLookEnd);
       renderer.domElement.removeEventListener("pointermove", onPointerMove);
       controllers.forEach((controller) =>
         controller.removeEventListener("selectstart", onControllerSelect),
       );
       socketInput?.dispose();
       interaction.dispose();
-      hud.dispose();
-      controls.dispose();
+      boards.dispose();
       questVr.dispose();
       worldRef.current?.dispose();
       worldRef.current = null;
@@ -651,15 +928,15 @@ export default function RainwaterStorageViewer() {
         optionalFeatures: ["bounded-floor", "hand-tracking"],
       });
       await rendererRef.current.xr.setSession(session);
+      setProblem(undefined);
       setStarted(true);
-      hudNeedsDrawRef.current = true;
       window.setTimeout(
         () =>
           playNarration(narrationFor(stateRef.current)),
         900,
       );
     } catch {
-      setVrSupported(false);
+      setProblem("VR did not start. Check the headset is awake, then try again.");
     }
   }, []);
 
@@ -667,30 +944,40 @@ export default function RainwaterStorageViewer() {
   const stored = storedLitres(state);
   const recharged = rechargedLitres(state);
   const notice = rainwaterNotice(state);
-  const stageIndex = RAINWATER_STAGES.indexOf(state.stage);
-  const assemblyStage = assemblyStageOf(state.stage);
-  const assembly = assemblyStage ? state.assemblies[assemblyStage] : null;
-  const placedPieces = new Set(Object.values(assembly?.placed ?? {}));
-  const canContinue = rainwaterCanContinue(state);
-  const stormFinished = storm ? stormResult(storm).finished : false;
   const finale = state.stage === "finale";
   const guideTarget = rainwaterGuideTarget(state, storm);
-  const litres = (value: number) => value.toLocaleString("en-US");
+  // The cards have no captions switch, so Pixi's words always show: a child who hid them before could not bring them back.
+  const line = narrationFor(state);
+  startedRef.current = started;
+  lineRef.current = line;
+  const layout = rainwaterView({
+    state,
+    storm,
+    lost: lostLitres,
+    line,
+    saying,
+  });
+  const onClearArea = useCallback((area: Area, width: number, height: number) => {
+    clearRef.current = area;
+    setLying(frameFor(width, height).kind === "low");
+  }, []);
 
   const snapshot: LessonSnapshot = {
     experienceId: "experience-rainwater-storage",
     objective: OBJECTIVE,
-    stageIndex,
+    stageIndex: RAINWATER_STAGES.indexOf(state.stage),
     stageCount: RAINWATER_STAGES.length,
     stageId: state.stage,
     stageTitle: STAGE_TITLES[state.stage],
     cue: rainwaterPrompt(state),
     performedActionIds: [],
     recordedEvidenceIds: [],
-    // While the finished village is on view, Continue brings the results back.
-    stageComplete: canContinue || (finale && reviewing),
-    lessonComplete: finale && !reviewing,
+    stageComplete: rainwaterCanContinue(state),
+    lessonComplete: finale,
   };
+  const goOn = () => dispatch({ type: "continue" });
+  const goBack = () => dispatch({ type: "back" });
+  const repeat = () => playNarration(narrationFor(stateRef.current));
 
   return (
     <SimulationExperienceShell
@@ -704,37 +991,28 @@ export default function RainwaterStorageViewer() {
       onStartBrowser={() => {
         unlockNarration();
         setStarted(true);
-        playNarration(narrationFor(stateRef.current));
+        repeat();
       }}
       onEnterVr={vrSupported ? enterVR : undefined}
-      onPrevious={() => {
-        // The completion box's button shows the finished village; it never steps back.
-        if (finale && !reviewing) setReviewing(true);
-        else dispatch({ type: "back" });
+      onPrevious={goBack}
+      onNext={goOn}
+      evidence={layout.stops.flatMap(({ found }) => found)}
+      completed={finale}
+      glass={{
+        layout,
+        onChoice: press,
+        onBack: goBack,
+        onNext: goOn,
+        // The More row of a lying phone has room for Repeat and Sound; both of these are on the start page too.
+        onRestart: lying ? undefined : restartLesson,
+        confirmRestart: "Start again from Step 1?",
+        onRepeat: repeat,
+        sound: true,
+        onEnterVr: vrSupported && !inVr && !lying ? () => void enterVR() : undefined,
+        alert: problem,
+        onAlertRead: () => setProblem(undefined),
+        onClearArea,
       }}
-      onNext={() => {
-        if (finale && reviewing) setReviewing(false);
-        else dispatch({ type: "continue" });
-      }}
-      evidence={evidenceFor(state)}
-      completed={finale && !reviewing}
-      completionEyebrow="Lesson complete"
-      completionHeadline="You are a Rainwater Guardian!"
-      completionBody={`${savedSplit(state)} A village that lets its rain run away saves nothing.${
-        summerShortage(state) > 0
-          ? ` This summer you were ${litres(summerShortage(state))} litres short: try the storm again to save more.`
-          : ""
-      }`}
-      completionActionLabel="Look at your village"
-      caption={preferences.subtitles && caption ? caption.text : undefined}
-      feedback={notice?.text}
-      feedbackTone={notice?.tone}
-      helpText={guideTarget ? "Look for the yellow arrow, or use the buttons on the right." : undefined}
-      onReplayNarration={() => playNarration(narrationFor(stateRef.current))}
-      soundControls
-      onRestart={restartLesson}
-      confirmRestart="Start again from Step 1?"
-      steadyActions
     >
       <div
         ref={rootRef}
@@ -758,314 +1036,51 @@ export default function RainwaterStorageViewer() {
       >
         <SimulationCanvasHost ref={mountRef} className="rainwater-world-mount" ariaLabel="Sundargram village in the rain" />
       </div>
-
-      {started && (
-        <aside className="rainwater-meter" aria-label="Water saved">
-          <div className="rainwater-meter__row">
-            <span>💧 Water saved</span>
-            <span data-testid="saved-total">{litres(saved)} / 10,000 L</span>
-          </div>
-          <div
-            className="rainwater-meter__bar"
-            role="img"
-            aria-label={
-              recharged > 0
-                ? `${litres(stored)} litres in tanks and pond, ${litres(recharged)} litres into the ground`
-                : `${litres(saved)} litres saved`
-            }
-          >
-            <i className="rainwater-meter__stored" style={{ width: `${Math.min(100, stored / 100)}%` }} />
-            <i className="rainwater-meter__ground" style={{ width: `${Math.min(100, recharged / 100)}%` }} />
-          </div>
-          {recharged > 0 && (
-            <div className="rainwater-meter__key" data-testid="saved-split">
-              <span>
-                <i className="rainwater-meter__dot rainwater-meter__stored" />
-                {litres(stored)} L in tanks and pond
-              </span>
-              <span>
-                <i className="rainwater-meter__dot rainwater-meter__ground" />
-                {litres(recharged)} L into the ground
-              </span>
-            </div>
-          )}
-          {state.stage === "rainy-day" && state.observedRunoff && (
-            <div className="rainwater-meter__row rainwater-meter__lost">
-              <span>🚰 Lost to the drain</span>
-              <span>{litres(lostLitres)} L</span>
-            </div>
-          )}
-        </aside>
-      )}
-
-      {started && ready && (
-        <section className="rainwater-action-tray" aria-label="Rainwater actions">
-          <span>Or use a button</span>
-          {state.stage === "rainy-day" && (
-            <div>
-              <button
-                type="button"
-                className="secondary"
-                disabled={state.observedRunoff}
-                onClick={() => dispatch({ type: "observe" })}
-              >
-                {state.observedRunoff ? "✓ Raindrop followed" : "Follow the raindrop"}
-              </button>
-            </div>
-          )}
-          {state.stage === "drought" && (
-            <div>
-              {DROUGHT_CHOICES.map(({ option, label }) => (
-                <button
-                  key={option}
-                  type="button"
-                  className="secondary"
-                  onClick={() => dispatch({ type: "choose", option })}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-          {state.stage === "filter" && (
-            <div>
-              <button
-                type="button"
-                className="secondary"
-                disabled={state.firstFlushOpen}
-                onClick={() => dispatch({ type: "open-first-flush" })}
-              >
-                {state.firstFlushOpen ? "✓ First-flush valve is open" : "Open the first-flush valve"}
-              </button>
-            </div>
-          )}
-          {assembly && (
-            <div className="rainwater-build">
-              <div role="group" aria-label="Pieces">
-                <small>Pieces</small>
-                {Object.keys(assembly.pieces).map((id) => {
-                  const placed = placedPieces.has(id);
-                  const holding = assembly.picked === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      className="secondary"
-                      aria-pressed={holding}
-                      disabled={placed}
-                      onClick={() => dispatch({ type: "assembly", action: { kind: "pick", pieceId: id } })}
-                    >
-                      {placed
-                        ? `✓ ${PIECE_LABELS[id]} placed`
-                        : holding
-                          ? `Holding ${PIECE_LABELS[id]}`
-                          : `Pick up ${PIECE_LABELS[id]}`}
-                    </button>
-                  );
-                })}
-              </div>
-              <div role="group" aria-label="Places">
-                <small>Places</small>
-                {assembly.sockets.map(({ id }) =>
-                  assembly.placed[id] ? (
-                    <button
-                      key={id}
-                      type="button"
-                      className="secondary"
-                      onClick={() => dispatch({ type: "assembly", action: { kind: "remove", socketId: id } })}
-                    >
-                      Remove from {SOCKET_LABELS[id]}
-                    </button>
-                  ) : (
-                    <button
-                      key={id}
-                      type="button"
-                      className="secondary"
-                      disabled={assembly.picked === null}
-                      onClick={() => dispatch({ type: "assembly", action: { kind: "place", socketId: id } })}
-                    >
-                      Place on {SOCKET_LABELS[id]}
-                    </button>
-                  ),
-                )}
-              </div>
-            </div>
-          )}
-          {state.stage === "storm" && !storm && (
-            <div>
-              <button type="button" onClick={() => startStorm(1)}>
-                ⛈️ Start the storm
-              </button>
-              <button type="button" className="secondary" onClick={() => startStorm(0.5)}>
-                Start at a slower pace
-              </button>
-            </div>
-          )}
-          {state.stage === "storm" && storm && (
-            <>
-              <div>
-                {STORM_ROUTES.map(({ target, label, key }) => {
-                  const level = storm.levels[target];
-                  const capacity = STORM.capacities[target];
-                  const full = level >= capacity - 1;
-                  return (
-                    <button
-                      key={target}
-                      type="button"
-                      className="secondary rainwater-route"
-                      data-full={full}
-                      aria-pressed={storm.active === target}
-                      disabled={stormFinished}
-                      onClick={() => routeTo(target)}
-                    >
-                      <i aria-hidden style={{ width: `${Math.min(100, (level / capacity) * 100)}%` }} />
-                      <span>
-                        {key}: {label} {full ? "(full)" : ""}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="rainwater-pair">
-                <button
-                  type="button"
-                  className="secondary rainwater-alert"
-                  disabled={!storm.blocked || stormFinished}
-                  onClick={clearLeaves}
-                >
-                  🍂 Clear the leaves (B)
-                </button>
-                {stormFinished ? (
-                  <button type="button" onClick={() => startStorm(storm.pace)}>
-                    Play the storm again
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className={storm.paused ? undefined : "secondary"}
-                    onClick={() => publishStorm(setStormPaused(storm, !storm.paused))}
-                  >
-                    {storm.paused ? "▶ Resume the storm" : "⏸ Pause the storm"}
-                  </button>
-                )}
-              </div>
-              <p>
-                Routed {litres(Math.round(storm.routed))} L • Flooded {litres(Math.round(storm.flooded))} L
-                {stormFinished ? " • Finished" : ` • ${Math.ceil(STORM.durationSeconds - storm.elapsed)} s left`}
-              </p>
-            </>
-          )}
-          {state.stage === "summer" && (
-            <div>
-              {SUMMER_CHOICES.map(({ target, label }) => (
-                <button
-                  key={target}
-                  type="button"
-                  className="secondary"
-                  onClick={() => dispatch({ type: "allocate", target })}
-                >
-                  {label} ({litres(state.allocated[target])} / {litres(SUMMER_NEEDS[target])} L)
-                </button>
-              ))}
-              <button type="button" className="secondary" onClick={() => dispatch({ type: "try-drinking" })}>
-                Drink it
-              </button>
-            </div>
-          )}
-          {finale && (
-            <div>
-              <button type="button" onClick={restartLesson}>
-                ↻ Play again from Step 1
-              </button>
-              <button type="button" className="secondary" onClick={() => dispatch({ type: "retry-storm" })}>
-                Replay the storm (Step 7)
-              </button>
-            </div>
-          )}
-        </section>
-      )}
     </SimulationExperienceShell>
   );
 }
 
-/** What the learner has done and found so far, for the Evidence drawer. */
-function evidenceFor(state: RainwaterState): string[] {
-  const found: string[] = [];
-  const litres = (value: number) => value.toLocaleString("en-US");
-  if (state.observedRunoff) found.push("Rain that is not caught runs off the roof, down the road and into the drain");
-  if (state.choseCollect) found.push("Collecting and storing rain keeps water for summer");
-  if (isAssemblySolved(state.assemblies.rooftop)) found.push("Gutters on every roof edge send rain to the tank");
-  if (waterIsClear(state)) found.push("First flush and a charcoal, sand and stones filter make the tank water clear");
-  if (isAssemblySolved(state.assemblies.school)) found.push("A bigger roof catches much more rain");
-  if (isAssemblySolved(state.assemblies.recharge)) found.push("A recharge pit sends rain into the ground to refill wells");
-  if (state.stormBestLitres !== null) found.push(`In the storm you saved ${litres(state.stormBestLitres)} litres`);
-  if (savedLitres(state) > 0) found.push(`Saved so far: ${litres(savedLitres(state))} litres`);
-  return found;
+/** The place on a thing nearest to its middle: the middle of a bent pipe is empty air. For browser tests. */
+function solidMiddle(object: THREE.Object3D): THREE.Vector3 {
+  const middle = new THREE.Box3().setFromObject(object).getCenter(new THREE.Vector3());
+  const best = middle.clone();
+  let near = Infinity;
+  const [corner, centre] = [new THREE.Vector3(), new THREE.Vector3()];
+  object.traverseVisible((part) => {
+    if (!(part instanceof THREE.Mesh)) return;
+    const position = part.geometry.getAttribute("position");
+    const index = part.geometry.getIndex();
+    for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+      centre.set(0, 0, 0);
+      for (let j = 0; j < 3; j += 1) centre.add(corner.fromBufferAttribute(position, index ? index.getX(i + j) : i + j));
+      centre.divideScalar(3).applyMatrix4(part.matrixWorld);
+      const away = centre.distanceTo(middle);
+      if (away < near) {
+        near = away;
+        best.copy(centre);
+      }
+    }
+  });
+  return best;
 }
 
-
-function hudChoiceLabels(state: RainwaterState): string[] {
-  if (state.stage === "rainy-day") return ["Follow the raindrop"];
-  if (state.stage === "drought") return DROUGHT_CHOICES.map((c) => c.label);
-  if (state.stage === "filter" && !state.firstFlushOpen) return ["Open valve"];
-  if (state.stage === "storm") return ["Start storm", "Slower pace"];
-  if (state.stage === "summer") return SUMMER_CHOICES.map((c) => c.label);
-  if (state.stage === "finale") return ["Replay the storm"];
-  return [];
+function pixiCorners(min: THREE.Vector3, max: THREE.Vector3): THREE.Vector3[] {
+  return Array.from({ length: 8 }, (_, i) => new THREE.Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z));
 }
 
-function hudChoice(
-  state: RainwaterState,
-  index: number,
-  dispatch: (action: RainwaterAction) => void,
-  startStorm: (pace: 1 | 0.5) => void,
-) {
-  if (state.stage === "rainy-day") dispatch({ type: "observe" });
-  else if (state.stage === "drought")
-    dispatch({ type: "choose", option: DROUGHT_CHOICES[index]!.option });
-  else if (state.stage === "filter") dispatch({ type: "open-first-flush" });
-  else if (state.stage === "storm") startStorm(index === 0 ? 1 : 0.5);
-  else if (state.stage === "summer")
-    dispatch({ type: "allocate", target: SUMMER_CHOICES[index]!.target });
-  else if (state.stage === "finale") dispatch({ type: "retry-storm" });
-}
-
-function hudContent(
-  state: RainwaterState,
-  storm: StormState | null,
-): VrHudContent {
-  const index = RAINWATER_STAGES.indexOf(state.stage);
-  if (state.stage === "storm" && storm && !stormResult(storm).finished) {
-    return {
-      eyebrow: `${Math.ceil(STORM.durationSeconds - storm.elapsed)} s left`,
-      title: storm.blocked ? "Leaves! Clear the channel" : "Turn the valves",
-      body: STORM_ROUTES.map(
-        ({ target, label }) =>
-          `${label}: ${Math.round(storm.levels[target])} / ${STORM.capacities[target]} L`,
-      ).join("  •  "),
-      hint: `Routed ${Math.round(storm.routed)} L, flooded ${Math.round(storm.flooded)} L`,
-      buttons: ["exit"],
-    };
-  }
-  return {
-    eyebrow: `Step ${index + 1} of ${RAINWATER_STAGES.length} • ${savedLitres(state).toLocaleString("en-US")} L saved`,
-    title: STAGE_TITLES[state.stage],
-    body: rainwaterNotice(state)?.text ?? rainwaterPrompt(state),
-    bodyTone: rainwaterNotice(state)?.tone === "error" ? "error" : undefined,
-    hint: rainwaterCanContinue(state)
-      ? "Ready: press A to continue"
-      : state.stage === "summer"
-        ? summerShares(state)
-        : undefined,
-    choices: (storm && state.stage === "storm"
-      ? ["Play again", "Slower pace"]
-      : hudChoiceLabels(state)
-    ).map((label) => ({ label })),
-    buttons:
-      state.stage === "finale"
-        ? ["previous", "restart", "replay", "exit"]
-        : state.stage === "summer"
-          ? ["previous", "next", "help", "exit"]
-          : ["previous", "next", "replay", "exit"],
-  };
+/** The sentence of a spoken line that is being said about now, for the bar, which has room for one. */
+function useSentence(line: string | null): string | null {
+  const [at, setAt] = useState<{ line: string; index: number } | null>(null);
+  const sentences = line?.match(/[^.!?]+[.!?]+/g)?.map((sentence) => sentence.trim()) ?? [];
+  const index = at && at.line === line ? at.index : 0;
+  const current = sentences[index];
+  useEffect(() => {
+    if (!line || !current) return;
+    const timer = window.setTimeout(
+      () => setAt({ line, index: index + 1 }),
+      (current.split(/\s+/).length / WORDS_PER_SECOND) * 1000 + 300,
+    );
+    return () => window.clearTimeout(timer);
+  }, [line, current, index]);
+  return line === null ? null : current ?? null;
 }

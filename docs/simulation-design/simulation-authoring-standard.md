@@ -202,18 +202,22 @@ These came from testing a released chapter with a learner (Transparency, Translu
 4. **What the narration says must be true on screen.** If narration says the room is dimmed, the whole frame dims: lights, reflections and the view through windows (`scene.backgroundIntensity`), not just the key light.
 5. **Effects must stay visible from the learner's view.** A light beam, arrow or other effect must not be hidden by the object making it. Place tools to the side of the line between the camera and the target, and check every position in screenshots.
 6. **Measurements are readable at a glance.** Meters, gauges and readouts sit where nothing in the scene can cover them (above or beside the object, not behind it) and show the number as well as a bar.
-7. **Every interactive target is labelled, and stays out of the HUD zones.** Trays, bins, buttons and targets in the world carry a readable text label (see design language section 9.4). Frame each stage so its targets sit in the clear centre, never under the lesson panel (bottom left) or the button tray (bottom right).
+7. **Every interactive target is labelled, and stays out of the HUD zones.** Trays, bins, buttons and targets in the world carry a readable text label (see design language section 9.4). Frame each stage so its targets sit in the clear centre, never under a panel. With the glass lesson layout (design language 9.3a) the camera does this from a list of places for each step.
 8. **The completion screen can be cleared.** Its review action hides the completion box and leaves the finished scene in view, and the lesson panel's button brings the results back. It must not step the lesson backwards with the box still on screen.
 
 These came from the learner test of the Rainwater chapter (2026-12-15):
 
-9. **Every spoken line is on screen, and sound can be turned down.** The caption bar shows the guide's current line, and the HUD has mute, volume and captions controls (the shared `LessonNarrationControls`). Under browser automation (`navigator.webdriver`) a lesson makes no sound at all.
+9. **Every spoken line is on screen, and sound can be turned down.** The guide's current line shows on the left card or in the bar (in chapters still on the older HUD, in the caption bar), and the HUD has mute, volume and captions controls (the shared `LessonNarrationControls`). Under browser automation (`navigator.webdriver`) a lesson makes no sound at all.
 10. **Mistakes are red.** A wrong answer or a refused action is shown in the `error` colour with a ✕ and says how to fix it (design language 3.1a), in the browser and on the VR panel. Never green or the success colour.
 11. **Buttons never move under the pointer.** Panels and button grids keep their size while the learner works; buttons for things that are done or not yet possible are disabled, not removed, and new buttons do not appear above existing ones.
 12. **Built things obey the world.** A piece goes only where it physically fits: layers stack from the bottom and come off from the top (`stackOrder`), parts of different shapes cannot swap places (`matchKinds`), and nothing is left floating or sticking out of the scene.
 13. **Numbers on screen agree.** When two totals differ (saved and stored, say), the screen says why and shows the split, in the meter and in the text.
 14. **The end offers a full restart.** The completion step can start the lesson again from step 1, with the world reset, as well as replay a single activity.
-15. **Every chapter starts and runs in the shared shell.** The launch screen, top bar, captions, lesson panel and completion box come from `SimulationExperienceShell`; chapter controls go in the "Or use a button" tray; the next thing to pick up or use carries the yellow arrow (`guideArrow.ts`). A chapter never ships its own start page or HUD.
+15. **Every chapter starts and runs in the shared shell.** The launch screen, top bar, captions, lesson panel and completion box come from `SimulationExperienceShell`; new chapters use its glass lesson layout (`glass`, design language section 9) and pass only data; in older chapters controls go in the "Or use a button" tray; the next thing to pick up or use carries the yellow arrow (`guideArrow.ts`). A chapter never ships its own start page or HUD.
+
+This came from the owner's review of the Light chapter (2026-12-29):
+
+16. **Activity first, and always a next move.** A stop opens with something to do, never with a quiz. At every moment one short pop-up says what to do now and how to go on, and an arrow points at the thing or the place (design language 9.2). A child who reads nothing else must still know the next move. A guess is asked for only after the child has handled the things it is about.
 
 ## Review and release checklist
 

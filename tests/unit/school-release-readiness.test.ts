@@ -66,10 +66,11 @@ describe('school release readiness contract', () => {
     }
   });
 
-  it('gives every bespoke guided viewer OrbitControls and shared Quest controls', () => {
+  it('gives every bespoke guided viewer browser camera control and shared Quest controls', () => {
     for (const viewer of bespokeGuidedViewers) {
       const text = source(`apps/web/components/simulations/${viewer}.tsx`);
-      expect(text, viewer).toContain('OrbitControls');
+      // A chapter on the shared lesson layout looks round with the lesson camera instead.
+      expect(text.includes('OrbitControls') || text.includes('createLessonCamera'), `${viewer}: browser camera controls`).toBe(true);
       expect(text, viewer).toContain('createQuestVrControls');
     }
   });

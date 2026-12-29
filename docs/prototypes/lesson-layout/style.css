@@ -1,0 +1,176 @@
+/* Lesson layout prototype: brand tokens from docs/simulation-design/xr-school-design-language.md */
+:root{
+  --night:#160a33;--ink-2:#22305c;--navy:#1e2a4a;
+  --white:#fff;
+  --purple:#7a2cff;--purple-deep:#4c1cc4;--yellow:#ffc300;
+  --good-n:#a6ffcf;--good-n-bg:#0f4a35;--bad-n:#ffd0d4;--bad-n-bg:#5a1230;
+  --head:Nunito,'Trebuchet MS',sans-serif;--body:Inter,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100dvh;overflow-y:clip;margin:0;overflow-x:clip}
+body{display:flex;flex-direction:column;background:var(--night);color:var(--white);font:500 15px/1.45 var(--body);color-scheme:light}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0;padding:0}ol,ul{list-style:none}
+
+/* The strip that switches examples. Not part of a lesson. */
+.demo{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;padding:7px 16px;font-size:14px}
+.demo div{display:flex;align-items:center;gap:4px}
+.demo button{min-height:36px;padding:0 13px;border:0;border-radius:8px;background:transparent}
+.demo button:hover{background:var(--ink-2)}
+.demo button[aria-pressed=true]{background:var(--white);color:var(--night);font-weight:700}
+.demo :focus-visible,.lesson :focus-visible{outline-color:var(--yellow)}
+
+/* The glass. Its tint and its text colour come from the scene; the lens blurs and dims what is behind it. */
+.lesson{--rim:rgb(from var(--white) r g b/.3);--soft:rgb(from var(--white) r g b/.09);--line:rgb(from var(--white) r g b/.32);
+  --g:var(--good-n);--gb:rgb(from var(--good-n-bg) r g b/.75);--b:var(--bad-n);--bb:rgb(from var(--bad-n-bg) r g b/.75)}
+.lesson.light{--tint:#0c3a36;--fg:#f6fff2;--dim:.5}.lesson.electric{--tint:#2c1a58;--fg:#fbf7ff;--dim:.62}
+.lesson.clear{--veil:.3;--lens:blur(6px) brightness(var(--dim)) saturate(1.25)}
+.lesson.frost{--veil:.4;--lens:blur(26px) brightness(calc(var(--dim) + .04)) saturate(1.5)}
+
+/* Lesson = left card, scene, right card. The scene runs edge to edge behind the glass. */
+.lesson{flex:1;position:relative;display:grid;min-height:0;overflow:clip;
+  --side:clamp(184px,14.2vw,236px);grid-template-columns:var(--side) minmax(0,1fr) var(--side);grid-template-rows:minmax(0,1fr)}
+.scene{position:relative;grid-column:1/-1;grid-row:1;overflow:clip;background:var(--navy)}
+.scene img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;display:block}
+/* The bar and More are only for small windows. */
+.hud{display:contents}.short{display:none}.more{display:none}.link span{display:none}
+.side,.note{color:var(--fg);background:rgb(from var(--tint) r g b/var(--veil));border:1px solid var(--rim);
+  -webkit-backdrop-filter:var(--lens);backdrop-filter:var(--lens)}
+.side{position:relative;z-index:2;display:flex;flex-direction:column;overflow:hidden;align-self:start;max-height:calc(100% - 24px);margin:12px 0;border-radius:20px}
+.left{margin-left:12px}.right{margin-right:12px}
+.left{grid-column:1;grid-row:1}.right{grid-column:3;grid-row:1}
+.fill{flex:1;overflow-y:auto;padding:14px 14px 12px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin}
+.foot{flex:none;padding:10px 12px 12px;border-top:1px solid var(--line);display:flex;gap:8px}
+
+/* Left side: what to do */
+.chapter{display:grid;justify-items:start;font-size:14px}
+.chapter b{font-family:var(--head);font-weight:800}
+.link{border:0;background:none;padding:6px 0;min-height:32px;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.ask{font:900 19px/1.22 var(--head);overflow-wrap:break-word}
+.stops{display:grid;gap:2px;padding:8px;border-radius:10px;background:var(--soft);font-size:14px}
+.stops li{padding:5px 8px;border-radius:6px}.stops [aria-current]{background:var(--yellow);color:var(--night);font-weight:700}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:7px 4px;font:900 15px/1.2 var(--head)}
+.steps i{display:block;height:5px;border-radius:3px;background:var(--line)}
+.steps [data-s=done] i{background:var(--fg)}.steps [data-s=now] i{background:var(--yellow)}
+.steps .name{grid-column:1/-1;color:var(--fg)}
+.now{margin:0 -6px;padding:4px 6px;border-radius:6px;font-size:16px;font-weight:600;line-height:1.42}
+.pixi{display:grid;grid-template-columns:28px minmax(0,1fr);gap:9px;align-items:start;margin:0 -6px;padding:8px 6px;border-radius:10px;font-size:14px}
+.pixi svg{width:28px;height:28px}
+.pixi[data-tone=good]{background:var(--gb);color:var(--g)}.pixi[data-tone=bad]{background:var(--bb);color:var(--b)}
+.pixi p{font-weight:600}
+.left .foot{justify-content:space-between}
+.left .foot button{border:0;background:none;padding:4px 0;min-height:40px;white-space:nowrap;font-size:12.5px;font-weight:600}
+.left .foot button:hover{text-decoration:underline}
+
+/* Right side: your turn */
+.right h2{font:900 19px/1.2 var(--head)}
+.acts{display:grid;gap:8px}
+.acts button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:9px 12px;text-align:left;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);font-size:15px;font-weight:600;line-height:1.25}
+.acts button:hover:not(:disabled){border-color:var(--fg)}
+.acts button:active:not(:disabled){transform:translateY(1px)}
+.acts [data-on]{border-color:var(--yellow)}
+.acts [data-tone=bad]{border-color:var(--b);background:var(--bb);color:var(--b)}
+.acts [data-tone=good]{border-color:var(--g);background:var(--gb);color:var(--g)}
+.acts svg,.steps svg{width:14px;height:14px;flex:none}
+.acts.pad{grid-template-columns:1fr 1fr}.acts.pad button{position:relative;padding-inline:9px}.acts.pad svg{position:absolute;top:5px;right:5px;width:11px;height:11px}
+.acts small{display:block;margin-top:2px;font-size:13px;font-weight:500}
+.beats{display:flex;gap:6px}.beats i{flex:1;height:6px;border-radius:3px;background:var(--line)}.beats [data-on]{background:var(--yellow)}
+.notes{margin:0 -6px;padding:4px 6px;border-radius:8px}
+.notes h3,.key h3{font:800 15px/1.3 var(--head);margin:0 0 6px}
+.notes dl{display:grid;border-top:1px solid var(--line)}
+.notes div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.notes dd{font-weight:700}.notes [data-empty] dd{font-weight:500}
+.key ul{display:grid;gap:5px;font-size:14px}.key li{display:flex;align-items:center;gap:9px}.key svg{width:22px;height:20px;flex:none}
+.right .foot button{flex:1;min-height:48px;border-radius:12px;border:1.5px solid var(--line);padding:0 6px;background:none;font:800 15px/1 var(--head)}
+.right .foot .go{flex:1.7;border-color:var(--purple);background:var(--purple);color:var(--white)}
+.right .foot .go:hover:not(:disabled){background:var(--purple-deep)}
+.right .foot button:disabled{border-color:var(--line);background:var(--soft);color:var(--fg);opacity:.55}
+.wait{opacity:.25}
+#now,#pixi,#notes{transition:opacity .2s}
+.glow{animation:glow 1.1s ease-out}
+@keyframes glow{0%,45%{box-shadow:0 0 0 3px var(--yellow)}100%{box-shadow:0 0 0 3px transparent}}
+
+.notes[data-none],.lesson:not([data-key]) .key{display:none}
+
+/* The quick note: shows over the sky, then goes home to its side. */
+.note{position:absolute;z-index:5;top:18px;left:50%;width:max-content;max-width:min(400px,calc(100% - 32px));margin:0;padding:12px 18px;border-radius:14px;font:800 17px/1.35 var(--head);text-align:center;translate:-50% 0}
+.lines{position:absolute;inset:0;z-index:4;pointer-events:none}
+.lines i{position:absolute;top:0;bottom:0;border-left:3px dashed var(--yellow)}
+.lines.flat i{left:0!important;right:0;border-left:0;border-top:3px dashed var(--yellow);bottom:auto}.lines.flat i:first-child{display:none}
+.lines span{position:absolute;bottom:14px;padding:5px 11px;border-radius:7px;background:var(--yellow);color:var(--night);font-weight:700;font-size:14px;translate:-50% 0;white-space:nowrap}
+
+/* Each card folds to the essentials while the child works. */
+.fold{flex:none;order:3;min-height:40px;border:0;border-top:1px solid var(--line);background:none;font-size:14px;font-weight:600}
+.fold:hover{background:var(--soft)}
+@media (min-width:1100px) and (min-aspect-ratio:1401/1000){
+  .left[data-folded] :is(.chapter,.stops,.ask,.foot),.right[data-folded] :is(.notes,.key){display:none}
+}
+
+/* In the headset both sides are boards standing left and right of the work, turned to face the child. */
+.vr .side{--lens:none;background:rgb(from var(--tint) r g b/.74)}
+.vr{perspective:1150px;--side:clamp(190px,15vw,250px)}
+.vr .side{align-self:center;height:auto;max-height:86%;margin:0}
+.vr .left{transform:translateX(16px) rotateY(24deg);transform-origin:0 50%}
+.vr .right{transform:translateX(-16px) rotateY(-24deg);transform-origin:100% 50%}
+.vrnote{position:absolute;z-index:3;left:50%;bottom:12px;translate:-50% 0;padding:5px 12px;border-radius:7px;background:var(--night);font-size:13px;white-space:nowrap}
+
+/* Not wide enough for two cards: the scene fills the window and one slim glass bar floats along the bottom.
+   It holds one line of words, the choices, and Back and Go on. More swaps in the rest, in the same space. */
+@media (max-width:1099px),(max-aspect-ratio:14/10){
+  .lesson,.lesson.vr{grid-template-columns:minmax(0,1fr);perspective:none}
+  .lesson .scene{grid-column:1}
+  .hud{grid-column:1;grid-row:1;align-self:end;z-index:3;margin:8px;padding:10px 12px;border:1px solid var(--rim);border-radius:18px;color:var(--fg);
+    background:rgb(from var(--tint) r g b/var(--veil));-webkit-backdrop-filter:var(--lens);backdrop-filter:var(--lens);
+    display:grid;align-items:center;gap:8px 14px;grid-template-columns:minmax(0,1fr) auto minmax(0,1.45fr) 158px;grid-template-areas:"steps more acts nav" "voice voice acts nav"}
+  .hud :is(.side,.fill){display:contents}
+  .hud :is(.chapter,.stops,.ask,.left .foot,.fold,.notes,.key,.right h2){display:none}
+  .steps{grid-area:steps;grid-template-columns:repeat(5,16px) auto;align-items:center;gap:4px;font-size:14px}.steps .name{grid-column:auto;padding-left:5px;white-space:nowrap}
+  .more{display:block;grid-area:more;min-height:32px;padding:0 12px;border:1.5px solid var(--line);border-radius:99px;background:none;font-size:13px;font-weight:600}
+  .now,.pixi{grid-area:voice;align-self:start;min-height:58px;margin:0;padding:0;font-size:14px;line-height:1.4;background:none!important}
+  .pixi{grid-template-columns:24px minmax(0,1fr);gap:8px}.pixi svg{width:24px;height:24px}
+  .lesson[data-said] .now,.lesson:not([data-said]) .pixi{display:none}
+  .full{display:none}.short{display:inline}.glow{animation:none!important;box-shadow:none!important}
+  .lesson[data-watch] .hud:not([data-more]){grid-template-areas:"steps more . nav" "voice voice voice nav"}.hud .beats{display:none}.lesson[data-watch] .acts{display:none}
+  .acts,.acts.pad{grid-area:acts;display:flex;gap:6px}
+  .acts button{flex:1 1 0;min-height:48px;position:relative;padding:5px 9px;font-size:14px;line-height:1.2}.acts button svg{position:absolute;top:6px;right:6px;width:11px;height:11px}.acts small{font-size:12px;margin-top:1px}
+  .right .foot{grid-area:nav;padding:0;border:0;gap:6px}.right .foot button{min-height:46px;font-size:14px}
+  /* More: the same space, now with the question, notes, marker key and tools. */
+  .hud[data-more]{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"ask notes more" "stop key tools"}
+  .hud[data-more] :is(.steps,.now,.pixi,.acts,.right .foot){display:none}
+  .hud[data-more] .chapter{display:block;grid-area:stop}.hud[data-more] .chapter b{display:none}
+  .link{padding:0;min-height:0;text-align:left;text-decoration:none;pointer-events:none;font-size:13px}.link span{display:inline}
+  .hud[data-more] .ask{display:block;grid-area:ask;font-size:16px}
+  .hud[data-more] .more{justify-self:end}
+  .hud[data-more] .notes{display:block;grid-area:notes;margin:0;padding:0}.notes h3{display:none}
+  .notes dl{display:flex;gap:12px;border:0}.notes div{display:block;flex:1;padding:0;border:0;font-size:12.5px;line-height:1.3}
+  .hud[data-more] .key{display:block;grid-area:key}.key h3{display:none}.key ul{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px}.key li{gap:5px}
+  .hud[data-more] .left .foot{display:flex;grid-area:tools;gap:14px;padding:0;border:0}.left .foot button{min-height:36px}
+  .vrnote{bottom:auto;top:10px}
+}
+@media (max-width:699px){
+  .demo{flex-wrap:nowrap;overflow-x:auto;padding:4px 8px;gap:8px;font-size:12.5px}.demo div,.demo button{flex:none}.demo button{padding:0 8px;min-height:32px}
+  .hud{padding:8px 10px;gap:6px 8px;grid-template-columns:minmax(0,1fr) auto 92px;grid-template-areas:"steps more go" "voice voice voice" "acts acts acts"}
+  .lesson[data-watch] .hud:not([data-more]){grid-template-areas:"steps more go" "voice voice voice"}
+  .steps{grid-template-columns:repeat(5,11px) auto;gap:3px}
+  .right .foot{display:contents}.right .foot #go{grid-area:go;min-height:40px}.right .foot #back{display:none;grid-area:back;min-height:36px}
+  .hud[data-more]{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"ask more" "stop stop" "notes notes" "key key" "tools back"}
+  .hud[data-more] #go{display:none}.hud[data-more] .right .foot{display:contents}.hud[data-more] #back{display:block;padding:0 14px}
+  .hud[data-more] .left .foot{justify-content:flex-start}
+  .hud[data-more] .ask{font-size:15px}
+}
+/* A phone on its side: one low row. */
+@media (max-height:480px){
+  .demo{flex-wrap:nowrap;overflow-x:auto;padding:2px 8px}.demo div,.demo button{flex:none}
+  .hud{margin:6px;padding:6px 10px;gap:2px 10px}.now,.pixi{min-height:38px;font-size:13px;line-height:1.35}.more{min-height:26px}
+  .acts button,.right .foot button{min-height:44px;font-size:13px}
+}
+@media (min-width:1100px) and (max-width:1300px) and (min-aspect-ratio:1401/1000){.left .foot{padding-inline:8px;gap:4px}.left .foot button{font-size:12px}}
+@media (max-height:760px) and (min-width:1100px){
+  .left .foot{padding-inline:8px}
+  .fill{padding:11px 12px 8px;gap:9px}.ask{font-size:17px}.now{font-size:15px}
+  .foot{padding:7px 10px 9px}.acts button{min-height:44px;padding:8px 12px}.notes div{padding:5px 4px}
+}
+@media (prefers-reduced-motion:reduce){#now,#pixi,#notes{transition:none}.glow{animation:none;box-shadow:0 0 0 3px var(--yellow)}}

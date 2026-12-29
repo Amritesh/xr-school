@@ -4,6 +4,10 @@ import { stormResult, type StormState } from './rainwaterStorm';
 
 /** The first-flush valve's target id in the world. */
 export const FLUSH_VALVE_ID = 'first-flush-valve';
+/** The raindrop waiting on the roof edge in Step 1. */
+export const RAINDROP_ID = 'raindrop';
+/** The dry field to look at before a plan is chosen. */
+export const DRY_FIELD_ID = 'dry-field';
 
 const ASSEMBLY_STAGES: readonly string[] = ['rooftop', 'filter', 'school', 'recharge'];
 
@@ -27,8 +31,9 @@ function assemblyTarget(assembly: AssemblyState): string | null {
     }
     const next = nextStackSocket(assembly);
     if (!next) return null;
-    if (assembly.picked) return next;
     const kind = assembly.sockets.find(entry => entry.id === next)?.solutionKind;
+    // Holding another layer: point at the one that goes here first.
+    if (assembly.picked && assembly.pieces[assembly.picked] === kind) return next;
     return Object.keys(assembly.pieces).find(id => !placed.has(id) && assembly.pieces[id] === kind) ?? null;
   }
 
@@ -41,11 +46,13 @@ function assemblyTarget(assembly: AssemblyState): string | null {
 }
 
 /**
- * What the yellow arrow points at now: the next thing to pick up, the place the
+ * What the yellow arrow points at now: the raindrop to follow, the next thing to pick up, the place the
  * held piece goes, the valve to open, or the leaves to clear. Null when the step
  * is done or is worked from buttons only.
  */
 export function rainwaterGuideTarget(state: RainwaterState, storm: StormState | null): string | null {
+  if (state.stage === 'rainy-day') return state.observedRunoff ? null : RAINDROP_ID;
+  if (state.stage === 'drought') return state.choseCollect ? null : DRY_FIELD_ID;
   if (state.stage === 'filter' && !state.firstFlushOpen) return FLUSH_VALVE_ID;
   if (state.stage === 'filter' && waterIsClear(state)) return null;
   if (ASSEMBLY_STAGES.includes(state.stage)) {
