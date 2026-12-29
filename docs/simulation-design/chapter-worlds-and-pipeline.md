@@ -73,7 +73,7 @@ the tea stall: see the [chapter design](../superpowers/specs/2026-12-23-light-an
 | 2. Check | AI | Brief, curriculum, section 1 | Science check, chosen world, stops table like section 4, open questions | **Yes: teacher approves the stops** |
 | 3. Look | AI | Approved stops, shared kit | Blender world and one picture per stop | **Yes: teacher approves the pictures** |
 | 4. Lesson | AI | Approved pictures | Playable chapter in the shared shell, captions, quiz | |
-| 5. Voice | AI, with permission | Final captions | Recorded narration | **Yes: online voice service** |
+| 5. Voice | AI, with permission | Final captions, as `narration/<chapter>.srt` | Recorded narration in the school's voice | **Yes: online voice service** |
 | 6. Tests | AI | Chapter | Automatic checks, screenshots of every step, frame budget | |
 | 7. Try it | Teacher | Private preview link | Change notes in plain words, tied to a stop | **Yes: loops to 2, 3 or 4** |
 | 8. Headset | Person | Preview on a Quest | Comfort and speed signed off | **Yes** |
