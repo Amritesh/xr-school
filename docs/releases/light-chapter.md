@@ -2,8 +2,8 @@
 
 Playable at `/labs/light-and-mirrors`, outdoors by the hill lake, on a screen or in VR. The page is not in the catalogue, search
 or curriculum. Pictures: [on a screen](light-chapter/all-stops.jpg) and [both eyes in the stand-in headset](light-chapter/headset.jpg). The words are on
-screen; **Pixi does not speak in this version yet**. The 189 lines to record are in
-[the narration script](../../narration/light-and-mirrors.srt). The classroom version's clips were removed on 2026-12-29.
+screen, and Pixi says them in the school's recorded voice (Neerja): 189 lines, recorded on 2026-12-29 from
+[the narration script](../../narration/light-and-mirrors.srt).
 
 The owner chose the outdoor world again on 2026-12-24 and asked for clearer explanations and real hands-on VR activities. The
 classroom version is kept in commit `e713f6e`. Both classes play the same chapter.
@@ -47,7 +47,7 @@ phone on its side) and the camera keeps each step's work in the clear part. The 
 
 ## Checked
 
-- 1,964 unit tests, the simulation contracts, the drift check, types and the production build.
+- 1,966 unit tests, the simulation contracts, the drift check, types and the production build.
 - Every step on a screen in a browser: 8 of 8 stops.
 - Every step, reply and hint at seven window sizes, from 390 × 844 to 1440 × 860: how much the panels cover, that the work is clear, that
   nothing scrolls or is cut off, and text contrast of 4.5 against the real picture. Things can be dragged where they are seen.
@@ -65,7 +65,9 @@ phone on its side) and the camera keeps each step's work in the clear part. The 
 ## Not checked or not done
 
 - **Not tried on a real Quest.** Wrist comfort, reading size, tracking and 72 frames a second are not proven.
-- Not tested with children. No voice for the new words, no sound effects, not registered as a lesson.
+- Not tested with children. No sound effects, not registered as a lesson.
+- The recorded voice was checked by machine (every clip is there and plays in turn), not listened to. In a headset there is no
+  button to mute it or hear a line again.
 - Known and left: the finished rainbow is half out of view on an upright phone; the first progress dash shows done when a stop opens; after
   a wrong answer a small window shows the notes but not the question; the words can flicker in a headset when a hand trembles at the edge
   of the light in `find-focus` and the mission; at a low seat the top line of the pop-up in stop 4 is near the edge of the view.

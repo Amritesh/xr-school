@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { LIGHT_STAGES, LIGHT_STEPS, type LightStep } from '../../apps/web/lib/lightLesson';
+import { LIGHT_GUIDES, LIGHT_STAGES, LIGHT_STEPS, type LightStep } from '../../apps/web/lib/lightLesson';
+import { narrationKey } from '../../apps/web/lib/narrationKey';
 
 /** Set LIGHT_SHOTS to a folder to keep a picture of every step. */
 const SHOTS = process.env.LIGHT_SHOTS;
@@ -119,5 +120,24 @@ test.describe('with the page buttons', () => {
       }
       expect(problems.filter(text => !/favicon|404/.test(text))).toEqual([]);
     });
+  }
+});
+
+test('Pixi says what is on the screen, says advice once, and says it again on Repeat', async ({ page }) => {
+  await open(page);
+  const said = () => page.evaluate(() => (window as unknown as { lightTest: { said(): string[] } }).lightTest.said());
+  const first = LIGHT_STEPS.flower[0] as LightStep & { kind: 'do' };
+  expect(await said()).toEqual([LIGHT_GUIDES.flower.question, first.ask]);
+  await press(page, label(first, 'leaf'));
+  await expect.poll(said).toContain(first.goals.find(({ id }) => id === 'leaf')!.reply!);
+  const before = (await said()).length;
+  await page.getByTestId('narration-replay').click({ timeout: 2000 }).catch(async () => {
+    await glass(page).getByRole('button', { name: /^(More|Show more)$/ }).first().click();
+    await glass(page).getByRole('button', { name: 'Repeat', exact: true }).click();
+  });
+  expect((await said()).slice(before)).toContain(first.ask);
+  for (const line of new Set(await said())) {
+    const clip = await page.request.get(`/narration/${narrationKey(line)}.mp3`);
+    expect(clip.status(), line).toBe(200);
   }
 });

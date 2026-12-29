@@ -111,11 +111,11 @@ export function playNarration(text: string, onEnd?: () => void) {
   playHtmlNarration(text, sequence, ended);
 }
 
-/** Says several recorded lines one after another; any new line or a stop ends the rest. */
-export function playNarrationLines(lines: readonly string[]) {
+/** Says several recorded lines one after another; any new line or a stop ends the rest. `onEnd` runs after the last. */
+export function playNarrationLines(lines: readonly string[], onEnd?: () => void) {
   const [line, ...rest] = lines;
   if (line === undefined) return;
-  playNarration(line, rest.length > 0 ? () => playNarrationLines(rest) : undefined);
+  playNarration(line, rest.length > 0 ? () => playNarrationLines(rest, onEnd) : onEnd);
 }
 
 function playHtmlNarration(text: string, sequence: number, onEnd?: () => void) {

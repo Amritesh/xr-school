@@ -15,12 +15,16 @@ import {
 } from '@/lib/lightLesson';
 import { beside, GROUND, SPOTS, spotYaw, type Spot, type SpotId } from '@/lib/lightPlaces';
 import { BOARDS_BESIDE, createLightScene, spotIdFor, type LightScene } from '@/lib/lightScene';
+import { linesAfter, linesNow } from '@/lib/lightNarration';
+import { isAutomatedBrowser, setLessonAudioSettings } from '@/lib/lessonAudioSettings';
 import { lightView, type Doing } from '@/lib/lightView';
 import { createLessonBoards, type Asking } from '@/lib/vr/lessonBoards';
 import { flatWay, roomFront, standAt, turnOnSpot } from '@/lib/vr/standBeside';
 import { createGlbAssetLoader } from '@/lib/world-builder/glbAssets';
 import { publishRenderStats, readRenderStats } from '@/lib/world-builder/renderBudget';
+import { playNarrationLines, stopNarration, unlockNarration } from './narrationAudio';
 import { createQuestVrControls } from './questVrControls';
+import { useLessonAudioSettings } from './shared/LessonNarrationControls';
 
 const TITLE = 'Light and Mirrors';
 const OBJECTIVE = 'Walk round the hill lake with Pixi. Block, bounce, gather, bend and split light with your own hands, and find out why it does what it does.';
@@ -51,9 +55,28 @@ export default function LightAndMirrorsViewer() {
   const [inVr, setInVr] = useState(false);
   const [problem, setProblem] = useState<string>();
   const [vrSupported, setVrSupported] = useState(false);
-  const [preferences, setPreferences] = useState<ExperiencePreferences>({
-    audio: false, subtitles: true, comfort: true, seated: false, reducedMotion: false,
+  const [ownPreferences, setOwnPreferences] = useState<ExperiencePreferences>({
+    audio: true, subtitles: true, comfort: true, seated: false, reducedMotion: false,
   });
+  // Every lesson shares the sound settings, so the opening checkbox and the Sound button always agree.
+  const sound = useLessonAudioSettings();
+  const preferences: ExperiencePreferences = { ...ownPreferences, audio: !sound.muted, subtitles: sound.captions };
+  const setPreferences = useCallback((next: ExperiencePreferences) => {
+    setOwnPreferences(next);
+    setLessonAudioSettings({ muted: !next.audio, captions: next.subtitles });
+  }, []);
+  const talking = useRef(false);
+  /** Advice already said in this step, which is then only shown. */
+  const advised = useRef(new Set<string>());
+  /** What Pixi has said, for the browser tests, which make no sound. */
+  const saidRef = useRef<string[]>([]);
+  const say = useCallback((lines: readonly string[]) => {
+    if (!startedRef.current || lines.length === 0) return;
+    saidRef.current.push(...lines);
+    if (!isAutomatedBrowser()) { talking.current = true; worldRef.current?.speak(true); }
+    playNarrationLines(lines, () => { talking.current = false; worldRef.current?.speak(false); });
+  }, []);
+  const repeat = useCallback(() => say(linesNow(stateRef.current)), [say]);
 
   const dispatch = useCallback((action: LightAction) => {
     const before = stateRef.current;
@@ -63,13 +86,23 @@ export default function LightAndMirrorsViewer() {
     stateRef.current = next;
     worldRef.current?.apply(next, startedRef.current);
     setState(next);
-  }, []);
+    const lines = linesAfter(before, next);
+    if (next.progress !== before.progress || next.stage !== before.stage) advised.current.clear();
+    // Advice comes while a hand is moving: it never cuts Pixi short, and is said once.
+    if (next.notice?.tone === 'info' && next.notice !== before.notice) {
+      if (talking.current || advised.current.has(next.notice.text)) return;
+      advised.current.add(next.notice.text);
+    }
+    say(lines);
+  }, [say]);
 
   const begin = useCallback(() => {
+    unlockNarration();
     startedRef.current = true;
     setStarted(true);
     worldRef.current?.apply(stateRef.current, true);
-  }, []);
+    repeat();
+  }, [repeat]);
 
   /** One way in for every button, key and controller, so a quick double press can never do two things. */
   const command = useCallback((what: Command) => {
@@ -428,7 +461,7 @@ export default function LightAndMirrorsViewer() {
     if (navigator.webdriver) {
       // Lets a browser test reach for things as a child would. Never there for a real visitor.
       const lightTest = {
-        world: () => worldRef.current, hands, camera, rig: questVr.rig, state: () => stateRef.current, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
+        world: () => worldRef.current, hands, camera, rig: questVr.rig, state: () => stateRef.current, said: () => saidRef.current, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
         /** Starts at a stop, as if everything before it were done. */
         jump: (stage: LightState['stage']) => {
           const before = LIGHT_STAGES.slice(0, LIGHT_STAGES.indexOf(stage));
@@ -500,6 +533,7 @@ export default function LightAndMirrorsViewer() {
 
     return () => {
       disposed = true;
+      stopNarration();
       renderer.setAnimationLoop(null);
       sized.disconnect();
       window.removeEventListener('keydown', onKey);
@@ -526,6 +560,7 @@ export default function LightAndMirrorsViewer() {
   const enterVR = useCallback(async () => {
     const xr = (navigator as Navigator & { xr?: { requestSession?: (mode: string, options: object) => Promise<XRSession> } }).xr;
     if (!rendererRef.current || !xr?.requestSession) return;
+    unlockNarration(); // sound may start only while the press that began VR is being handled
     try {
       const session = await xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
       await rendererRef.current.xr.setSession(session);
@@ -573,7 +608,7 @@ export default function LightAndMirrorsViewer() {
         layout: lightView(state, false, doing),
         onChoice: id => command(id === 'again' && !step ? { do: 'again' } : { do: step?.kind === 'choice' ? 'answer' : 'press', id }),
         onBack: () => command({ do: 'back' }), onNext: () => command({ do: 'on' }), onHelp: () => command({ do: 'help' }),
-        onRestart: () => dispatch({ type: 'restart' }), confirmRestart: 'Start again from Stop 1?',
+        onRepeat: repeat, sound: true, onRestart: () => dispatch({ type: 'restart' }), confirmRestart: 'Start again from Stop 1?',
         onEnterVr: vrSupported && !inVr ? () => void enterVR() : undefined,
         alert: problem, onAlertRead: () => setProblem(undefined), onClearArea,
       }}

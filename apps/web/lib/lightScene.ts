@@ -287,7 +287,7 @@ export async function createLightScene(scene: THREE.Scene, assets: GlbAssetLoade
       enter(true);
     },
     pixi: pixi.root,
-    speak: (seconds: number) => pixi.setSpeaking(seconds > 0),
+    speak: (on: boolean) => pixi.setSpeaking(on),
     press(button: string) {
       handled = true;
       if (!state || !started) return;

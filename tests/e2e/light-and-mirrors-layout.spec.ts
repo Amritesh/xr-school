@@ -151,6 +151,7 @@ test('with normal motion the pop-up and the arrow move on, and nothing is lost',
     // The mirror is hung: now the wheel.
     await show(page, at('bend', 'use-flat'));
     await expect(guide).toContainText('flat mirror');
+    await page.waitForTimeout(500); // the lesson takes no press this soon after a change; `show` goes round that
     await press('Hang the flat mirror');
     // Pixi's reply says it first, then the pop-up is back.
     await expect(page.getByText('Now turn the orange wheel').first()).toBeVisible();

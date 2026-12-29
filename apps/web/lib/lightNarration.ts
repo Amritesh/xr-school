@@ -1,6 +1,21 @@
 /** Everything Pixi says in the Light chapter, in lesson order. `narration/light-and-mirrors.srt` is written from this. */
-import { createLightState, LIGHT_GUIDES, LIGHT_STAGES, LIGHT_STEPS, reduceLight, type DoStep, type LightStage, type LightState } from './lightLesson';
+import { createLightState, currentStep, LIGHT_GUIDES, LIGHT_STAGES, LIGHT_STEPS, reduceLight, type DoStep, type LightStage, type LightState } from './lightLesson';
 import { lightView } from './lightView';
+
+/** What matters now: for the start of a step, and for Repeat. */
+export function linesNow(state: LightState): string[] {
+  const step = currentStep(state);
+  if (!step) return [lightView(state).instruction];
+  if (state.notice) return state.settled ? [state.notice.text] : [state.notice.text, step.ask];
+  if (step.kind === 'watch') return state.beat === 0 ? [step.ask, step.beats[0]!] : [step.beats[state.beat]!];
+  return state.progress[state.stage] === 0 && state.reached.length === 0 ? [LIGHT_GUIDES[state.stage].question, step.ask] : [step.ask];
+}
+
+/** What to say after something happened. */
+export function linesAfter(before: LightState, next: LightState): string[] {
+  if (next.stage !== before.stage || next.progress !== before.progress || next.beat !== before.beat) return linesNow(next);
+  return next.notice && next.notice !== before.notice ? [next.notice.text] : [];
+}
 
 /** The replies while the things of a step are tried, in every order. */
 function repliesTo(step: DoStep, stage: LightStage, index: number): string[] {
