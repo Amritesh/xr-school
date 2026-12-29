@@ -1,69 +1,81 @@
 # Light, for Classes 7 and 8
 
-Playable at `/labs/light-and-mirrors`, in the Chalk & ink classroom. The page is not in the catalogue, search or curriculum.
-Pixi speaks in the recorded Neerja voice, and the words are always on screen. Pictures: [classroom.jpg](light-chapter/classroom.jpg) and [classroom-vr.jpg](light-chapter/classroom-vr.jpg).
+Playable at `/labs/light-and-mirrors`, outdoors by the hill lake, on a screen or in VR. The page is not in the catalogue, search
+or curriculum. Pictures: [on a screen](light-chapter/all-stops.jpg) and [both eyes in the stand-in headset](light-chapter/headset.jpg). The words are on screen; **Pixi does not speak in this version yet**, because the recorded voice belongs to the
+earlier classroom version's words.
 
-It follows the owner's reference PDF (activities, equipment and success checks for Classes 7 and 8). Two earlier versions, an outdoor
-lake and flat boards on benches, were dropped on 2026-12-23. All eleven activities and the final mission
-are one chapter: the owner asked for the same activities in both classes, so nothing is marked as Class 7 or Class 8.
+The owner chose the outdoor world again on 2026-12-24 and asked for clearer explanations and real hands-on VR activities. The
+classroom version is kept in commit `e713f6e`. Both classes play the same chapter.
 
-## What each activity teaches
+## What each stop teaches
 
-Every activity asks one question and answers it in the same parts: Question, Try, Compare, Why, Use it. The light is off until the
-child has guessed. Trying is never marked wrong. What the child tried fills a results board. Then a new puzzle uses the rule, and
-a chalk drawing of the rule appears on the board behind the bench.
+Every stop opens with something to do. Its question is the heading, then it goes Try, Compare, Why, Use it. At every moment a short pop-up says what
+to do now and how to go on, an arrow and a ring mark what to take, and a dashed ring marks where to bring it.
+A finished step stays in view until the child presses Go on. Trying, letting go and choosing the wrong tool are never mistakes.
 
-| Activity | Try | New puzzle | Rule |
-|---|---|---|---|
-| 1 How light travels | Slide the middle of three cards | Line up all three holes; sort lamp, book and toy | Straight lines |
-| 2 Which sheets let light through | Put a clear, a frosted and a wooden sheet in the holder | Sort four sheets into three named trays | Transparent, translucent, opaque |
-| 3 The shadow detective | Move the torch | Biggest shadow, smallest shadow, then fit one by moving the screen | An opaque thing blocks light |
-| 4 Build a pinhole camera | Put in the hole and the paper screen | Move the tree until its picture fits | Light crosses at the hole |
-| 5 Discover reflection | Turn the mirror | Light three targets; find a toy in the mirror | Light bounces off |
-| 6 The law of reflection | Swing the light box along a protractor | Set 30 degrees; predict, then set, 45; hit a target | Angle in equals angle out, from the normal |
-| 7 Smooth and rough surfaces | Put a mirror, white card and rough panel under three rays | Sort four surfaces into two trays | Regular and diffused; both are reflection |
-| 8 Mirrors and a kaleidoscope | Close two mirrors and count the toys | Make three patterns | Smaller angle, more pictures |
-| 9 The colours of white light | Turn a prism | Put seven colours in order | White light is made of many colours |
-| 10 Explore the human eye | Build the eye; change the light | Open the pupil in a dark room | Light goes through the pupil to the retina |
-| 11 Eye care and Braille | Sort four habits | Feel raised dots, match five letters, read a word | Safe habits; reading by touch |
-| 12 The Light Explorer mission | | Safe light, opening, two mirrors, prism, then five short questions | Uses all of it |
+| Stop | What the child does | What it shows |
+|---|---|---|
+| 1 Light and Shadow | Holds a clear sheet, a leaf and an umbrella in a sunbeam; aims a hand mirror at a sunflower | Straight lines; transparent, translucent, opaque; reflection |
+| 2 Bounce Light Off the Lake | Casts a float to choose where light bounces, and reads both angles | Angle in equals angle out, from the normal |
+| 3 See Round the Bend | Hangs a flat, then a bulging mirror on a pole and turns it by a wheel | Convex mirrors show more, smaller |
+| 4 Read the Backwards Word | Touches the strange word; tilts a scooter mirror until AMBULANCE reads right; finds the school board painted for a mirror | Why a word looks reversed in a mirror |
+| 5 Boil Tea with Sunlight | Swings a dish, finds the hot spot with a card, boils a kettle; looks in both sides of a ladle | Concave mirrors and the focus |
+| 6 Look Through a Water Drop | Looks at an ant and at Pixi through a thick and a thin glass | Refraction; convex and concave lenses |
+| 7 Make a Rainbow | Turns until their shadow is ahead and sprays an arch; spins a colour wheel | Dispersion; where the sun must be |
+| 8 Light Pixi's Lamps | Chooses a mirror, a dish or a drop for each of three lamps | Uses all of it |
 
-Things can be picked up and put down with the mouse, by pointing in VR, by reaching for them in VR, or with buttons.
+What is seen in mirrors, lenses and drops is worked out from the laws of light, and the same sums decide whether a task is done.
 
-For the reviewer: in activity 4 the tree stands turned towards the child so that they can see it, and the camera's side is open from
-the start instead of having a panel to take off. In activity 6 light is drawn straight and 0 degrees is at the normal; the PDF's
-picture shows a curved beam and 90 there, which is wrong. In activity 9 and the mission the colours are spread wider than real glass
-spreads them, and the lesson says so. The eye model is cut open at the side and is not graphic. Pupil sizes (7, 5 and 3 mm) are
-typical values, not measurements. The six benches are used twice.
+For the reviewer: the colours inside the drawn drop are spread about ten times wider than in life, and the lesson says so. In stop 8
+one drop throws the colours onto a lamp as a neat band, which is simplified. A ladle rolls over in the hand after a twist of the
+wrist, because no wrist turns half way round.
+
+## The lesson layout
+
+Since 2026-12-29 this is the first chapter on the shared glass layout (design language, section 9): two folding cards of dark glass
+with a clear middle, one slim bar on a small screen, and two standing boards in a headset. It replaced the panel at the top, the
+results board, the button tray, the caption bar, the evidence drawer and the end card. Panels cover 28.2% of the lesson at most (a
+phone on its side) and the camera keeps each step's work in the clear part. The end of the lesson stays in the same cards.
+
+## In the hand
+
+- Reach for a thing or point at it, with either hand, by trigger or grip. It sits in the hand by its handle and turns with the wrist.
+- No task turns the wrist more than about 30 degrees from relaxed. Tables, wheels and cards follow the height of the child's eyes.
+- Snap turns bring along what is held. The room keeps one front, so looking at a board never turns the lesson round a chair.
+- What is put down behind the child or under the table comes back by itself. Help is offered after 25 seconds.
 
 ## Checked
 
-- `tests/unit/light-*.test.ts`: the light itself, that the drawn shadow falls where the light says, the lesson, that buttons alone
-  can finish every step, every step drawn with no models loaded, and the room and equipment models with their licences.
-- `tests/e2e/light-and-mirrors.spec.ts`: every step by mouse, by buttons, and in VR with one controller on a stand-in headset.
-  Wrong answers, help after two misses, dropping a thing in the wrong place, restart.
+- 1,960 unit tests, the simulation contracts, the drift check, types and the production build.
+- Every step on a screen in a browser: 8 of 8 stops.
+- Every step, reply and hint at seven window sizes, from 390 × 844 to 1440 × 860: how much the panels cover, that the work is clear, that
+  nothing scrolls or is cut off, and text contrast of 4.5 against the real picture. Things can be dragged where they are seen.
+- Every step by hand on a stand-in headset, 38 tests: standing, a small child off centre using the left hand, and a low seat; reaching
+  and pointing; trigger and grip; a lost controller, passing between hands, turning, leaving things about, sitting down part way.
+- With normal motion, on a wide window and a phone: the pop-up and the arrow move on after each part, and things left behind a panel come back.
+- Two critic agents, one for looks and teaching and one for the headset activities, sent the new layout back until it passed. Both
+  passed it on 2026-12-29.
 
-| Limit | Browser, busiest | Stand-in headset, busiest |
-|---|---|---|
-| Draw calls, 120 | 34 (46 in the opening view) | 92, both eyes |
-| Triangles, 250,000 | about 38,000 (47,000 in the opening view) | about 76,000, both eyes |
+| Limit, for one eye | Busiest, in the browser |
+|---|---|
+| Draw calls, 120 | 73 (114 for both eyes together) |
+| Triangles, 250,000 | about 189,000 |
 
 ## Not checked or not done
 
-- Not tried on a real Quest. Comfort, reading size and 72 frames a second are not proven.
-- Not tested with children. No sound effects, not registered as a lesson.
+- **Not tried on a real Quest.** Wrist comfort, reading size, tracking and 72 frames a second are not proven.
+- Not tested with children. No voice for the new words, no sound effects, not registered as a lesson.
+- Known and left: the finished rainbow is half out of view on an upright phone; the first progress dash shows done when a stop opens; after
+  a wrong answer a small window shows the notes but not the question; the words can flicker in a headset when a hand trembles at the edge
+  of the light in `find-focus` and the mission; at a low seat the top line of the pop-up in stop 4 is near the edge of the view.
+- Not in the lesson: rays and normal in one plane, scattering by rough surfaces, real and virtual images (Class 8).
+- Sticks turn only on the right hand, and hand tracking without controllers is not supported.
 
 ## Where things are
 
-- `lib/light-lab/setups.ts`: each experiment, and whether it worked. `lib/optics/bench.ts`: follows light.
-- `lib/lightLesson.ts`: steps, words, answers, help. `lib/light-lab/lessonView.ts`: what each step shows, and the results board.
-- `lib/light-lab/apparatus.ts`, `props.ts`, `chalk.ts`, `lib/lightScene.ts`: drawing.
-- `scripts/blender/build-light-lab.sh`, then `build-light-room.sh`: rebuild the room. `build-light-props.sh`: rebuild the equipment.
-
-## Voice
-
-- 459 lines in the Neerja voice (`en-IN-NeerjaExpressiveNeural`, −8%, −2 Hz), 42 minutes and about 14 MB, recorded on 2026-12-23 with the owner's approval. A child hears only the lines that match what they do.
-- Pixi says the reply first, then what to do next. Doing the next thing cuts the old line short.
-- Numbers that change with the knob, and "Press Continue", are shown but not spoken.
-- Changed wording needs a new clip: `NARRATION_PYTHON=python node --import tsx scripts/generate-light-narration.mjs` records only what is missing. `tests/unit/light-narration.test.ts` fails while a clip is missing.
-- Every clip was decoded and checked for length and loudness without playing it. Nobody has listened to them yet.
+- `lib/lightLesson.ts`: steps, words, answers, help. `lib/lightPlaces.ts`: where everything stands. `lib/light-stops/`: one file for each stop, and the drawn cards.
+- `components/simulation-experience/LessonGlass.tsx` and `lib/lesson-layout/`: the shared layout. `lib/lightView.ts`: this chapter's words for it.
+  `lib/lightFocus.ts`: what must stay clear at each step.
+- `lib/hands/handTools.ts`: holding things. `lib/optics/`: light. `lib/vr/`: the two lesson boards and where the child stands.
+- `scripts/blender/build-light-world-kit.sh`: rebuild the world.
+- `tests/e2e/lightHands.ts`: how the stand-in child does each step by hand.

@@ -3,7 +3,7 @@ import LightAndMirrorsViewer from '@/components/simulations/LightAndMirrorsViewe
 
 /** Preview for the owner's review, reached only by its address: not yet in the catalogue, search or curriculum. */
 export const metadata: Metadata = {
-  title: 'Light: preview',
+  title: 'Light and Mirrors: preview',
   robots: { index: false, follow: false },
 };
 

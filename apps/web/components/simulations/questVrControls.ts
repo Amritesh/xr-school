@@ -13,6 +13,10 @@ interface QuestVrControlsOptions {
   movementBounds?: THREE.Box2;
   /** Set false when a lesson asks children to pick things up, which invites squeezing. */
   gripExits?: boolean;
+  /** Set false when leaving VR is a panel button that asks first: then B only goes back, on either hand. */
+  buttonsExit?: boolean;
+  /** True while something is being held, when moving or turning the child would throw it about. */
+  still?: () => boolean | "walk";
 }
 
 const BUTTON_PRIMARY = 4;
@@ -42,6 +46,8 @@ export function createQuestVrControls({
   startPosition = new THREE.Vector3(0, 0, 2.6),
   movementBounds,
   gripExits = true,
+  buttonsExit = true,
+  still = () => false,
 }: QuestVrControlsOptions) {
   const rig = new THREE.Group();
   rig.name = "quest-player-rig";
@@ -145,7 +151,7 @@ export function createQuestVrControls({
       };
       const primaryPressed = Boolean(gamepad.buttons[BUTTON_PRIMARY]?.pressed || (gamepad.buttons[BUTTON_PRIMARY]?.value ?? 0) > 0.55);
       const backPressed = BUTTON_BACK_ALIASES.some((index) => Boolean(gamepad.buttons[index]?.pressed || (gamepad.buttons[index]?.value ?? 0) > 0.55));
-      const fallbackPressed = hand === "right" && Boolean(gamepad.buttons[BUTTON_BACK_FALLBACK]?.pressed || (gamepad.buttons[BUTTON_BACK_FALLBACK]?.value ?? 0) > 0.55);
+      const fallbackPressed = buttonsExit && hand === "right" && Boolean(gamepad.buttons[BUTTON_BACK_FALLBACK]?.pressed || (gamepad.buttons[BUTTON_BACK_FALLBACK]?.value ?? 0) > 0.55);
       const primaryKey = `${hand}-primary`;
       if (primaryPressed && !buttonState.get(primaryKey)) {
         onPrimary();
@@ -157,13 +163,16 @@ export function createQuestVrControls({
       const backOrExitPressed = backPressed || fallbackPressed;
       if (backOrExitPressed && !buttonState.get(backKey)) {
         pulse();
-        if (hand === "right") void session.end();
+        if (!buttonsExit) onBack();
+        else if (hand === "right") void session.end();
         else onBack();
       }
       buttonState.set(backKey, backOrExitPressed);
     }
 
-    if (moveX || moveY) {
+    const waits = still();
+    if (waits === true) return;
+    if (!waits && (moveX || moveY)) {
       const forward = new THREE.Vector3();
       renderer.xr.getCamera().getWorldDirection(forward);
       forward.y = 0;

@@ -1,703 +1,466 @@
-import {
-  FIT_AWAY, FIT_SCREEN, IN_LINE, missionLight, offMirror, pictureCm, SHADOW, shadowCm, STAR, TARGETS, throughCards, type Holes, type MissionSet,
-} from './light-lab/setups';
-
-/** The owner's reference PDF for Classes 7 and 8: its eleven activities, then the final mission. One chapter for both classes. */
-export const LIGHT_STAGES = ['travel', 'sheets', 'shadow', 'pinhole', 'reflect', 'law', 'surfaces', 'many', 'colours', 'eye', 'care', 'mission'] as const;
+/**
+ * What the Light chapter asks, says and accepts. Pure rules: the scene tells it what light really did, and it decides
+ * what comes next. Letting go of something is never a mistake; only an answer can be wrong.
+ */
+export const LIGHT_STAGES = ['flower', 'lake', 'bend', 'ambulance', 'cooker', 'dewdrop', 'rainbow', 'mission'] as const;
 export type LightStage = (typeof LIGHT_STAGES)[number];
 
-/** The five parts of an activity, in the order the child meets them. */
+/** The five parts of every stop, in the order the child meets them. */
 export const PHASES = [
   { id: 'question', label: 'Question' }, { id: 'try', label: 'Try' }, { id: 'compare', label: 'Compare' },
   { id: 'why', label: 'Why' }, { id: 'use', label: 'Use it' },
 ] as const;
 export type Phase = (typeof PHASES)[number]['id'];
-export const phasesOf = (stage: LightStage) => PHASES.filter(({ id }) => LIGHT_STEPS[stage].some(({ phase }) => phase === id));
 
-export interface ChoiceStep {
+interface StepBase { readonly id: string; readonly phase: Phase; readonly ask: string; readonly evidence?: string }
+export interface ChoiceStep extends StepBase {
   readonly kind: 'choice';
-  readonly phase: Phase;
-  readonly id: string;
-  readonly ask: string;
   readonly options: readonly { readonly id: string; readonly label: string; readonly reply: string }[];
-  /** Left out for a guess: every guess is welcome. */
-  readonly correct?: string;
-  readonly evidence?: string;
+  readonly correct: string;
 }
-
-/** Something to try while exploring: light is read there, and nothing is right or wrong. */
-export interface Place { readonly id: string; readonly label: string; readonly from: number; readonly to: number }
-
-export interface HandleStep {
-  readonly kind: 'handle';
-  readonly phase: Phase;
-  /** An exploring step: it is finished when every place has been tried. */
-  readonly visit?: readonly Place[];
-  /** Following the light: finished at the far end, and stopping on the way is not a mistake. */
-  readonly follow?: true;
-  readonly id: string;
-  readonly ask: string;
-  readonly start: number;
-  readonly range: readonly [number, number];
-  /** One press of a button or an arrow key. */
-  readonly nudge: number;
-  readonly right: number;
-  /** Null when light does what the step asks; otherwise what went wrong and what to try. */
-  readonly miss: (value: number) => string | null;
+/** Something to do by hand. Each goal is reached when the light really does it for a moment. */
+export interface DoStep extends StepBase {
+  readonly kind: 'do';
+  readonly goals: readonly { readonly id: string; readonly label: string; readonly reply?: string }[];
+  /** For a screen or keyboard. Buttons called left, right, up and down also answer to the arrow keys. */
+  /** `short` is what the button shows when the words above it say the rest. Screen readers hear the label. */
+  readonly buttons: readonly { readonly id: string; readonly label: string; readonly short?: string }[];
+  /** What to say about what the light is doing now. */
+  readonly hints: Readonly<Record<string, string>>;
   readonly done: string;
-  readonly evidence: string;
-  /** Labels for moving up and down the range. */
-  readonly buttons: readonly [string, string];
 }
+/** The reason, shown in the world one part at a time, at the child's own pace. */
+export interface WatchStep extends StepBase { readonly kind: 'watch'; readonly beats: readonly string[] }
+export type LightStep = ChoiceStep | DoStep | WatchStep;
 
-/** Picking real things up and putting them somewhere. */
-export interface CarryStep {
-  readonly kind: 'carry';
-  readonly phase: Phase;
-  readonly id: string;
-  readonly ask: string;
-  readonly items: readonly {
-    readonly id: string; readonly label: string;
-    /** The one place it belongs. Left out while exploring: everything is worth trying. */
-    readonly belongs?: string;
-    /** Said when it lands where it should, and when it does not. */
-    readonly reply: string; readonly wrong?: string;
-  }[];
-  readonly spots: readonly { readonly id: string; readonly label: string }[];
-  /** Said over the buttons when there is one place for everything. */
-  readonly heading?: string;
-  /** More places than buttons: the places are filled in order, and the buttons ask what goes in the next one. */
-  readonly fill?: true;
-  readonly done: string;
-  readonly evidence: string;
-}
-export type LightStep = ChoiceStep | HandleStep | CarryStep;
-
-const either = (value: number, high: string, low: string) => (value > 0 ? high : low);
-const follow = (id: string, ask: string, done: string, evidence: string): HandleStep => ({
-  kind: 'handle', phase: 'why', follow: true, id, ask, done, evidence, start: 0, range: [0, 100], nudge: 20, right: 100,
-  miss: value => (value >= 97 ? null : 'Keep going to the end of the light.'), buttons: ['Follow the light', 'Go back'],
-});
-/** Bringing one card into line; light gets one card further each time. */
-const line = (card: 1 | 2 | 3, start: number, ask: string, done: string): HandleStep => ({
-  kind: 'handle', phase: 'use', id: `card-${card}`, ask, done, evidence: `card-${card}-lined`, start, range: [-0.08, 0.08], nudge: 0.02, right: 0,
-  miss: value => {
-    const holes: Holes = [card === 1 ? value : 0, card === 2 ? value : 0, card === 3 ? value : 0];
-    return throughCards(holes).end === 'screen' && Math.abs(value) <= IN_LINE ? null
-      : either(value, 'The light hits the card. The hole is too far back. Pull the card towards you.', 'The light hits the card. The hole is too near you. Push the card away.');
-  },
-  buttons: ['Push card away', 'Pull card nearer'],
-});
-const target = (n: 1 | 2 | 3, start: number, ask: string, done: string): HandleStep => ({
-  kind: 'handle', phase: 'use', id: `target-${n}`, ask, done, evidence: `target-${n}-lit`, start, range: [-30, 10], nudge: 2.5, right: TARGETS[n - 1]!.turn,
-  miss: value => (offMirror(value).end === `target-${n}` ? null
-    : either(value - TARGETS[n - 1]!.turn, 'The light goes past the far side of the target. Turn the mirror towards the torch.', 'The light comes too near you. Turn the mirror away from the torch.')),
-  buttons: ['Turn from the torch', 'Turn to the torch'],
-});
-
-const [YES_REPLY, SET] = ['The light is on now. Test it!', 'Check the numbers on the protractor.'];
-/** Swinging the light box until light comes in at one angle. */
-const incoming = (id: string, right: number, start: number, ask: string, done: string, evidence: string, target = false): HandleStep => ({
-  kind: 'handle', phase: 'use', id, ask, done, evidence, start, range: [10, 70], nudge: 5, right,
-  miss: value => (Math.abs(value - right) <= 2 ? null : target
-    ? either(value - right, 'Light goes under the target. Swing the box up, closer to the dashed line.', 'Light goes over the target. Swing the box down, away from the dashed line.')
-    : `Light comes in at ${Math.round(value)} degrees. ${either(value - right, 'Swing the box closer to the dashed line.', 'Swing the box away from the dashed line.')} ${SET}`),
-  buttons: ['Swing away', 'Swing closer'],
-});
-/** One part of the mission. Everything the child set earlier stays as it was. */
-const READY: MissionSet = { hole: 0, first: 0, second: 0, prism: 15 };
+const turns = (left: string, right: string) => [{ id: 'left', label: left }, { id: 'right', label: right }] as const;
+const tips = (up: string, down: string) => [{ id: 'up', label: up }, { id: 'down', label: down }] as const;
 
 export const LIGHT_STEPS: Record<LightStage, readonly LightStep[]> = {
-  travel: [
+  flower: [
     {
-      kind: 'choice', phase: 'question', id: 'guess-travel', ask: 'The torch is off. The hole in the middle card is out of line. Will light reach the screen?',
+      kind: 'do', phase: 'try', id: 'cast-shadows', ask: 'Pick up each one and hold it in the sunbeam. Watch the bright patch on the board.', evidence: 'shadows-compared',
+      goals: [
+        { id: 'clear', label: 'Clear sheet', reply: 'Nearly all the light passes. There is almost no shadow.' },
+        { id: 'leaf', label: 'Leaf', reply: 'A little light passes. The shadow is dim and green.' },
+        { id: 'umbrella', label: 'Umbrella', reply: 'No light passes. The shadow is dark.' },
+      ],
+      buttons: [{ id: 'clear', label: 'Hold the clear sheet', short: 'Clear sheet' }, { id: 'leaf', label: 'Hold the leaf', short: 'Leaf' }, { id: 'umbrella', label: 'Hold the umbrella', short: 'Umbrella' }],
+      hints: { outside: 'Move it into the yellow ring, in the middle of the sunbeam.' },
+      done: 'The umbrella made the darkest shadow. It let no light pass.',
+    },
+    {
+      kind: 'choice', phase: 'compare', id: 'compare-shadows', ask: 'Compare your three notes. Which one let only a little light pass?', correct: 'leaf', evidence: 'leaf-between',
       options: [
-        { id: 'bends', label: 'Yes, it will bend', reply: 'You guessed it will bend. The torch is on now. Test it!' },
-        { id: 'stops', label: 'No, it will stop', reply: 'You guessed it will stop. The torch is on now. Test it!' },
+        { id: 'clear', label: 'The clear sheet', reply: 'Nearly all the light passed there. Read your note: it made almost no shadow.' },
+        { id: 'leaf', label: 'The leaf', reply: 'Yes. A little light passed, so its shadow was dim. The three shadows are different because different amounts of light pass.' },
+        { id: 'umbrella', label: 'The umbrella', reply: 'Did any light pass there? Read your note: its shadow was dark.' },
       ],
     },
     {
-      kind: 'handle', phase: 'try', id: 'slide-card', ask: 'Drag the yellow knob to slide the middle card. Try its hole further back, in line, and nearer you.',
-      start: 0.08, range: [-0.08, 0.08], nudge: 0.04, right: 0, miss: () => null,
-      visit: [
-        { id: 'back', label: 'Hole further back', from: 0.04, to: 0.08 }, { id: 'line', label: 'Hole in line', from: -IN_LINE, to: IN_LINE },
-        { id: 'near', label: 'Hole nearer you', from: -0.08, to: -0.04 },
-      ],
-      done: 'You tried all three. Look at the results board.', evidence: 'cards-tried', buttons: ['Push card away', 'Pull card nearer'],
-    },
-    {
-      kind: 'choice', phase: 'compare', id: 'notice-line', ask: 'Read the results. When did light reach the screen?', correct: 'line', evidence: 'line-found',
-      options: [
-        { id: 'always', label: 'Every time', reply: 'Look at the board. Two rows say the light stopped at the card.' },
-        { id: 'line', label: 'Only in line', reply: 'Yes! Light got through only when all the holes were in one line.' },
-        { id: 'back', label: 'Only further back', reply: 'Look at the row "Hole further back". Where did the light stop?' },
+      kind: 'watch', phase: 'why', id: 'why-shadow', ask: 'Why is there a shadow?', evidence: 'light-is-straight',
+      beats: [
+        'Light travels in straight lines. These rays come straight from the sun to the board.',
+        'The umbrella stops these three rays. Light does not bend round it to fill the gap, so a dark place is left. That is the shadow.',
+        'The clear sheet is transparent: light passes. The leaf is translucent: a little passes. The umbrella is opaque: no light passes.',
       ],
     },
-    follow('follow-travel', 'Why? Follow the light from the torch to the screen. Does it ever turn?', 'It never turned. Light travels in a straight line.', 'straight-traced'),
-    line(1, 0.08, 'New puzzle: all three cards are out of line, and the torch must stay still. Slide the first card.', 'Light is through the first card! Now it stops at the second.'),
-    line(2, -0.08, 'Now slide the second card until light gets through.', 'Light is through two cards! Only the third is in the way.'),
-    line(3, 0.08, 'Last one! Slide the third card until light reaches the screen.', 'Light reaches the screen! All three holes are in one straight line.'),
     {
-      kind: 'carry', phase: 'use', id: 'sort-light', ask: 'Some things make their own light. Pick up each thing and put it in the right tray.',
-      items: [
-        { id: 'lamp', label: 'lamp', belongs: 'gives', reply: 'Yes! The lamp makes its own light. We call it luminous.', wrong: 'The lamp is switched on. Look at its bulb. Is it making light?' },
-        { id: 'book', label: 'book', belongs: 'none', reply: 'Yes! A book makes no light. It is non-luminous.', wrong: 'Would you see the book in a dark room? It makes no light of its own.' },
-        { id: 'horse', label: 'toy horse', belongs: 'none', reply: 'Yes! You see the toy only because light from other things falls on it.', wrong: 'Would the toy shine in a dark room? It makes no light of its own.' },
-      ],
-      spots: [{ id: 'gives', label: 'Makes light' }, { id: 'none', label: 'Makes no light' }],
-      done: 'All sorted! The lamp is luminous. The book and the toy are non-luminous.', evidence: 'light-sorted',
+      kind: 'do', phase: 'use', id: 'light-flower', ask: 'The flower is in the shade. Hold the mirror in the sunbeam and send light to the flower.', evidence: 'flower-lit',
+      goals: [{ id: 'lit', label: 'Light on the flower' }],
+      buttons: [...turns('Turn mirror left', 'Turn mirror right'), ...tips('Tip mirror up', 'Tip mirror down')],
+      hints: {
+        outside: 'The mirror is not in the sunlight. Move it into the yellow beam.',
+        away: 'The shiny side is facing away from the sun. Turn it round.',
+        left: 'The light passes to the left of the flower. Turn the mirror a little to the right.',
+        right: 'The light passes to the right of the flower. Turn the mirror a little to the left.',
+        high: 'The light passes over the flower. Tip the mirror down a little.',
+        low: 'The light lands in front of the flower. Tip the mirror up a little.',
+      },
+      done: 'The flower lights up! A mirror sends light a new way. We call this reflection. After it, light goes straight again.',
     },
   ],
-  sheets: [
+  lake: [
     {
-      kind: 'choice', phase: 'question', id: 'guess-sheets', ask: 'A toy stands behind the holder. Which sheet will make the toy look blurred?',
+      kind: 'do', phase: 'try', id: 'explore-float', ask: 'Take the float to all three rings on the water. Watch the ray and its two angles.', evidence: 'angles-tried',
+      goals: [{ id: 'near', label: 'Near the boat' }, { id: 'middle', label: 'Halfway' }, { id: 'far', label: 'Nearer Pixi' }],
+      buttons: turns('Float nearer the boat', 'Float nearer Pixi'),
+      hints: {},
+      done: 'You tried all three places. Look at the two angles in each row of your notes.',
+    },
+    {
+      kind: 'choice', phase: 'compare', id: 'notice-angles', ask: 'Compare the angle in with the angle out. What do you notice?', correct: 'same', evidence: 'angles-equal',
       options: [
-        { id: 'clear', label: 'Clear sheet', reply: 'You guessed the clear sheet. The torch is on now. Test all three!' },
-        { id: 'frosted', label: 'Frosted sheet', reply: 'You guessed the frosted sheet. The torch is on now. Test all three!' },
-        { id: 'wood', label: 'Wooden sheet', reply: 'You guessed the wooden sheet. The torch is on now. Test all three!' },
+        { id: 'in', label: 'In is always bigger', reply: 'Is the first number bigger? Read one row of your notes again.' },
+        { id: 'out', label: 'Out is always bigger', reply: 'Is the second number bigger? Read one row of your notes again.' },
+        { id: 'same', label: 'They are always equal', reply: 'Yes! Wherever light bounces, the angle in and the angle out are equal.' },
       ],
     },
     {
-      kind: 'carry', phase: 'try', id: 'try-sheets', ask: 'Pick up a sheet and put it in the holder. Look at the toy behind it. Try all three.',
-      items: [
-        { id: 'clear', label: 'Clear sheet', reply: 'You can see the toy clearly.' },
-        { id: 'frosted', label: 'Frosted sheet', reply: 'The toy looks blurred.' },
-        { id: 'wood', label: 'Wooden sheet', reply: 'You cannot see the toy at all.' },
-      ],
-      spots: [{ id: 'holder', label: 'Holder' }], done: 'You tried all three. Look at the results board.', evidence: 'sheets-tried',
-    },
-    {
-      kind: 'choice', phase: 'compare', id: 'notice-sheets', ask: 'Read the results. Which sheet lets light through but spreads it out?', correct: 'frosted', evidence: 'translucent-found',
-      options: [
-        { id: 'clear', label: 'Clear sheet', reply: 'The clear sheet lets light straight through. Look for "Spreads out".' },
-        { id: 'frosted', label: 'Frosted sheet', reply: 'Yes! It is translucent. The clear sheet is transparent. The wooden sheet is opaque.' },
-        { id: 'wood', label: 'Wooden sheet', reply: 'The wooden sheet blocks light. Look for "Spreads out".' },
+      kind: 'watch', phase: 'why', id: 'follow-light', ask: 'How does light from the flag reach the water, and then Pixi?', evidence: 'path-traced',
+      beats: [
+        'Sunlight bounces off the flag in every direction. We will follow just one ray.',
+        'It goes straight to the water. The dotted line stands straight up from the water. It is called the normal. We measure both angles from it.',
+        'Still water is like a flat mirror. The ray leaves at an equal angle, on the other side of the normal. That is the law of reflection.',
+        'But this ray passes over Pixi, so Pixi cannot see it. Another place on the water will work better.',
       ],
     },
-    follow('follow-sheets', 'Why does the toy look blurred? Follow the light into the frosted sheet.', 'The frosted sheet sends light many ways, so the toy looks blurred.', 'scatter-traced'),
     {
-      kind: 'carry', phase: 'use', id: 'sort-sheets', ask: 'New puzzle: read the names on the trays. Put each sheet where it belongs.',
-      items: [
-        { id: 'clear', label: 'clear sheet', belongs: 'transparent', reply: 'Yes! You see clearly through it, so it is transparent.', wrong: 'You can see clearly through this sheet. Look for "Transparent".' },
-        { id: 'frosted', label: 'frosted sheet', belongs: 'translucent', reply: 'Yes! Some light gets through but things look blurred, so it is translucent.', wrong: 'Things look blurred through this sheet. Look for "Translucent".' },
-        { id: 'wood', label: 'wooden sheet', belongs: 'opaque', reply: 'Yes! It blocks light, so it is opaque.', wrong: 'No light gets through wood. Look for "Opaque".' },
-        { id: 'card', label: 'cardboard sheet', belongs: 'opaque', reply: 'Yes! Cardboard blocks light too, so it is opaque.', wrong: 'You cannot see through cardboard. Look for "Opaque".' },
-      ],
-      spots: [{ id: 'transparent', label: 'Transparent' }, { id: 'translucent', label: 'Translucent' }, { id: 'opaque', label: 'Opaque' }],
-      done: 'All sorted! One transparent, one translucent and two opaque.', evidence: 'sheets-sorted',
+      kind: 'do', phase: 'use', id: 'reach-pixi', ask: 'Move the float until the light reaches Pixi. Pixi\'s bubble shows what Pixi sees.', evidence: 'flag-seen',
+      goals: [{ id: 'reached', label: 'Light reaches Pixi' }],
+      buttons: turns('Float nearer the boat', 'Float nearer Pixi'),
+      hints: { high: 'The light goes over Pixi. Move the float nearer Pixi.', low: 'The light goes below Pixi. Move the float nearer the boat.' },
+      done: 'Pixi sees the flag in the water, upside down! Only one place makes equal angles that lead to Pixi.',
+    },
+    {
+      kind: 'do', phase: 'use', id: 'reach-low-pixi', ask: 'Now Pixi floats low on a rubber ring. Find the new place for the bounce.', evidence: 'flag-seen-low',
+      goals: [{ id: 'reached', label: 'Light reaches Pixi' }],
+      buttons: turns('Float nearer the boat', 'Float nearer Pixi'),
+      hints: { high: 'The light goes over Pixi. Move the float nearer Pixi.', low: 'The light goes below Pixi. Move the float nearer the boat.' },
+      done: 'Pixi is lower, so the bounce moved nearer Pixi. The two angles are still equal.',
     },
   ],
-  shadow: [
+  bend: [
     {
-      kind: 'choice', phase: 'question', id: 'guess-shadow', ask: 'The torch is off. When it shines on the toy horse, where will the shadow be?',
+      kind: 'do', phase: 'try', id: 'use-flat', ask: 'Hang the flat mirror on the hook. It goes up on the pole. Then turn the wheel to find what is hiding round the bend.', evidence: 'flat-tried',
+      goals: [{ id: 'hung', label: 'Flat mirror on the hook', reply: 'Your mirror is up on the pole. Now turn the orange wheel.' }, { id: 'seen', label: 'Find what is hiding' }],
+      buttons: [{ id: 'hang', label: 'Hang the flat mirror' }, ...turns('Turn wheel left', 'Turn wheel right')],
+      hints: { hang: 'Take the flat mirror to the orange hook on the stand.', search: 'The mirror shows only a small part. Keep turning the wheel slowly.', near: 'You can see a part of something orange. Turn a little more.', end: 'The wheel stops here. Turn it the other way.' },
+      done: 'A bus is waiting round the bend! It looks big, but the flat mirror shows only a small part of the road.',
+    },
+    {
+      kind: 'do', phase: 'compare', id: 'use-curved', ask: 'Now hang the bulging mirror on the hook. Look up at the pole again.', evidence: 'curved-tried',
+      goals: [{ id: 'hung', label: 'Bulging mirror on the hook' }],
+      buttons: [{ id: 'hang', label: 'Hang the bulging mirror' }],
+      hints: { hang: 'Take the bulging mirror to the orange hook on the stand.' },
+      done: 'Now you see the bus and a wide view of the road, all at once.',
+    },
+    {
+      kind: 'choice', phase: 'compare', id: 'notice-size', ask: 'What changed when you used the bulging mirror?', correct: 'small-wide', evidence: 'convex-named',
       options: [
-        { id: 'screen', label: 'On the screen', reply: 'You guessed the screen. The torch is on now. Look!' },
-        { id: 'torch', label: 'Next to the torch', reply: 'You guessed next to the torch. The torch is on now. Look!' },
-        { id: 'none', label: 'Nowhere', reply: 'You guessed nowhere. The torch is on now. Look!' },
+        { id: 'small-wide', label: 'Smaller, wider view', reply: 'Yes. A mirror that bulges out is a convex mirror. Things look smaller, so more of the road fits in.' },
+        { id: 'big-wide', label: 'Bigger, wider view', reply: 'Does the bus look bigger now? Look at it in the mirror again.' },
+        { id: 'small-narrow', label: 'Smaller, narrower view', reply: 'Do you see less of the road now? The bus does look smaller, yes.' },
       ],
     },
     {
-      kind: 'handle', phase: 'try', id: 'move-torch', ask: 'The shadow is on the side away from the torch. Drag the knob: move the torch close, half way and far.',
-      start: SHADOW.torch, range: [SHADOW.near, SHADOW.far], nudge: 0.1, right: SHADOW.torch, miss: () => null,
-      visit: [
-        { id: 'near', label: 'Torch close', from: 0.26, to: 0.33 }, { id: 'middle', label: 'Half way', from: 0.4, to: 0.5 }, { id: 'far', label: 'Torch far', from: 0.55, to: 0.65 },
-      ],
-      done: 'You tried all three. Look at the results board.', evidence: 'torch-moved', buttons: ['Move torch away', 'Move torch closer'],
-    },
-    {
-      kind: 'choice', phase: 'compare', id: 'notice-shadow', ask: 'Read the results. What happens to the shadow when the torch moves closer to the toy?', correct: 'bigger', evidence: 'closer-bigger',
-      options: [
-        { id: 'smaller', label: 'It gets smaller', reply: 'Compare the rows "Torch close" and "Torch far". Which shadow is taller?' },
-        { id: 'same', label: 'It stays the same', reply: 'Look at the numbers on the board. Are they all the same?' },
-        { id: 'bigger', label: 'It gets bigger', reply: 'Yes! The closer the torch, the bigger the shadow.' },
+      kind: 'watch', phase: 'why', id: 'why-wide', ask: 'Why does the convex mirror show more?', evidence: 'convex-why',
+      beats: [
+        'Here is the bend from above. The rock hides the bus, but light can bounce to you off the mirror. A flat mirror shows only the narrow yellow part of the road.',
+        'A convex mirror bulges, so each spot faces a different way. The law is the same, but now light reaches you from the whole yellow road.',
       ],
     },
-    follow('follow-shadow', 'Why? Follow the light that just misses the top and the feet of the toy.',
-      'The toy is opaque, so it blocks the light between these two lines. That dark part is the shadow.', 'shadow-traced'),
     {
-      kind: 'handle', phase: 'use', id: 'big-shadow', ask: 'New puzzle: make the biggest shadow you can. Move the torch.', start: 0.6, range: [SHADOW.near, SHADOW.far], nudge: 0.08, right: SHADOW.near,
-      miss: value => (value <= 0.29 ? null : `The shadow is ${shadowCm(value)} cm tall. It can be bigger. Move the torch closer.`),
-      done: `The biggest shadow: ${shadowCm(SHADOW.near)} cm tall!`, evidence: 'big-shadow-made', buttons: ['Move torch away', 'Move torch closer'],
-    },
-    {
-      kind: 'handle', phase: 'use', id: 'small-shadow', ask: 'Now make the smallest shadow you can. Move the torch.', start: SHADOW.near, range: [SHADOW.near, SHADOW.far], nudge: 0.1, right: SHADOW.far,
-      miss: value => (value >= 0.61 ? null : `The shadow is ${shadowCm(value)} cm tall. It can be smaller. Move the torch away.`),
-      done: `The smallest shadow: ${shadowCm(SHADOW.far)} cm tall.`, evidence: 'small-shadow-made', buttons: ['Move torch away', 'Move torch closer'],
-    },
-    {
-      kind: 'handle', phase: 'use', id: 'fit-shadow', ask: 'The torch stays still now. Move the screen until the shadow just fits between the yellow lines.', start: 0.16, range: [0.16, 0.5], nudge: 0.06, right: FIT_SCREEN,
-      miss: value => (Math.abs(value - FIT_SCREEN) <= 0.022 ? null
-        : either(value - FIT_SCREEN, 'The shadow is too tall. Move the screen closer to the toy.', 'The shadow is too short. Move the screen away from the toy.')),
-      done: 'A perfect fit! Moving the screen changed the shadow too.', evidence: 'shadow-fitted', buttons: ['Move screen away', 'Move screen closer'],
-    },
-    {
-      kind: 'choice', phase: 'use', id: 'explain-shadow', ask: 'You want a bigger shadow. Which two moves both work?', correct: 'right', evidence: 'shadow-explained',
+      kind: 'choice', phase: 'use', id: 'cross-or-wait', ask: 'Pixi wants to cross the road. Look in the mirror. Is it safe now?', correct: 'wait', evidence: 'chose-wait',
       options: [
-        { id: 'far', label: 'Torch away, screen closer', reply: 'Those two moves both made the shadow smaller. Think of the opposite.' },
-        { id: 'right', label: 'Torch closer, screen away', reply: 'Yes! Both moves let the shadow spread out more.' },
-        { id: 'toy', label: 'Only a bigger toy', reply: 'The toy never changed, but its shadow did. What did you move?' },
+        { id: 'cross', label: 'Cross now', reply: 'Not yet! The mirror shows a bus. It looks small, but it is close.' },
+        { id: 'wait', label: 'Wait for the bus', reply: 'Good choice. Here comes the bus! It was nearer than it looked in the mirror.' },
       ],
     },
   ],
-  pinhole: [
+  ambulance: [
     {
-      kind: 'choice', phase: 'question', id: 'guess-pinhole', ask: 'This box will be a camera with one tiny hole. How will the bright tree look inside it?',
+      kind: 'do', phase: 'question', id: 'touch-word', ask: 'This ambulance has a strange word on it. Touch the word to look closer.', evidence: 'word-seen',
+      goals: [{ id: 'touched', label: 'Touch the word' }],
+      buttons: [{ id: 'touch', label: 'Touch the word' }],
+      hints: {},
+      done: 'It says AMBULANCE, but painted backwards! Is it a mistake? Sit on the scooter and find out.',
+    },
+    {
+      kind: 'do', phase: 'try', id: 'aim-scooter-mirror', ask: 'The ambulance is behind you now. Hold the scooter mirror and tilt it until you can read the whole word.', evidence: 'word-read',
+      goals: [{ id: 'read', label: 'Read the whole word' }],
+      buttons: [...turns('Turn mirror left', 'Turn mirror right'), ...tips('Tip mirror up', 'Tip mirror down')],
+      hints: { left: 'Turn the mirror a little to the left.', right: 'Turn the mirror a little to the right.', up: 'Tip the mirror up a little.', down: 'Tip the mirror down a little.' },
+      done: 'AMBULANCE! In the mirror the word reads the right way, so a driver ahead knows to give way.',
+    },
+    {
+      kind: 'do', phase: 'compare', id: 'pick-board', ask: 'A school bus needs a front sign too. Hold each board up to the mirror. Which one reads SCHOOL in the mirror?', evidence: 'board-picked',
+      goals: [{ id: 'right-board', label: 'The board that reads SCHOOL' }],
+      buttons: [{ id: 'board-1', label: 'Hold up board 1', short: 'Board 1' }, { id: 'board-2', label: 'Hold up board 2', short: 'Board 2' }, { id: 'board-3', label: 'Hold up board 3', short: 'Board 3' }],
+      hints: {
+        show: 'Turn the painted side towards the mirror, and look at it in the mirror.',
+        backwards: 'In the mirror this one reads backwards. Try another board.',
+        tumbled: 'In the mirror this one is upside down. Turn it, or try another board.',
+      },
+      done: 'That is the one! Painted backwards, it reads SCHOOL in the mirror.',
+    },
+    {
+      kind: 'watch', phase: 'why', id: 'why-swapped', ask: 'Why does a mirror turn the word round?', evidence: 'swap-explained',
+      beats: [
+        'Here you are from above: the mirror is in front of you and the ambulance is behind. Light leaves the red A and the blue E.',
+        'Each ray bounces back on its own side: red on the left, blue on the right. The mirror does not cross them over.',
+        'But when you turn round, your own left and right change sides. So a word looks reversed in a mirror. This word is painted reversed, so in the mirror it reads correctly.',
+      ],
+    },
+    {
+      kind: 'choice', phase: 'use', id: 'use-swap', ask: 'You lift your right hand in front of a mirror. What does the person in the mirror seem to lift?', correct: 'left', evidence: 'swap-used',
       options: [
-        { id: 'up', label: 'The right way up', reply: 'You guessed the right way up. Build the camera and see!' },
-        { id: 'down', label: 'Upside down', reply: 'You guessed upside down. Build the camera and see!' },
-        { id: 'none', label: 'No picture', reply: 'You guessed no picture. Build the camera and see!' },
-      ],
-    },
-    {
-      kind: 'carry', phase: 'try', id: 'build-camera', ask: 'Build the camera. The card with the tiny hole goes in front. The paper screen goes inside.',
-      items: [
-        { id: 'plate', label: 'card with a tiny hole', belongs: 'front', reply: 'The hole is in place. Light can get in only there. Now add the paper screen.', wrong: 'Light must come in through the tiny hole first. It goes in front.' },
-        { id: 'paper', label: 'paper screen', belongs: 'inside', reply: 'The paper screen is in. It catches the light.', wrong: 'The paper screen catches the light inside the box.' },
-      ],
-      spots: [{ id: 'front', label: 'In front' }, { id: 'inside', label: 'Inside' }], done: 'The camera works! Look at the paper screen inside it.', evidence: 'camera-built',
-    },
-    {
-      kind: 'choice', phase: 'compare', id: 'notice-upside', ask: 'Compare the tree with its picture inside the box. What is different?', correct: 'down', evidence: 'upside-down-seen',
-      options: [
-        { id: 'nothing', label: 'Nothing', reply: 'Look for the trunk of the tree. Where is it in the picture?' },
-        { id: 'down', label: 'It is upside down', reply: 'Yes! The top of the tree is at the bottom of the picture.' },
-        { id: 'colour', label: 'The colours', reply: 'The colours are the same. Look for the trunk of the tree.' },
-      ],
-    },
-    follow('follow-pinhole', 'Why? Follow the light from the top of the tree and from its foot. Watch them at the tiny hole.',
-      'The two lines cross at the hole. Light from the top lands at the bottom, so the picture is upside down.', 'pinhole-traced'),
-    {
-      kind: 'handle', phase: 'use', id: 'move-tree', ask: 'What if the tree moves? Drag the knob: put the tree close, half way and far.', start: 0.48, range: [0.3, 0.64], nudge: 0.1, right: 0.48, miss: () => null,
-      visit: [
-        { id: 'near', label: 'Tree close', from: 0.3, to: 0.38 }, { id: 'middle', label: 'Half way', from: 0.43, to: 0.53 }, { id: 'far', label: 'Tree far', from: 0.57, to: 0.64 },
-      ],
-      done: 'The closer the tree, the bigger its picture.', evidence: 'tree-moved', buttons: ['Move tree away', 'Move tree closer'],
-    },
-    {
-      kind: 'handle', phase: 'use', id: 'fit-picture', ask: 'New puzzle: move the tree until its picture just fits between the yellow lines.', start: 0.62, range: [0.3, 0.64], nudge: 0.055, right: FIT_AWAY,
-      miss: value => (Math.abs(value - FIT_AWAY) <= 0.022 ? null : either(value - FIT_AWAY, 'The picture is too small. Move the tree closer.', 'The picture is too big. Move the tree away.')),
-      done: `A perfect fit! The picture is ${pictureCm(FIT_AWAY)} cm tall.`, evidence: 'picture-fitted', buttons: ['Move tree away', 'Move tree closer'],
-    },
-  ],
-  reflect: [
-    {
-      kind: 'choice', phase: 'question', id: 'guess-reflect', ask: 'The torch points at a flat mirror. Where will the light go?',
-      options: [
-        { id: 'through', label: 'Through the mirror', reply: 'You guessed through the mirror. The torch is on now. Look!' },
-        { id: 'stays', label: 'It stops there', reply: 'You guessed it stops. The torch is on now. Look!' },
-        { id: 'bounce', label: 'It bounces off', reply: 'You guessed it bounces off. The torch is on now. Look!' },
-      ],
-    },
-    {
-      kind: 'handle', phase: 'try', id: 'turn-mirror', ask: 'Light bounces off! Drag the knob to turn the mirror: away from the torch, half way, and towards the torch.',
-      start: 10, range: [-30, 10], nudge: 10, right: 0, miss: () => null,
-      visit: [
-        { id: 'away', label: 'Turned away', from: 5, to: 10 }, { id: 'middle', label: 'Half way', from: -13, to: 1 }, { id: 'torch', label: 'Turned to the torch', from: -30, to: -19 },
-      ],
-      done: 'You tried all three. Look at the results board.', evidence: 'mirror-turned', buttons: ['Turn from the torch', 'Turn to the torch'],
-    },
-    {
-      kind: 'choice', phase: 'compare', id: 'notice-turn', ask: 'Read the results. What happens to the light when the mirror turns?', correct: 'turns', evidence: 'light-turns',
-      options: [
-        { id: 'same', label: 'It stays the same', reply: 'Read the board from top to bottom. Does the light always go the same way?' },
-        { id: 'turns', label: 'It turns too', reply: 'Yes! When you turn the mirror, the light goes a new way.' },
-        { id: 'stops', label: 'It stops', reply: 'Light bounced off the mirror every time. Read where it went.' },
-      ],
-    },
-    follow('follow-bounce', 'Why? Follow the light to the mirror and away again. When does it change direction?',
-      'It goes straight, bounces once off the shiny mirror, then goes straight again. This is reflection.', 'bounce-traced'),
-    target(1, 10, 'New puzzle: light up three targets! Turn the mirror until light hits the first one, on the far right.', 'First target lit!'),
-    target(2, 0, 'Now turn the mirror until light hits the second target.', 'Second target lit!'),
-    target(3, -12.5, 'One more! Turn the mirror until light hits the target nearest you.', 'All three targets lit! You can send light where you want it.'),
-    {
-      kind: 'handle', phase: 'use', id: 'slide-toy', ask: 'Now look at a toy in the mirror. Drag the knob: put the toy close to the mirror, then far from it.', start: 0.19, range: [0.08, 0.3], nudge: 0.055, right: 0.19, miss: () => null,
-      visit: [{ id: 'near', label: 'Close to the mirror', from: 0.08, to: 0.14 }, { id: 'far', label: 'Far from the mirror', from: 0.24, to: 0.3 }],
-      done: 'The toy in the mirror moved too. Think about where it seems to be.', evidence: 'toy-moved', buttons: ['Move toy away', 'Move toy closer'],
-    },
-    {
-      kind: 'choice', phase: 'use', id: 'notice-behind', ask: 'Look at the toy in the mirror. Where does it seem to be?', correct: 'behind', evidence: 'image-behind',
-      options: [
-        { id: 'on', label: 'On the glass', reply: 'When the real toy moved back, the toy in the mirror moved back too. It is not on the glass.' },
-        { id: 'behind', label: 'Behind the mirror', reply: 'Yes! It seems to be behind the mirror, just as far away as the real toy is in front.' },
-        { id: 'front', label: 'In front of the mirror', reply: 'The real toy is in front. Look at the other one.' },
+        { id: 'left', label: 'The left hand', reply: 'Yes. Left and right look swapped, like the word. In a flat mirror you look your own size, and as far behind it as you stand in front.' },
+        { id: 'right', label: 'The right hand', reply: 'Think of the word. What did the mirror do to left and right?' },
+        { id: 'none', label: 'No hand', reply: 'The mirror shows you moving. Which hand would it be for a person facing you?' },
       ],
     },
   ],
-  law: [
+  cooker: [
     {
-      kind: 'choice', phase: 'question', id: 'guess-law', ask: 'The dashed line stands straight up from the mirror. We call it the normal. Light will come in at 20 degrees from it. How will it leave?',
-      options: [
-        { id: 'same', label: 'At 20 degrees', reply: `You guessed 20 degrees. ${YES_REPLY}` }, { id: 'wide', label: 'At a wider angle', reply: `You guessed a wider angle. ${YES_REPLY}` },
-        { id: 'up', label: 'Straight up', reply: `You guessed straight up. ${YES_REPLY}` },
+      kind: 'do', phase: 'try', id: 'aim-dish', ask: 'Hold the orange handle and swing the dish until all the rays meet at one point. Never look at the real sun.', evidence: 'light-gathered',
+      goals: [{ id: 'gathered', label: 'All rays meet' }],
+      buttons: tips('Swing dish up', 'Swing dish down'),
+      hints: { high: 'The dish faces too high, so the rays miss each other. Swing it down.', low: 'The dish faces too low, so the rays miss each other. Swing it up.' },
+      done: 'All the rays meet at one point, because the dish faces the sun.',
+    },
+    {
+      kind: 'do', phase: 'compare', id: 'find-focus', ask: 'Hold the card in the light in front of the dish. Move it until the bright spot is as small as it can be.', evidence: 'focus-found',
+      goals: [{ id: 'smallest', label: 'The smallest, brightest spot' }],
+      buttons: turns('Card nearer the dish', 'Card away from the dish'),
+      hints: {
+        outside: 'Hold the card in the light, in front of the dish.',
+        near: 'The spot is wide here. Move the card away from the dish.', far: 'The spot is wide here. Move the card nearer the dish.',
+      },
+      done: 'The card smokes! The light is squeezed into one tiny, hot spot.',
+    },
+    {
+      kind: 'watch', phase: 'why', id: 'why-focus', ask: 'Why do the rays meet there?', evidence: 'concave-named',
+      beats: [
+        'Rays from the sun arrive side by side. Each one follows the law of reflection where it lands.',
+        'The dish curves in, so each spot faces a little towards the middle. All the rays are sent to one point. That point is the focus.',
+        'A mirror that curves in is a concave mirror. It gathers light. The convex road mirror did the opposite: it spread light out.',
       ],
     },
     {
-      kind: 'handle', phase: 'try', id: 'swing-box', ask: 'Drag the knob to swing the light box. Try a small, a middle and a wide angle. Read both numbers.', start: 20, range: [10, 70], nudge: 10, right: 40, miss: () => null,
-      visit: [{ id: 'small', label: 'Small angle', from: 16, to: 24 }, { id: 'middle', label: 'Middle angle', from: 36, to: 44 }, { id: 'wide', label: 'Wide angle', from: 56, to: 64 }],
-      done: 'Three trials done. Look at the results board.', evidence: 'angles-tried', buttons: ['Swing away', 'Swing closer'],
+      kind: 'do', phase: 'use', id: 'boil-kettle', ask: 'Where would you put the kettle to boil it fastest? Put it there.', evidence: 'kettle-boiled',
+      goals: [{ id: 'boiled', label: 'Kettle boiled' }],
+      buttons: [{ id: 'dish', label: 'On the dish' }, { id: 'place', label: 'At the focus' }, { id: 'behind', label: 'Behind the dish' }],
+      hints: { cold: 'The kettle stays cold here. Where do all the rays meet?', heating: 'It is getting hot. Keep it there.' },
+      done: 'Tea is ready! At the focus, all the light heats one small place. Only grown-ups use a real solar cooker.',
     },
     {
-      kind: 'choice', phase: 'compare', id: 'notice-law', ask: 'Read the results. Compare the light coming in with the light going out.', correct: 'equal', evidence: 'angles-equal',
-      options: [
-        { id: 'in', label: 'In is always bigger', reply: 'Read one row across. Is the first number bigger than the second?' }, { id: 'out', label: 'Out is always bigger', reply: 'Read one row across. Is the second number bigger than the first?' },
-        { id: 'equal', label: 'They are equal', reply: 'Yes! The angle of incidence is equal to the angle of reflection.' },
+      kind: 'do', phase: 'use', id: 'both-sides', ask: 'Pick up the shiny ladle. Pixi is behind you. Look for Pixi in both sides of it.', evidence: 'ladle-compared',
+      goals: [
+        { id: 'inside', label: 'The inside', reply: 'The inside is concave. Pixi is upside down in it!' },
+        { id: 'outside', label: 'The outside', reply: 'The outside is convex. Pixi is small, and the right way up.' },
       ],
-    },
-    follow('follow-law', 'Follow the light in and out. Watch the angle on each side of the normal.',
-      'In is the angle of incidence. Out is the angle of reflection. Always measure both from the normal.', 'law-traced'),
-    incoming('set-30', 30, 60, 'New puzzle: read the protractor. Make the angle of incidence 30 degrees.', '30 degrees in, and 30 degrees out!', 'law-30'),
-    {
-      kind: 'choice', phase: 'use', id: 'predict-45', ask: 'The light is off. It will come in at 45 degrees. At what angle will it leave?', correct: '45', evidence: 'law-predicted',
-      options: [
-        { id: '30', label: '30 degrees', reply: 'That was the last trial. Now light comes in at 45. What did the results board show?' }, { id: '45', label: '45 degrees', reply: 'Yes! The two angles are always equal.' },
-        { id: '90', label: '90 degrees', reply: '90 degrees would run along the mirror. What did the results board show?' },
-      ],
-    },
-    incoming('set-45', 45, 20, 'Check your answer. Make the angle of incidence 45 degrees.', '45 degrees in, and 45 degrees out. You were right!', 'law-45'),
-    incoming('hit-star', STAR, 25, 'Last one: swing the box until light hits the target.', `Hit! ${STAR} degrees in sends light out at ${STAR} degrees.`, 'law-target', true),
-  ],
-  surfaces: [
-    {
-      kind: 'choice', phase: 'question', id: 'guess-surface', ask: 'Three rays go down side by side. Which surface will send them many ways?',
-      options: [
-        { id: 'mirror', label: 'Shiny mirror', reply: 'You guessed the mirror. The light is on now. Test all three!' }, { id: 'rough', label: 'Rough panel', reply: 'You guessed the rough panel. The light is on now. Test all three!' },
-        { id: 'both', label: 'Both of them', reply: 'You guessed both. The light is on now. Test all three!' },
-      ],
-    },
-    {
-      kind: 'carry', phase: 'try', id: 'try-surfaces', ask: 'Put a surface on the stand, under the light. Watch the three rays leave. Try all three.', heading: 'Put on the stand',
-      items: [
-        { id: 'mirror', label: 'Mirror', reply: 'The three rays leave side by side.' }, { id: 'card', label: 'White card', reply: 'The rays leave in many directions.' }, { id: 'rough', label: 'Rough panel', reply: 'The rays leave in many directions.' },
-      ],
-      spots: [{ id: 'stand', label: 'Stand' }], done: 'You tried all three. Look at the results board.', evidence: 'surfaces-tried',
-    },
-    {
-      kind: 'choice', phase: 'compare', id: 'notice-surface', ask: 'Read the results. Which surface keeps the rays side by side?', correct: 'mirror', evidence: 'regular-found',
-      options: [
-        { id: 'mirror', label: 'Mirror', reply: 'Yes! A smooth surface gives regular reflection. That is why a mirror shows a clear picture.' }, { id: 'card', label: 'White card', reply: 'The card looks flat, but read its row. How do the rays leave?' },
-        { id: 'rough', label: 'Rough panel', reply: 'Read the row for the rough panel. How do the rays leave?' },
-      ],
-    },
-    follow('follow-rough', 'Why do the rays leave many ways? Follow them onto the rough panel.', 'Each tiny bump faces its own way. Every ray obeys the law, but they all leave in different directions. This is diffused reflection.', 'bumps-traced'),
-    {
-      kind: 'carry', phase: 'use', id: 'sort-surfaces', ask: 'New puzzle: read the names on the trays. Put each surface where it belongs.',
-      items: [
-        { id: 'metal', label: 'polished metal', belongs: 'regular', reply: 'Yes! Polished metal is smooth, like a mirror.', wrong: 'Polished metal is smooth. Will its rays leave side by side, or many ways?' },
-        { id: 'card', label: 'white card', belongs: 'diffused', reply: 'Yes! The card has tiny bumps, too small to see.', wrong: 'You tested the card. Its rays left many ways.' },
-        { id: 'mirror', label: 'mirror', belongs: 'regular', reply: 'Yes! The mirror keeps rays side by side.', wrong: 'You tested the mirror. Its rays left side by side.' },
-        { id: 'rough', label: 'rough panel', belongs: 'diffused', reply: 'Yes! Its bumps send rays many ways.', wrong: 'You tested the rough panel. Its rays left many ways.' },
-      ],
-      spots: [{ id: 'regular', label: 'Regular' }, { id: 'diffused', label: 'Diffused' }], done: 'All sorted! Smooth is regular. Rough is diffused.', evidence: 'surfaces-sorted',
-    },
-    {
-      kind: 'choice', phase: 'use', id: 'explain-diffused', ask: 'You cannot see your face in white card. Does the card reflect light?', correct: 'many', evidence: 'diffused-explained',
-      options: [
-        { id: 'no', label: 'No, it does not', reply: 'Then the card would look black. You saw rays leave it.' }, { id: 'many', label: 'Yes, in many ways', reply: 'Yes! Diffused reflection is still reflection. It lets you see the card from every side.' },
-        { id: 'one', label: 'Yes, in one way', reply: 'Then the card would show a clear picture, like a mirror. How did its rays leave?' },
-      ],
+      buttons: [{ id: 'inside', label: 'Look at the inside' }, { id: 'outside', label: 'Look at the outside' }],
+      hints: { show: 'Hold the round part in front of your face.', turn: 'Now twist your wrist, and the ladle turns round. Look at the other side.' },
+      done: 'One ladle, two mirrors: far things look upside down in the concave side, and small and upright in the convex side.',
     },
   ],
-  many: [
+  dewdrop: [
     {
-      kind: 'choice', phase: 'question', id: 'guess-many', ask: 'One toy stands between two mirrors. What will you see when the mirrors close in?',
-      options: [
-        { id: 'fewer', label: 'Fewer toys', reply: 'You guessed fewer. Close the mirrors and count!' }, { id: 'same', label: 'The same', reply: 'You guessed the same. Close the mirrors and count!' }, { id: 'more', label: 'More toys', reply: 'You guessed more. Close the mirrors and count!' },
+      kind: 'do', phase: 'try', id: 'drop-near', ask: 'Hold the drop just above the ant and look through it.', evidence: 'drop-magnifies',
+      goals: [{ id: 'big', label: 'The ant through the drop' }],
+      buttons: [{ id: 'hold', label: 'Hold it over the ant' }],
+      hints: { find: 'Hold the drop between your eye and the ant.', far: 'Bring the drop closer to the ant.' },
+      done: 'The ant looks bigger, and the right way up. The drop works like a magnifying glass.',
+    },
+    {
+      kind: 'do', phase: 'compare', id: 'drop-far', ask: 'Now lift the drop and look through it at Pixi, far away.', evidence: 'drop-flips',
+      goals: [{ id: 'flipped', label: 'Pixi through the drop' }],
+      buttons: [{ id: 'hold', label: 'Hold it up to Pixi' }],
+      hints: { find: 'Hold the drop between your eye and Pixi.' },
+      done: 'Pixi is upside down! The same drop makes near things big, and turns far things over.',
+    },
+    {
+      kind: 'do', phase: 'compare', id: 'thin-lens', ask: 'Now pick up the glass that is thin in the middle. Look at Pixi through it.', evidence: 'thin-shrinks',
+      goals: [{ id: 'small', label: 'Pixi through the thin glass' }],
+      buttons: [{ id: 'hold', label: 'Hold it up to Pixi' }],
+      hints: { find: 'Hold the glass between your eye and Pixi.' },
+      done: 'Pixi is small and the right way up. This glass does the opposite of the drop!',
+    },
+    {
+      kind: 'watch', phase: 'why', id: 'why-flip', ask: 'Why does the drop turn Pixi over?', evidence: 'lenses-named',
+      beats: [
+        'Look at the drop from the side. Light bends when it goes from air into water, and bends again when it comes out.',
+        'Now look at Pixi through it. The red ray comes from the flag at the top, and the blue ray from the bottom.',
+        'The drop bends both rays inwards. They cross, so red ends below and blue ends above. That is why far things look upside down.',
+        'A clear thing that is thick in the middle is a convex lens. It bends side-by-side rays together. They meet at its focus.',
+        'The other glass is thin in the middle. It is a concave lens. It bends rays apart, so things look smaller.',
       ],
     },
     {
-      kind: 'handle', phase: 'try', id: 'close-mirrors', ask: 'Drag the knob to open and close the mirrors. Count the toys inside them at 120, 90 and 60 degrees.', start: 120, range: [60, 120], nudge: 15, right: 60, miss: () => null,
-      visit: [{ id: 'wide', label: '120 degrees', from: 106, to: 120 }, { id: 'square', label: '90 degrees', from: 82, to: 104 }, { id: 'narrow', label: '60 degrees', from: 60, to: 65 }],
-      done: 'You tried all three. Look at the results board.', evidence: 'mirrors-closed', buttons: ['Open mirrors', 'Close mirrors'],
-    },
-    {
-      kind: 'choice', phase: 'compare', id: 'notice-many', ask: 'Read the results. When do you see the most pictures of the toy?', correct: 'narrow', evidence: 'closer-more',
+      kind: 'choice', phase: 'use', id: 'choose-lens', ask: 'Grandfather wants to read tiny letters in a book. Which lens will help him?', correct: 'convex', evidence: 'lens-chosen',
       options: [
-        { id: 'wide', label: 'Mirrors open wide', reply: 'Read the row for 120 degrees. Is that the biggest number?' }, { id: 'narrow', label: 'Mirrors closed in', reply: 'Yes! The smaller the angle, the more pictures you see.' },
-        { id: 'any', label: 'Always the same', reply: 'Read the numbers from top to bottom. Do they change?' },
-      ],
-    },
-    follow('follow-many', 'Why are there so many? Follow one ray from the toy.', 'It bounced off one mirror, then off the other. Each extra bounce can make an extra picture.', 'two-bounces'),
-    {
-      kind: 'handle', phase: 'use', id: 'turn-tube', ask: 'This is a kaleidoscope: mirrors and sealed beads in a tube. Turn it slowly and make three patterns.', start: 0, range: [0, 300], nudge: 50, right: 150, miss: () => null,
-      visit: [{ id: 'first', label: 'First pattern', from: 0, to: 80 }, { id: 'second', label: 'Second pattern', from: 100, to: 200 }, { id: 'third', label: 'Third pattern', from: 220, to: 300 }],
-      done: 'Three patterns from the same few beads!', evidence: 'patterns-made', buttons: ['Turn the tube', 'Turn it back'],
-    },
-    {
-      kind: 'choice', phase: 'use', id: 'explain-tube', ask: 'There are only a few beads in the tube. What repeats them all the way round?', correct: 'mirrors', evidence: 'tube-explained',
-      options: [
-        { id: 'beads', label: 'More beads', reply: 'The beads are sealed in, and there are only a few. What else is in the tube?' }, { id: 'mirrors', label: 'The mirrors', reply: 'Yes! Light bounces between the mirrors, and each bounce repeats the beads.' },
-        { id: 'paint', label: 'A painted picture', reply: 'A painted picture would not change when you turn it. What else is in the tube?' },
+        { id: 'convex', label: 'Convex: thick in the middle', reply: 'Yes. Held close to the page, a convex lens makes the letters look bigger.' },
+        { id: 'concave', label: 'Concave: thin in the middle', reply: 'Remember Pixi in the thin glass. Did things look bigger or smaller?' },
+        { id: 'flat', label: 'A flat sheet of glass', reply: 'Light passes a flat sheet without gathering or spreading. The letters stay tiny.' },
       ],
     },
   ],
-  colours: [
+  rainbow: [
     {
-      kind: 'choice', phase: 'question', id: 'guess-colours', ask: 'White light will go into this glass prism. What will come out?',
-      options: [
-        { id: 'white', label: 'White light', reply: 'You guessed white light. The light is on now. Turn the prism and see!' }, { id: 'one', label: 'One colour', reply: 'You guessed one colour. The light is on now. Turn the prism and see!' },
-        { id: 'many', label: 'Many colours', reply: 'You guessed many colours. The light is on now. Turn the prism and see!' },
+      kind: 'do', phase: 'try', id: 'spray-side', ask: 'The sun is at your side now. Spray some water. Do you see any colours?', evidence: 'no-colour-at-side',
+      goals: [{ id: 'mist', label: 'Spray some water' }],
+      buttons: [{ id: 'spray', label: 'Spray' }],
+      hints: { squeeze: 'Hold the bottle and squeeze the trigger.' },
+      done: 'Only white mist here. No colours yet.',
+    },
+    {
+      kind: 'do', phase: 'compare', id: 'paint-bow', ask: 'Turn until your shadow is straight in front of you. Then spray in a big arch above it.', evidence: 'bow-made',
+      goals: [{ id: 'bow', label: 'Colours in the mist' }],
+      buttons: [...turns('Turn left', 'Turn right'), { id: 'spray', label: 'Spray in an arch' }],
+      hints: {
+        turn: 'Keep turning until you see your own shadow ahead. Then the sun is behind you.',
+        spray: 'Your shadow is ahead, so the sun is behind you. Now spray the air above it.',
+        higher: 'White mist here. Spray higher.', lower: 'White mist here. Spray lower.',
+        more: 'Colours! Keep spraying along the arch.',
+      },
+      done: 'You painted a rainbow! It needs the sun behind you and water drops in front.',
+    },
+    {
+      kind: 'watch', phase: 'why', id: 'why-colours', ask: 'Where do the colours come from? Look inside one drop.', evidence: 'split-seen',
+      beats: [
+        'Sunlight looks white, but it is a mix of many colours. Here it goes into one drop.',
+        'It bends as it enters. Each colour bends by a different amount, so the colours begin to spread.',
+        'The colours bounce off the back of the drop, like a mirror.',
+        'They bend again as they come out, and spread more. We drew them wider apart than they really are.',
+        'Each drop sends only one of its colours to your eye. High drops send red, and lower drops send violet. Many drops make the whole bow.',
       ],
     },
     {
-      kind: 'handle', phase: 'try', id: 'turn-prism', ask: 'Drag the knob to turn the prism: to the right, upright, and to the left. Watch the screen.', start: -30, range: [-30, 30], nudge: 10, right: 0, miss: () => null,
-      visit: [{ id: 'right', label: 'Turned right', from: -30, to: -20 }, { id: 'upright', label: 'Upright', from: -7, to: 7 }, { id: 'left', label: 'Turned left', from: 25, to: 30 }],
-      done: 'You tried all three. Look at the results board.', evidence: 'prism-turned', buttons: ['Turn left', 'Turn right'],
-    },
-    {
-      kind: 'choice', phase: 'compare', id: 'notice-colours', ask: 'Look at the screen now. Which colour is at the other end from red?', correct: 'violet', evidence: 'ends-found',
-      options: [
-        { id: 'green', label: 'Green', reply: 'Green is near the middle. Look at the very bottom of the colours.' }, { id: 'yellow', label: 'Yellow', reply: 'Yellow is close to red. Look at the very bottom of the colours.' },
-        { id: 'violet', label: 'Violet', reply: 'Yes! Red is at one end and violet is at the other. These colours are called a spectrum.' },
-      ],
-    },
-    follow('follow-colours', 'Why do the colours come apart? Follow the white light into the prism and out again.',
-      'The glass bends each colour by a different amount. We spread them extra wide here, so you can see all seven.', 'colours-traced'),
-    {
-      kind: 'carry', phase: 'use', id: 'arrange-colours', fill: true, ask: 'Put the seven colours in order on the rack. Red goes first, on the left.',
-      items: ([
-        ['blue', 'Blue', 'Blue comes after green.'], ['red', 'Red', 'Red comes first.'], ['green', 'Green', 'Green is in the middle, after yellow.'], ['violet', 'Violet', 'Violet comes last.'],
-        ['yellow', 'Yellow', 'Yellow comes after orange.'], ['indigo', 'Indigo', 'Indigo is between blue and violet.'], ['orange', 'Orange', 'Orange is between red and yellow.'],
-      ] as const).map(([id, label, wrong]) => ({ id, label, belongs: `${id}-place`, reply: `Yes, ${label.toLowerCase()}!`, wrong })),
-      spots: ['red', 'orange', 'yellow', 'green', 'blue', 'indigo', 'violet'].map((id, i) => ({ id: `${id}-place`, label: `Which colour goes in place ${i + 1}?` })),
-      done: 'Red, orange, yellow, green, blue, indigo, violet. All seven in order!', evidence: 'colours-arranged',
-    },
-    {
-      kind: 'choice', phase: 'use', id: 'explain-colours', ask: 'Where did the seven colours come from?', correct: 'white', evidence: 'white-explained',
-      options: [
-        { id: 'glass', label: 'Paint in the glass', reply: 'The glass is clear. The colours came out only when light went in.' }, { id: 'white', label: 'The white light', reply: 'Yes! White light is made of many colours. The prism only spreads them out.' },
-        { id: 'screen', label: 'The screen', reply: 'The screen is white. It only shows the light that lands on it.' },
-      ],
-    },
-  ],
-  eye: [
-    {
-      kind: 'choice', phase: 'question', id: 'guess-eye', ask: 'Look at a friend\'s eye. What is the black dot in the middle?',
-      options: [
-        { id: 'hole', label: 'An opening', reply: 'You guessed an opening. Build the eye and find out!' }, { id: 'spot', label: 'A black spot', reply: 'You guessed a black spot. Build the eye and find out!' }, { id: 'mirror', label: 'A tiny mirror', reply: 'You guessed a mirror. Build the eye and find out!' },
-      ],
-    },
-    {
-      kind: 'carry', phase: 'try', id: 'build-eye', fill: true, ask: 'Build this big model of an eye. Put each part in its place.',
-      items: [
-        { id: 'lens', label: 'Lens', belongs: 'behind', reply: 'The lens helps bring light together on the retina.', wrong: 'The lens is behind the iris. It brings light together.' },
-        { id: 'nerve', label: 'Optic nerve', belongs: 'cord', reply: 'The optic nerve carries messages to the brain.', wrong: 'The optic nerve goes out at the back, to the brain.' },
-        { id: 'cornea', label: 'Cornea', belongs: 'window', reply: 'The cornea is the clear window. Light comes in here.', wrong: 'The cornea is the clear window at the very front.' },
-        { id: 'retina', label: 'Retina', belongs: 'lining', reply: 'The retina lines the back of the eye. Light lands here.', wrong: 'The retina lines the back, on the inside.' },
-        { id: 'iris', label: 'Iris', belongs: 'ring', reply: 'The iris is the coloured ring. The opening in its middle is the pupil.', wrong: 'The iris is the coloured ring, just behind the clear window.' },
-      ],
-      spots: [
-        { id: 'lining', label: 'What lines the back of the eye and catches light?' }, { id: 'behind', label: 'What brings light together?' }, { id: 'ring', label: 'What is the coloured ring at the front?' },
-        { id: 'window', label: 'What clear window covers the front?' }, { id: 'cord', label: 'What carries messages to the brain?' },
-      ],
-      done: 'The eye is built! The black dot is an opening, the pupil. Light goes in there.', evidence: 'eye-built',
-    },
-    {
-      kind: 'handle', phase: 'try', id: 'change-light', ask: 'The eye looks at a tree. Drag the knob: dim light, room light, bright light. Watch the pupil.', start: 50, range: [0, 100], nudge: 25, right: 50, miss: () => null,
-      visit: [{ id: 'dim', label: 'Dim light', from: 0, to: 20 }, { id: 'room', label: 'Room light', from: 38, to: 62 }, { id: 'bright', label: 'Bright light', from: 80, to: 100 }],
-      done: 'You tried all three. Look at the results board.', evidence: 'light-changed', buttons: ['Brighter', 'Dimmer'],
-    },
-    {
-      kind: 'choice', phase: 'compare', id: 'notice-pupil', ask: 'Read the results. What does the iris do in bright light?', correct: 'small', evidence: 'pupil-found',
-      options: [
-        { id: 'big', label: 'Makes the pupil big', reply: 'Read the row for bright light. Is that the biggest pupil?' }, { id: 'small', label: 'Makes the pupil small', reply: 'Yes! In bright light a small pupil lets less light in. In dim light it opens wide.' },
-        { id: 'none', label: 'Nothing', reply: 'Read the numbers from top to bottom. Does the pupil change?' },
-      ],
-    },
-    follow('follow-eye', 'Why can we see the tree? Follow its light into the eye.', 'Light goes through the cornea, the pupil and the lens. They bring it together on the retina.', 'eye-traced'),
-    {
-      kind: 'handle', phase: 'use', id: 'dark-room', ask: 'New puzzle: the lights go out, and the tree is hard to see. Change the pupil to let the most light in.', start: 90, range: [0, 100], nudge: 22, right: 0,
-      miss: value => (value <= 8 ? null : 'More light could get in. Make the pupil bigger.'), done: 'Wide open! That is what your own pupils do in the dark.', evidence: 'pupil-opened', buttons: ['Smaller pupil', 'Bigger pupil'],
-    },
-    {
-      kind: 'choice', phase: 'use', id: 'explain-retina', ask: 'What does the retina do?', correct: 'catch', evidence: 'retina-explained',
-      options: [
-        { id: 'size', label: 'Changes the pupil', reply: 'The iris does that. Think about where the light landed.' }, { id: 'catch', label: 'Catches the light', reply: 'Yes! The retina catches the light, and the optic nerve carries the message to the brain.' },
-        { id: 'cover', label: 'Covers the front', reply: 'The cornea does that. The retina is at the back.' },
-      ],
-    },
-  ],
-  care: [
-    {
-      kind: 'choice', phase: 'question', id: 'guess-care', ask: 'Which of these is never safe for your eyes, not even for a moment?',
-      options: [
-        { id: 'book', label: 'Reading a book', reply: 'You guessed a book. Sort the cards and find out!' }, { id: 'sun', label: 'Looking at the Sun', reply: 'You guessed the Sun. Sort the cards and find out!' }, { id: 'rest', label: 'Resting your eyes', reply: 'You guessed resting. Sort the cards and find out!' },
-      ],
-    },
-    {
-      kind: 'carry', phase: 'try', id: 'sort-habits', ask: 'Look at the picture on each card. Is it good for your eyes? Put it in the right tray.',
-      items: [
-        { id: 'lamp', label: 'card with a book and a lamp', belongs: 'good', reply: 'Yes! Read where there is enough light.', wrong: 'There is plenty of light on this book. That helps your eyes.' },
-        { id: 'close', label: 'card with a face close to a screen', belongs: 'bad', reply: 'Right. Sit further back from a screen.', wrong: 'This face is very close to the screen. That tires your eyes.' },
-        { id: 'sun', label: 'card with an eye looking at the Sun', belongs: 'bad', reply: 'Right. Never look straight at the Sun. It can harm your eyes for ever.', wrong: 'The Sun is far too bright. Looking at it can harm your eyes for ever.' },
-        { id: 'rest', label: 'card with a screen turned off', belongs: 'good', reply: 'Yes! Take breaks from the screen.', wrong: 'The screen is off for a break. That rests your eyes.' },
-      ],
-      spots: [{ id: 'good', label: 'Good for eyes' }, { id: 'bad', label: 'Bad for eyes' }], done: 'All sorted! Good light and breaks help your eyes.', evidence: 'habits-sorted',
-    },
-    {
-      kind: 'choice', phase: 'compare', id: 'notice-habit', ask: 'You have used a tablet for a long time and your eyes feel tired. What is best?', correct: 'break', evidence: 'habit-chosen',
-      options: [
-        { id: 'closer', label: 'Hold it closer', reply: 'Closer makes your eyes work harder. Look at the good tray.' }, { id: 'dark', label: 'Turn off the lights', reply: 'A bright screen in a dark room tires your eyes. Look at the good tray.' },
-        { id: 'break', label: 'Take a break', reply: 'Yes! Look at something far away, or go out and play.' },
-      ],
-    },
-    {
-      ...follow('feel-dots', 'Some people cannot see. How can they read? Slide the finger over the raised dots.', 'You found bumps! This is Braille. People read it by feeling patterns of raised dots.', 'dots-felt'),
-      miss: value => (value >= 97 ? null : 'There are more dots. Keep sliding to the end.'), buttons: ['Slide along', 'Slide back'],
-    },
-    {
-      kind: 'carry', phase: 'use', id: 'match-braille', fill: true, ask: 'New puzzle: the chalk chart shows five Braille letters. Put each letter in front of its dots.',
-      items: ['A', 'B', 'C', 'D', 'E'].map(id => ({ id, label: `Letter ${id}`, belongs: `${id}-dots`, reply: `Yes, that is the letter ${id}.`, wrong: `Find the letter ${id} on the chalk chart. Count its dots, and look where they are.` })),
-      spots: ['D', 'B', 'E', 'A', 'C'].map((id, i) => ({ id: `${id}-dots`, label: `Which letter is pattern ${i + 1}?` })),
-      done: 'Five letters matched!', evidence: 'letters-matched',
-    },
-    {
-      kind: 'choice', phase: 'use', id: 'read-word', ask: 'Now read a whole word. Use the chalk chart. What do the dots say?', correct: 'BED', evidence: 'word-read',
-      options: [
-        { id: 'BAD', label: 'BAD', reply: 'The first and last letters are right. Look at the middle pattern again. Is it the letter A?' }, { id: 'BED', label: 'BED', reply: 'Yes! You read a word in Braille.' }, { id: 'CAB', label: 'CAB', reply: 'Look at the first pattern. Its dots are one above the other. Which letter is that?' },
-      ],
+      kind: 'do', phase: 'use', id: 'mix-colours', ask: 'Can we put the colours back together? Hold the handle and spin the seven-colour wheel fast.', evidence: 'colours-mixed',
+      goals: [{ id: 'mixed', label: 'Colours mixed' }],
+      buttons: [{ id: 'spin', label: 'Spin the wheel' }],
+      hints: { slow: 'Take the handle round and round, faster.' },
+      done: 'The colours blur into a pale, nearly white disc. Many colours together look white, like sunlight.',
     },
   ],
   mission: [
     {
-      kind: 'choice', phase: 'question', id: 'mission-light', ask: 'Your mission: bring light to the screen and split it into colours. Which light is safe to use?', correct: 'led',
-      options: [
-        { id: 'sun', label: 'Sunlight in a mirror', reply: 'Sunlight in a mirror can harm eyes. Choose a gentler light.' }, { id: 'laser', label: 'A laser pointer', reply: 'A laser can harm eyes. Choose a gentler light.' },
-        { id: 'led', label: 'The small torch', reply: 'Yes! The torch is on. Its light stops at the card.' },
-      ],
+      kind: 'do', phase: 'use', id: 'lamp-far', ask: 'Lamp 1 is far from the sunbeam. Which tool can send the light to it? Hold it in the beam.', evidence: 'mission-reflect',
+      goals: [{ id: 'lit', label: 'Far lamp lit' }],
+      buttons: [{ id: 'flat', label: 'Use the flat mirror', short: 'Flat mirror' }, { id: 'dish', label: 'Use the concave mirror', short: 'Concave mirror' }, { id: 'drop', label: 'Use the water drop', short: 'Water drop' }],
+      hints: {
+        outside: 'Choose a tool and hold it in the sunbeam.', aim: 'Good, this one sends a straight beam. Now turn your wrist and aim at lamp 1.',
+        dish: 'This one gathers light close by. It cannot reach a lamp far away.', drop: 'This one splits light into colours. It cannot send a bright beam far away.',
+      },
+      done: 'Lamp 1 is lit! A flat mirror reflects light in a new, straight line.',
     },
     {
-      kind: 'handle', phase: 'use', id: 'mission-hole', ask: 'Get the light through the opening. Slide the card.', start: 0.08, range: [-0.08, 0.08], nudge: 0.02, right: 0,
-      miss: value => (missionLight({ ...READY, hole: value, first: 12, second: -20, prism: -20 }).end !== 'card' ? null : either(value, 'The opening is too far back. Pull the card towards you.', 'The opening is too near you. Push the card away.')),
-      done: 'Light is through! It reaches the first mirror.', evidence: 'mission-hole', buttons: ['Push card away', 'Pull card nearer'],
+      kind: 'do', phase: 'use', id: 'lamp-hot', ask: 'Lamp 2 is a candle. It needs heat to light. Which tool gathers light to one hot point?', evidence: 'mission-gather',
+      goals: [{ id: 'lit', label: 'Candle lit' }],
+      buttons: [{ id: 'flat', label: 'Use the flat mirror', short: 'Flat mirror' }, { id: 'dish', label: 'Use the concave mirror', short: 'Concave mirror' }, { id: 'drop', label: 'Use the water drop', short: 'Water drop' }],
+      hints: {
+        outside: 'Choose a tool and hold it in the sunbeam.', aim: 'Good, this one gathers light. Face it towards the sun, so the bright point meets the candle.',
+        flat: 'This one only turns the light. It does not gather it to a hot point.', drop: 'This one splits light into colours. The candle stays cold.',
+      },
+      done: 'The candle is lit! A concave mirror gathers light at its focus.',
     },
     {
-      kind: 'handle', phase: 'use', id: 'mission-first', ask: 'Turn the first mirror until light hits the second mirror.', start: 12, range: [-12, 12], nudge: 4, right: 0,
-      miss: value => (missionLight({ ...READY, first: value, second: -20, prism: -20 }).end !== 'first' ? null : either(value, 'Light goes to the right of the second mirror. Turn the first mirror to the right.', 'Light goes to the left of the second mirror. Turn the first mirror to the left.')),
-      done: 'Light hits the second mirror!', evidence: 'mission-first', buttons: ['Turn left', 'Turn right'],
-    },
-    {
-      kind: 'handle', phase: 'use', id: 'mission-second', ask: 'Now turn the second mirror until light goes into the prism.', start: -20, range: [-20, 16], nudge: 5, right: 0,
-      miss: value => (missionLight({ ...READY, second: value }).glass && Math.abs(value) <= 6 ? null : either(value, 'Light goes behind the prism. Turn the mirror back a little.', 'Light goes in front of the prism. Turn the mirror a little more.')),
-      done: 'Light goes into the prism! Now for the colours.', evidence: 'mission-second', buttons: ['Turn left', 'Turn right'],
-    },
-    {
-      kind: 'handle', phase: 'use', id: 'mission-prism', ask: 'Turn the prism until all seven colours land on the screen.', start: -20, range: [-20, 28], nudge: 7, right: READY.prism,
-      miss: value => (missionLight({ ...READY, prism: value }).end === 'screen' ? null : either(value - READY.prism, 'The colours miss the screen. Turn the prism back to the right.', 'The colours miss the screen. Keep turning the prism to the left.')),
-      done: 'All seven colours are on the screen!', evidence: 'mission-prism', buttons: ['Turn left', 'Turn right'],
-    },
-    {
-      kind: 'choice', phase: 'use', id: 'mission-colour', ask: 'Name the spectrum. Which colour comes between yellow and blue?', correct: 'green', evidence: 'mission-colour',
-      options: [
-        { id: 'green', label: 'Green', reply: 'Yes. Red, orange, yellow, green, blue, indigo, violet.' }, { id: 'red', label: 'Red', reply: 'Red is at one end. Look between yellow and blue.' }, { id: 'violet', label: 'Violet', reply: 'Violet is at one end. Look between yellow and blue.' },
-      ],
-    },
-    {
-      kind: 'choice', phase: 'use', id: 'quiz-law', ask: 'Light hits a mirror at 40 degrees from the normal. At what angle does it leave?', correct: '40',
-      options: [
-        { id: '20', label: '20 degrees', reply: 'Remember the protractor. The two angles were always equal.' }, { id: '40', label: '40 degrees', reply: 'Yes. The angle of reflection is equal to the angle of incidence.' }, { id: '80', label: '80 degrees', reply: 'Remember the protractor. The two angles were always equal.' },
-      ],
-    },
-    {
-      kind: 'choice', phase: 'use', id: 'quiz-sheets', ask: 'Light gets through a sheet, but things behind it look blurred. What is the sheet?', correct: 'translucent',
-      options: [
-        { id: 'transparent', label: 'Transparent', reply: 'You see clearly through a transparent sheet. This one makes things look blurred.' }, { id: 'translucent', label: 'Translucent', reply: 'Yes. A translucent sheet lets light through but spreads it out.' },
-        { id: 'opaque', label: 'Opaque', reply: 'An opaque sheet blocks all the light. This one lets some through.' },
-      ],
-    },
-    {
-      kind: 'choice', phase: 'use', id: 'quiz-shadow', ask: 'What makes a shadow?', correct: 'block',
-      options: [
-        { id: 'block', label: 'A thing blocks light', reply: 'Yes. An opaque thing blocks light, and the dark part behind it is its shadow.' }, { id: 'dark', label: 'A dark torch', reply: 'With the torch off there was no shadow at all.' },
-        { id: 'clear', label: 'Light goes through', reply: 'Where light goes through, the screen is bright. A shadow is the dark part.' },
-      ],
-    },
-    {
-      kind: 'choice', phase: 'use', id: 'quiz-eye', ask: 'Which part of the eye catches the light?', correct: 'retina', evidence: 'mission-complete',
-      options: [
-        { id: 'iris', label: 'The iris', reply: 'The iris changes the size of the pupil. Light goes on to the back of the eye.' }, { id: 'nerve', label: 'The optic nerve', reply: 'The optic nerve carries the message to the brain. Something else catches the light first.' },
-        { id: 'retina', label: 'The retina', reply: 'Yes. The retina, at the back of the eye, catches the light.' },
-      ],
+      kind: 'do', phase: 'use', id: 'lamp-colour', ask: 'Lamp 3 glows only when all the rainbow colours land on it. Which tool will you use?', evidence: 'mission-colours',
+      goals: [{ id: 'lit', label: 'Rainbow lamp lit' }],
+      buttons: [{ id: 'flat', label: 'Use the flat mirror', short: 'Flat mirror' }, { id: 'dish', label: 'Use the concave mirror', short: 'Concave mirror' }, { id: 'drop', label: 'Use the water drop', short: 'Water drop' }],
+      hints: {
+        outside: 'Choose a tool and hold it in the sunbeam.',
+        aim: 'You split the light! Hold the drop in the middle of the beam, so the colours land on lamp 3.',
+        flat: 'The light stays white. Which tool can split it?', dish: 'The light is gathered, but it stays white. Which tool can split it?',
+      },
+      done: 'The rainbow lamp glows! One drop splits a thin beam into all the colours of sunlight.',
     },
   ],
 };
 
 export const LIGHT_TITLES: Record<LightStage, string> = {
-  travel: 'How light travels', sheets: 'Which sheets let light through', shadow: 'The shadow detective', pinhole: 'Build a pinhole camera',
-  reflect: 'Discover reflection', law: 'The law of reflection', surfaces: 'Smooth and rough surfaces', many: 'Mirrors and a kaleidoscope', colours: 'The colours of white light',
-  eye: 'Explore the human eye', care: 'Eye care and Braille', mission: 'The Light Explorer mission',
+  flower: 'Light and Shadow',
+  lake: 'Bounce Light Off the Lake',
+  bend: 'See Round the Bend',
+  ambulance: 'Read the Backwards Word',
+  cooker: 'Boil Tea with Sunlight',
+  dewdrop: 'Look Through a Water Drop',
+  rainbow: 'Make a Rainbow',
+  mission: 'Light Pixi\'s Lamps',
 };
 
-/** What each activity asks, what the child found out, and why the next one follows. */
+/** What each stop is trying to find out, what was found, and why the next stop follows. */
 export const LIGHT_GUIDES: Record<LightStage, { readonly question: string; readonly found: string; readonly next: string }> = {
-  travel: { question: 'How does light travel?', found: 'You found the rule: light travels in straight lines.', next: 'Never shine a torch into anyone\'s eyes. Next: what can light get through?' },
-  sheets: { question: 'What can light get through?', found: 'You found the rule: transparent, translucent and opaque things treat light differently.', next: 'Next: what happens behind an opaque thing?' },
-  shadow: { question: 'What makes a shadow big or small?', found: 'You found the rule: a shadow forms where an opaque thing blocks light.', next: 'Next: can straight light make a picture?' },
-  pinhole: { question: 'How does a tiny hole make a picture?', found: 'You found the rule: light crosses at the hole, so the picture is upside down.', next: 'Next: can we send light a new way?' },
-  reflect: { question: 'What does a mirror do to light?', found: 'You found the rule: light bounces off a mirror. This is reflection.', next: 'Next: does light follow a rule when it bounces?' },
-  law: { question: 'Is there a rule for bouncing light?', found: 'You found the law: the angle of incidence equals the angle of reflection.', next: 'Next: does light bounce off rough things too?' },
-  surfaces: { question: 'How do rough things reflect light?', found: 'You found the rule: smooth is regular, rough is diffused. Both reflect light.', next: 'Next: what happens with two mirrors?' },
-  many: { question: 'What do two mirrors do together?', found: 'You found the rule: the smaller the angle, the more pictures.', next: 'Next: what is white light made of?' },
-  colours: { question: 'What is white light made of?', found: 'You found the rule: white light is made of many colours.', next: 'Next: how do your eyes catch light?' },
-  eye: { question: 'How does an eye see?', found: 'You found out: light goes through the pupil and lands on the retina.', next: 'Next: how can we care for our eyes?' },
-  care: { question: 'How do we care for eyes, and read without them?', found: 'You found out: good habits protect eyes, and fingers can read Braille.', next: 'Last: use it all in the Light Explorer mission!' },
-  mission: { question: 'The Light Explorer mission', found: 'Mission complete. You are a Light Explorer!', next: '' },
+  flower: { question: 'How does light travel, and what makes a shadow?', found: 'Light travels in straight lines. An opaque thing blocks it and makes a shadow. A mirror reflects it.', next: 'Next: does light bounce by a rule?' },
+  lake: { question: 'Is there a rule for how light bounces?', found: 'The law of reflection: the angle in equals the angle out, measured from the normal.', next: 'Next: water is a flat mirror. What does a curved one do?' },
+  bend: { question: 'Which mirror shows more of the road?', found: 'A convex mirror bulges out. It makes things look smaller and shows a wide view.', next: 'Next: why is the word on an ambulance painted backwards?' },
+  ambulance: { question: 'What does a mirror do to words?', found: 'In a mirror, left and right look swapped.', next: 'Next: can a mirror make tea?' },
+  cooker: { question: 'How can a mirror cook food?', found: 'A concave mirror curves in. It gathers light at a point called the focus.', next: 'Next: can water bend light?' },
+  dewdrop: { question: 'What does a clear drop do to light?', found: 'A convex lens is thick in the middle and bends rays together. A concave lens is thin in the middle and bends rays apart.', next: 'Next: where do a rainbow\'s colours come from?' },
+  rainbow: { question: 'How do sunlight and water make a rainbow?', found: 'White sunlight is a mix of colours. Water drops split it. You see the rainbow when the sun is behind you.', next: 'Next: use everything you found out.' },
+  mission: { question: 'Can you choose the right tool for each lamp?', found: 'You lit all three lamps.', next: '' },
 };
 
 const EVIDENCE_WORDS: Record<string, string> = {
-  'line-found': 'Light got through only when the holes were in line.', 'straight-traced': 'Light travels in straight lines.', 'card-3-lined': 'I lined up three cards.',
-  'light-sorted': 'A lamp is luminous. A book is not.', 'translucent-found': 'A frosted sheet is translucent: it spreads light out.', 'sheets-sorted': 'I sorted transparent, translucent and opaque sheets.',
-  'closer-bigger': 'A closer torch makes a bigger shadow.', 'shadow-traced': 'A shadow is where light is blocked.', 'shadow-explained': 'Moving the torch or the screen changes a shadow.',
-  'camera-built': 'I built a pinhole camera.', 'upside-down-seen': 'A pinhole picture is upside down.', 'pinhole-traced': 'Light crosses at the tiny hole.', 'picture-fitted': 'A closer tree makes a bigger picture.',
-  'light-turns': 'Turning a mirror turns the light.', 'bounce-traced': 'Light bouncing off a mirror is reflection.', 'target-3-lit': 'I lit three targets with one mirror.',
-  'image-behind': 'A mirror picture seems to be behind the mirror.', 'angles-equal': 'The angle of incidence equals the angle of reflection.', 'law-45': 'I set light to 30 and 45 degrees.',
-  'regular-found': 'A smooth surface gives regular reflection.', 'bumps-traced': 'A rough surface gives diffused reflection.', 'diffused-explained': 'Diffused reflection is still reflection.',
-  'closer-more': 'Two mirrors make more pictures as they close.', 'patterns-made': 'I made three kaleidoscope patterns.', 'colours-arranged': 'I put seven colours in order.', 'white-explained': 'White light is made of many colours.',
-  'eye-built': 'I built a model of the eye.', 'pupil-found': 'The pupil gets smaller in bright light.', 'retina-explained': 'The retina catches light.', 'habits-sorted': 'I know safe habits for my eyes.',
-  'letters-matched': 'I matched five Braille letters.', 'word-read': 'I read a word in Braille.', 'mission-prism': 'I sent light through an opening, two mirrors and a prism.', 'mission-complete': 'I finished the Light Explorer mission.',
+  'shadows-compared': 'A clear sheet, a leaf and an umbrella make different shadows.',
+  'leaf-between': 'A leaf lets only a little light pass.',
+  'light-is-straight': 'Light travels in straight lines, so opaque things make shadows.',
+  'flower-lit': 'A mirror reflects light in a new direction.',
+  'angles-tried': 'Both angles change when the bounce moves.',
+  'angles-equal': 'The angle in and the angle out are equal.',
+  'path-traced': 'Angles are measured from the normal.',
+  'flag-seen': 'Only one place sends the flag\'s light to Pixi.',
+  'flag-seen-low': 'When Pixi is lower, the bounce is nearer Pixi.',
+  'flat-tried': 'A flat mirror shows a small part of the road.',
+  'curved-tried': 'A bulging mirror shows a wide part of the road.',
+  'convex-named': 'A mirror that bulges out is a convex mirror.',
+  'convex-why': 'Each spot of a convex mirror faces a different way.',
+  'chose-wait': 'Things are nearer than they look in a convex mirror.',
+  'word-seen': 'The word on an ambulance is painted backwards.',
+  'word-read': 'A backwards word reads correctly in a mirror.',
+  'swap-explained': 'In a mirror, left and right look swapped.',
+  'board-picked': 'A sign for mirrors is painted backwards.',
+  'swap-used': 'Your right hand looks like a left hand in a mirror.',
+  'light-gathered': 'The dish must face the sun.',
+  'focus-found': 'The rays meet in one small, hot spot.',
+  'concave-named': 'A concave mirror gathers light at its focus.',
+  'kettle-boiled': 'The kettle boils at the focus.',
+  'ladle-compared': 'A ladle is concave inside and convex outside.',
+  'drop-magnifies': 'A drop makes near things look bigger.',
+  'drop-flips': 'A drop turns far things upside down.',
+  'thin-shrinks': 'A glass thin in the middle makes things look smaller.',
+  'lenses-named': 'A convex lens bends rays together. A concave lens bends rays apart.',
+  'lens-chosen': 'A convex lens helps to read tiny letters.',
+  'no-colour-at-side': 'With the sun at the side, mist is white.',
+  'bow-made': 'A rainbow needs the sun behind you.',
+  'split-seen': 'Drops split sunlight into colours.',
+  'colours-mixed': 'Many colours together look nearly white.',
+  'mission-reflect': 'You sent light to a far lamp with a flat mirror.',
+  'mission-gather': 'You lit a candle with a concave mirror.',
+  'mission-colours': 'You split light with a water drop.',
 };
 
 export type LightAction =
   | { type: 'choose'; option: string }
-  | { type: 'move'; value: number }
-  | { type: 'let-go' }
-  | { type: 'put'; item: string; spot: string }
+  /** The light has really done this, for long enough. `reading` is kept for My notes. */
+  | { type: 'reach'; step: string; goal: string; reading?: number }
+  | { type: 'hint'; hint: string | null }
+  | { type: 'next-beat' }
+  /** The child has been trying for a while. */
+  | { type: 'offer-help' }
   | { type: 'show-me' }
   | { type: 'continue' }
   | { type: 'back' }
+  | { type: 'play-again' }
   | { type: 'restart' };
 
 export interface LightState {
   readonly stage: LightStage;
   /** Steps finished at each stop; a stop stays finished when the child comes back to it. */
   readonly progress: Readonly<Record<LightStage, number>>;
-  /** Every handle's setting, by step id. */
-  readonly settings: Readonly<Record<string, number>>;
-  /** Where the handle was at each place the child explored, by step id and place. */
-  readonly seen: Readonly<Record<string, number>>;
-  /** Where things were put, by step id and thing; while exploring, what is in each place, by step id and place. */
-  readonly placed: Readonly<Record<string, string>>;
-  /** The latest answer to each choice, by step id. */
+  /** Goals reached in the step in hand, in order. */
+  readonly reached: readonly string[];
+  /** Kept for My notes, by step and goal. */
+  readonly readings: Readonly<Record<string, number>>;
   readonly answers: Readonly<Record<string, string>>;
-  /** Set when the child first lets go of the handle in use, so its light is shown only after a try. */
-  readonly tried: boolean;
+  /** Which part of a "why" is being shown. */
+  readonly beat: number;
+  /** The step in hand is done, and its result stays in view until the child goes on. */
+  readonly settled: boolean;
+  readonly helpOffered: boolean;
   readonly misses: number;
   readonly performed: readonly string[];
   readonly evidence: readonly string[];
-  /** Stops where "Show me" did a step: finished, but not mastered. */
+  /** Stops where "Show me" did a step. */
   readonly helped: readonly LightStage[];
-  readonly notice: { readonly text: string; readonly tone: 'error' | 'info' } | null;
+  readonly notice: { readonly text: string; readonly tone: 'error' | 'info' | 'success' } | null;
 }
-
-const settingsOf = (stage: LightStage) => Object.fromEntries(
-  LIGHT_STEPS[stage].flatMap(step => (step.kind === 'handle' ? [[step.id, step.start]] : [])),
-);
 
 export function createLightState(): LightState {
   return {
-    stage: 'travel',
-    progress: Object.fromEntries(LIGHT_STAGES.map(stage => [stage, 0])) as Record<LightStage, number>,
-    settings: Object.assign({}, ...LIGHT_STAGES.map(settingsOf)) as Record<string, number>,
-    seen: {}, placed: {}, answers: {}, tried: false, misses: 0, performed: [], evidence: [], helped: [], notice: null,
+    stage: 'flower', progress: Object.fromEntries(LIGHT_STAGES.map(stage => [stage, 0])) as Record<LightStage, number>,
+    reached: [], readings: {}, answers: {}, beat: 0, settled: false, helpOffered: false, misses: 0, performed: [], evidence: [], helped: [], notice: null,
   };
 }
 
@@ -707,25 +470,46 @@ export const isDone = (state: LightState, stage: LightStage) => state.progress[s
 export const stepDone = (state: LightState, id: string) => state.performed.includes(id);
 export const lessonComplete = (state: LightState) => isDone(state, 'mission');
 export const canContinue = (state: LightState) => state.stage !== 'mission' && isDone(state, state.stage);
-export const canShowMe = (state: LightState) => state.misses >= 2 && currentStep(state) !== null;
+export const canShowMe = (state: LightState) => {
+  const step = currentStep(state);
+  return step !== null && step.kind !== 'watch' && !state.settled && (state.helpOffered || state.misses >= 2);
+};
 export const isMastered = (state: LightState) => lessonComplete(state) && state.helped.length === 0;
 export const evidenceWords = (state: LightState) => state.evidence.flatMap(id => EVIDENCE_WORDS[id] ?? []);
 
 const once = <T,>(list: readonly T[], item: T | undefined): readonly T[] => (item === undefined || list.includes(item) ? list : [...list, item]);
-const clamp = (value: number, [low, high]: readonly [number, number]) => Math.min(high, Math.max(low, value));
+const fresh = { reached: [], beat: 0, settled: false, helpOffered: false, misses: 0 } as const;
 
-function finish(state: LightState, step: LightStep, text: string, helped: boolean): LightState {
+function finish(state: LightState, step: LightStep): LightState {
   return {
-    ...state,
+    ...state, ...fresh,
     progress: { ...state.progress, [state.stage]: state.progress[state.stage] + 1 },
     performed: once(state.performed, step.id),
     evidence: once(state.evidence, step.evidence),
-    helped: helped ? once(state.helped, state.stage) : state.helped,
-    tried: false, misses: 0, notice: { text, tone: 'info' },
+    notice: null,
   };
 }
-
-const goTo = (state: LightState, stage: LightStage): LightState => ({ ...state, stage, tried: false, misses: 0, notice: null });
+/** A result stays in view until the child has looked. */
+function settle(state: LightState, step: DoStep | ChoiceStep, text: string, helped: boolean): LightState {
+  return {
+    ...state, settled: true, helpOffered: false, misses: 0, reached: step.kind === 'do' ? step.goals.map(({ id }) => id) : [], evidence: once(state.evidence, step.evidence),
+    helped: helped ? once(state.helped, state.stage) : state.helped, notice: { text, tone: 'success' },
+  };
+}
+const goTo = (state: LightState, stage: LightStage): LightState => ({ ...state, ...fresh, stage, notice: null });
+/** The stop from this step on, as if it had not been done yet. */
+function again(state: LightState, from: number): LightState {
+  const steps = LIGHT_STEPS[state.stage].slice(from);
+  const ids = steps.map(({ id }) => id);
+  return {
+    ...goTo(state, state.stage),
+    progress: { ...state.progress, [state.stage]: from },
+    performed: state.performed.filter(id => !ids.includes(id)),
+    answers: Object.fromEntries(Object.entries(state.answers).filter(([id]) => !ids.includes(id))),
+    readings: Object.fromEntries(Object.entries(state.readings).filter(([key]) => !ids.includes(key.split(':')[0]!))),
+    evidence: state.evidence.filter(id => !steps.some(({ evidence }) => evidence === id)),
+  };
+}
 
 export function reduceLight(state: LightState, action: LightAction): LightState {
   const step = currentStep(state);
@@ -735,110 +519,69 @@ export function reduceLight(state: LightState, action: LightAction): LightState 
     case 'continue':
       return canContinue(state) ? goTo(state, LIGHT_STAGES[LIGHT_STAGES.indexOf(state.stage) + 1]!) : state;
     case 'back': {
-      const at = LIGHT_STAGES.indexOf(state.stage);
+      // Inside a stop: one step back, to do that step again. From its start or its end: the stop before.
+      const [at, now] = [LIGHT_STAGES.indexOf(state.stage), state.progress[state.stage]];
+      if (step && now > 0) return again(state, now - 1);
       return at > 0 ? goTo(state, LIGHT_STAGES[at - 1]!) : state;
     }
+    case 'play-again': {
+      return { ...again(state, 0), helped: state.helped.filter(stage => stage !== state.stage) };
+    }
     case 'choose': {
-      if (step?.kind !== 'choice') return state;
+      if (step?.kind !== 'choice' || state.settled) return state;
       const option = step.options.find(({ id }) => id === action.option);
       if (!option) return state;
       const answered = { ...state, answers: { ...state.answers, [step.id]: option.id } };
-      if (!step.correct || step.correct === option.id) return finish(answered, step, option.reply, false);
+      if (step.correct === option.id) return settle(answered, step, option.reply, false);
       return { ...answered, misses: state.misses + 1, notice: { text: option.reply, tone: 'error' } };
     }
-    case 'move':
-      if (step?.kind !== 'handle' || !Number.isFinite(action.value)) return state;
-      // Where the child starts counts as tried too: its light was there to see.
-      return look({ ...look(state, step), settings: { ...state.settings, [step.id]: clamp(action.value, step.range) } }, step);
-    case 'let-go': {
-      if (step?.kind !== 'handle') return state;
-      if (step.visit) {
-        const left = step.visit.filter(({ id }) => seenAt(state, step.id, id) === undefined);
-        if (left.length === 0) return finish(state, step, step.done, false);
-        return { ...state, tried: true, notice: { text: `Good. Now try: ${left.map(({ label }) => label.toLowerCase()).join(', ')}.`, tone: 'info' } };
-      }
-      const miss = step.miss(state.settings[step.id]!);
-      if (miss && step.follow) return { ...state, tried: true, notice: { text: miss, tone: 'info' } };
-      if (miss) return { ...state, tried: true, misses: state.misses + 1, notice: { text: miss, tone: 'error' } };
-      return finish(settle(state, step), step, step.done, false);
+    case 'reach': {
+      if (step?.kind !== 'do' || state.settled || step.id !== action.step || state.reached.includes(action.goal)) return state;
+      const goal = step.goals.find(({ id }) => id === action.goal);
+      if (!goal) return state;
+      const reached = [...state.reached, goal.id];
+      const readings = action.reading === undefined ? state.readings : { ...state.readings, [`${step.id}:${goal.id}`]: action.reading };
+      const next = { ...state, reached, readings };
+      if (step.goals.every(({ id }) => reached.includes(id))) return settle(next, step, step.done, false);
+      const left = step.goals.filter(({ id }) => !reached.includes(id)).map(({ label }) => label);
+      const text = goal.reply ?? `Good. Still to try: ${left.join(', ')}.`;
+      return { ...next, notice: { text, tone: 'success' } };
     }
-    case 'put': {
-      if (step?.kind !== 'carry') return state;
-      const item = step.items.find(({ id }) => id === action.item);
-      if (!item || !step.spots.some(({ id }) => id === action.spot)) return state;
-      if (!item.belongs) {
-        const tried = { ...state, tried: true, placed: { ...state.placed, [`${step.id}:${action.spot}`]: item.id }, seen: { ...state.seen, [`${step.id}:${item.id}`]: 1 } };
-        const left = step.items.filter(({ id }) => seenAt(tried, step.id, id) === undefined);
-        if (left.length === 0) return finish(tried, step, `${item.reply} ${step.done}`, false);
-        return { ...tried, notice: { text: `${item.reply} Now try: ${left.map(({ label }) => label.toLowerCase()).join(', ')}.`, tone: 'info' } };
-      }
-      if (isPlaced(state, step, item.id)) return state;
-      if (item.belongs !== action.spot) return { ...state, tried: true, misses: state.misses + 1, notice: { text: item.wrong!, tone: 'error' } };
-      const put = { ...state, tried: true, misses: 0, placed: { ...state.placed, [`${step.id}:${item.id}`]: action.spot } };
-      return nextItem(put, step) ? { ...put, notice: { text: item.reply, tone: 'info' } } : finish(put, step, step.done, false);
+    case 'hint': {
+      if (step?.kind !== 'do' || state.settled) return state;
+      // Advice about a thing goes when the child takes another.
+      if (action.hint === null) return state.notice?.tone === 'info' && Object.values(step.hints).includes(state.notice.text) ? { ...state, notice: null } : state;
+      const text = step.hints[action.hint];
+      if (!text || state.notice?.text === text) return state;
+      return { ...state, notice: { text, tone: 'info' } };
     }
+    case 'next-beat':
+      if (step && state.settled) return finish(state, step);
+      if (step?.kind !== 'watch') return state;
+      return state.beat + 1 < step.beats.length ? { ...state, beat: state.beat + 1, notice: null } : finish(state, step);
+    case 'offer-help':
+      return step?.kind === 'do' && !state.settled && !state.helpOffered ? { ...state, helpOffered: true } : state;
     case 'show-me': {
-      if (!canShowMe(state) || !step) return state;
-      if (step.kind === 'handle') return finish(settle(state, step), step, step.done, true);
-      if (step.kind === 'carry') {
-        const right = Object.fromEntries(step.items.map(({ id, belongs }) => [`${step.id}:${id}`, belongs!]));
-        return finish({ ...state, placed: { ...state.placed, ...right } }, step, step.done, true);
-      }
+      if (!canShowMe(state) || !step || step.kind === 'watch') return state;
+      if (step.kind === 'do') return settle(state, step, step.done, true);
       const option = step.options.find(({ id }) => id === step.correct)!;
-      return finish({ ...state, answers: { ...state.answers, [step.id]: option.id } }, step, option.reply, true);
+      return settle({ ...state, answers: { ...state.answers, [step.id]: option.id } }, step, option.reply, true);
     }
   }
 }
 
-export const isPlaced = (state: LightState, step: CarryStep, item: string) => state.placed[`${step.id}:${item}`] !== undefined;
-/** The place to fill next, where places are filled in order. */
-export const nextSpot = (state: LightState, step: CarryStep) => step.spots.find(({ id }) => !step.items.some(item => item.belongs === id && isPlaced(state, step, item.id))) ?? null;
-/** The thing to place next when the child uses buttons: the first one still waiting, or the one for the next place. */
-export const nextItem = (state: LightState, step: CarryStep) => {
-  if (step.fill) return step.items.find(({ belongs }) => belongs === nextSpot(state, step)?.id) ?? null;
-  return step.items.find(({ id, belongs }) => (belongs ? !isPlaced(state, step, id) : seenAt(state, step.id, id) === undefined)) ?? null;
-};
-/** At most three buttons that do the same as carrying: which place for the next thing, which thing for the only place, or which thing for the next place. */
-export function carryButtons(state: LightState, step: CarryStep): readonly { readonly label: string; readonly item: string; readonly spot: string }[] {
-  if (step.spots.length === 1) return step.items.map(({ id, label }) => ({ label, item: id, spot: step.spots[0]!.id }));
-  const item = nextItem(state, step);
-  if (!item) return [];
-  if (!step.fill) return step.spots.map(({ id, label }) => ({ label, item: item.id, spot: id }));
-  // The right thing and two others that are still waiting, in the order they stand on the desk.
-  const waiting = step.items.filter(({ id }) => !isPlaced(state, step, id));
-  const at = waiting.indexOf(item);
-  const shown = [0, 1, 2].slice(0, waiting.length).map(k => (at + k) % waiting.length).sort((a, b) => a - b);
-  return shown.map(k => ({ label: waiting[k]!.label, item: waiting[k]!.id, spot: item.belongs! }));
-}
-/** What those buttons are for. */
-export function carryHeading(state: LightState, step: CarryStep): string {
-  if (step.fill) return nextSpot(state, step)?.label ?? step.ask;
-  const item = nextItem(state, step);
-  return step.spots.length === 1 ? step.heading ?? 'Put in the holder' : `Where does the ${item?.label ?? 'last thing'} go?`;
-}
-
-export const seenAt = (state: LightState, step: string, place: string): number | undefined => state.seen[`${step}:${place}`];
-
-/** Remembers the reading at a place being explored: the one nearest its middle. */
-function look(state: LightState, step: HandleStep): LightState {
-  const value = state.settings[step.id]!;
-  const place = step.visit?.find(({ from, to }) => value >= from && value <= to);
-  if (!place) return state;
-  const middle = (Math.max(place.from, step.range[0]) + Math.min(place.to, step.range[1])) / 2;
-  const before = seenAt(state, step.id, place.id);
-  if (before !== undefined && Math.abs(before - middle) <= Math.abs(value - middle)) return state;
-  return { ...state, seen: { ...state.seen, [`${step.id}:${place.id}`]: value } };
-}
-
-/** Close enough settles exactly on the right setting, so the picture that stays is the true one. */
-function settle(state: LightState, step: HandleStep): LightState {
-  return { ...state, settings: { ...state.settings, [step.id]: clamp(step.right, step.range) } };
-}
-
-/** `button` is the label on screen: "Continue" in the browser, "Next" on the VR panel. */
-export function lightPrompt(state: LightState, button: 'Continue' | 'Next'): string {
+/** The button that moves a result or a "why" on, or null when there is none. */
+export function watchButton(state: LightState): string | null {
   const step = currentStep(state);
-  if (step) return step.ask;
-  const guide = LIGHT_GUIDES[state.stage];
-  return state.stage === 'mission' ? guide.found : `${guide.found} Press ${button} to go on.`;
+  if (step && state.settled) return 'Go on';
+  if (step?.kind !== 'watch') return null;
+  return state.beat + 1 < step.beats.length ? 'Next part' : 'Go on';
+}
+
+/** What to do or look at now. */
+export function lightPrompt(state: LightState): string {
+  const step = currentStep(state);
+  if (step?.kind === 'watch') return step.beats[state.beat]!;
+  if (step) return step.kind === 'do' && state.settled ? 'Have a good look. Then press Go on.' : step.ask;
+  return LIGHT_GUIDES[state.stage].found;
 }

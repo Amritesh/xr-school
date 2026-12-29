@@ -1,25 +1,34 @@
 import type * as THREE from 'three';
-import type { Vec3 } from './optics/bench';
+import type { Vec3 } from './optics/rays';
 
-/** A straight run in the room that a hand or pointer drags along. Its ends stand for the ends of a setting. */
-export interface Track { readonly from: Vec3; readonly to: Vec3 }
-/** How far along the track (0 to 1, and beyond either end) a pointing ray comes closest, or null if it cannot tell. */
-export function alongTrackFromRay({ origin, direction }: THREE.Ray, { from, to }: Track): number | null {
-  const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]] as const;
-  const w = [from[0] - origin.x, from[1] - origin.y, from[2] - origin.z] as const;
-  const dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-  const dr = d[0] * direction.x + d[1] * direction.y + d[2] * direction.z;
-  const below = dd - dr * dr;
-  if (below < dd * 0.01) return null; // looking straight along the track
-  const wd = w[0] * d[0] + w[1] * d[1] + w[2] * d[2];
-  const wr = w[0] * direction.x + w[1] * direction.y + w[2] * direction.z;
-  const along = (dr * wr - wd) / below;
-  return wr + along * dr > 0 ? along : null; // null when that place is behind the hand
+/** The wheel leans back towards the child like a steering wheel, so a hand at any height can aim at it. */
+export const WHEEL_TILT = (45 * Math.PI) / 180;
+
+/** Angle round the leaning wheel, turning the same way as its own rotation.y, or null when too far off to mean anything. */
+export function wheelAngleAt({ x, y, z }: { x: number; y: number; z: number }, centre: Vec3): number | null {
+  const across = x - centre[0];
+  const down = (z - centre[2]) * Math.cos(WHEEL_TILT) - (y - centre[1]) * Math.sin(WHEEL_TILT);
+  const reach = Math.hypot(across, down);
+  return reach < 0.03 || reach > 1.5 ? null : Math.atan2(across, down);
 }
 
-/** The same for a hand holding the handle itself. */
-export function alongTrackAt({ x, y, z }: { x: number; y: number; z: number }, { from, to }: Track): number {
-  const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]] as const;
-  return ((x - from[0]) * d[0] + (y - from[1]) * d[1] + (z - from[2]) * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2);
+/**
+ * The same for pointing from afar: which way the pointer is off the wheel's middle, as the one pointing sees it. The
+ * wheel's own flat face is no use for this, since a small child points almost along it.
+ */
+export function wheelAngleFromRay({ origin, direction }: THREE.Ray, centre: Vec3): number | null {
+  const to = [centre[0] - origin.x, centre[1] - origin.y, centre[2] - origin.z] as const;
+  const [far, level] = [Math.hypot(...to), Math.hypot(to[0], to[2])];
+  const ahead = (direction.x * to[0] + direction.y * to[1] + direction.z * to[2]) / far;
+  if (level < 0.01 || ahead < 0.3) return null;
+  const right = (-direction.x * to[2] + direction.z * to[0]) / level;
+  const up = (direction.y * level * level - to[1] * (direction.x * to[0] + direction.z * to[2])) / (level * far);
+  return Math.hypot(right, up) * far < 0.03 * ahead ? null : Math.atan2(right, -up);
 }
 
+/** The shorter way round between two angles. */
+export function turnBetween(from: number, to: number): number {
+  const turn = (to - from) % (Math.PI * 2);
+  if (turn > Math.PI) return turn - Math.PI * 2;
+  return turn < -Math.PI ? turn + Math.PI * 2 : turn;
+}

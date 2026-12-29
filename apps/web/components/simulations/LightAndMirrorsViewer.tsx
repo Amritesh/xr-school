@@ -4,154 +4,87 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { LessonSnapshot } from '@xr-school/simulation-runtime';
 import SimulationCanvasHost from '@/components/simulation-experience/SimulationCanvasHost';
-import SimulationExperienceShell, {
-  type ExperiencePreferences,
-} from '@/components/simulation-experience/SimulationExperienceShell';
-import { alongTrackAt, alongTrackFromRay } from '@/lib/lightHandles';
-import { dotsFelt, resultsOf } from '@/lib/light-lab/lessonView';
-import { inRoom, STAND_BACK } from '@/lib/light-lab/stations';
+import SimulationExperienceShell, { type ExperiencePreferences } from '@/components/simulation-experience/SimulationExperienceShell';
+import { createHands } from '@/lib/hands/handTools';
+import { createLessonCamera } from '@/lib/lesson-layout/lessonCamera';
+import { frameFor, type Area } from '@/lib/lesson-layout/lessonLayout';
+import { focusOf } from '@/lib/lightFocus';
 import {
-  canContinue, canShowMe, carryButtons, carryHeading, createLightState, currentStep, evidenceWords, isMastered, lessonComplete, LIGHT_GUIDES, LIGHT_STAGES, LIGHT_STEPS, LIGHT_TITLES,
-  lightPrompt, phasesOf, reduceLight, type LightAction, type LightState,
+  canContinue, canShowMe, createLightState, currentStep, evidenceWords, lessonComplete, LIGHT_STAGES, LIGHT_STEPS,
+  LIGHT_TITLES, reduceLight, watchButton, type LightAction, type LightState,
 } from '@/lib/lightLesson';
-import { linesAfter, linesNow } from '@/lib/lightNarration';
-import { setLessonAudioSettings } from '@/lib/lessonAudioSettings';
-import { createLightScene, EYE_HEIGHT, spotFor, standAt, type LightScene, type SpotId } from '@/lib/lightScene';
-import { createVrHudPanel, type VrHudButtonId, type VrHudContent } from '@/lib/vr/vrHudPanel';
+import { beside, GROUND, SPOTS, spotYaw, type Spot, type SpotId } from '@/lib/lightPlaces';
+import { BOARDS_BESIDE, createLightScene, spotIdFor, type LightScene } from '@/lib/lightScene';
+import { lightView, type Doing } from '@/lib/lightView';
+import { createLessonBoards, type Asking } from '@/lib/vr/lessonBoards';
+import { flatWay, roomFront, standAt, turnOnSpot } from '@/lib/vr/standBeside';
 import { createGlbAssetLoader } from '@/lib/world-builder/glbAssets';
-import { createInteractionSystem } from '@/lib/world-builder/interactionSystem';
 import { publishRenderStats, readRenderStats } from '@/lib/world-builder/renderBudget';
-import LightStopGuide from './LightStopGuide';
-import { playNarrationLines, stopNarration, unlockNarration } from './narrationAudio';
 import { createQuestVrControls } from './questVrControls';
-import { useLessonAudioSettings, useLessonCaption } from './shared/LessonNarrationControls';
 
-const TITLE = 'Light';
-const OBJECTIVE = 'Go round the light lab with Pixi. Do eleven activities with real equipment, then become a Light Explorer.';
+const TITLE = 'Light and Mirrors';
+const OBJECTIVE = 'Walk round the hill lake with Pixi. Block, bounce, gather, bend and split light with your own hands, and find out why it does what it does.';
 const FADE_SECONDS = 0.25;
-/** How fast the recorded voice speaks, so Pixi's face moves for about as long as a line lasts. */
-const WORDS_PER_SECOND = 2.6;
-/** A screen shows less than a headset, so it stands a little further back and higher, and looks where its panels leave room. */
-const SCREEN = { back: 0.32, up: 0.2, look: [0, 1.07, 0.1] } as const;
-/** The VR panel hangs above the experiment, so the child sees both without turning. */
-const PANEL_AT = new THREE.Vector3(0, 1.95, -1.4);
-const PANEL_SIZE = 0.8;
-/** A hand this close to a handle holds it directly instead of pointing at it. */
-const HOLD_REACH = 0.3;
-/** A carried thing let go this close to a place goes there; otherwise it goes back. */
-const PUT_REACH = 0.2;
-const SNUG = 0.045;
 /** After a step is finished its buttons change, so a second quick press on the same place must not count. */
 const SETTLE_MS = 450;
+const ARROWS: Readonly<Record<string, string>> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 
-function vrContent(state: LightState, fps: number): VrHudContent {
-  const step = currentStep(state);
-  const finished = lessonComplete(state);
-  const wrong = state.notice?.tone === 'error';
-  const buttons: VrHudButtonId[] = [];
-  if (state.stage !== LIGHT_STAGES[0]) buttons.push('previous');
-  if (canContinue(state)) buttons.push('next');
-  if (canShowMe(state)) buttons.push('help');
-  buttons.push('replay', 'restart', 'exit');
-  const guide = LIGHT_GUIDES[state.stage];
-  const phases = phasesOf(state.stage);
-  const phase = phases.findIndex(({ id }) => id === step?.phase);
-  const part = !step ? 'Finished' : state.stage === 'mission' ? `Task ${state.progress.mission + 1} of ${LIGHT_STEPS.mission.length}` : `Part ${phase + 1} of ${phases.length}: ${phases[phase]!.label}`;
-  const results = resultsOf(state);
-  const rows = results?.rows.filter(({ cells }) => cells[0] !== null).map(({ label, cells }) => `${label}: ${cells.join(', ').toLowerCase()}.`) ?? [];
-  // Answers take the place of the results on this panel, so a question about the results says them itself.
-  const spoken = step?.kind === 'choice' && step.phase === 'compare' ? ` ${rows.join(' ')}` : '';
-  const next = step?.kind === 'carry' && step.spots.length > 1 ? ` ${carryHeading(state, step)}` : '';
-  const prompt = finished ? 'You are a Light Explorer! Press Restart to play again.' : `${lightPrompt(state, 'Next')}${next}`;
-  return {
-    eyebrow: `Activity ${LIGHT_STAGES.indexOf(state.stage) + 1} of ${LIGHT_STAGES.length}  ·  ${part}  ·  ${fps > 0 ? `${fps} frames a second` : 'measuring speed'}`,
-    title: guide.question,
-    // What to do now is the main text; a mistake takes its place until the next try.
-    body: wrong ? state.notice!.text : step ? `${prompt}${spoken}` : `${prompt} ${guide.next}`,
-    bodyTone: wrong ? 'error' : undefined,
-    hint: canShowMe(state) ? 'Stuck? Press Help and Pixi will show you.' : wrong ? prompt : state.notice?.text,
-    choices: step?.kind === 'choice' ? step.options.map(({ label }) => ({ label })) : step?.kind === 'carry' ? carryButtons(state, step).map(({ label }) => ({ label })) : undefined,
-    bullets: rows,
-    buttons,
-  };
-}
-
-const guideProgress = (state: LightState) => {
-  const [steps, done] = [LIGHT_STEPS[state.stage].length, state.progress[state.stage]];
-  return done < steps ? `Step ${done + 1} of ${steps}` : 'All steps finished. Press Continue to go on.';
-};
+/** Everything a child can do, by page button, key, board or controller. */
+export type Command = { do: 'answer' | 'press'; id: string } | { do: 'on' | 'back' | 'help' | 'again' };
 
 export default function LightAndMirrorsViewer() {
   const rootRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const stateRef = useRef(createLightState());
   const worldRef = useRef<LightScene | null>(null);
-  const [state, setState] = useState(stateRef.current);
+  const stateRef = useRef(createLightState());
   const startedRef = useRef(false);
   const changedAt = useRef(0);
+  /** The part of the page no panel covers, or null before the lesson starts. */
+  const clearRef = useRef<Area | null>(null);
+  const [state, setState] = useState(stateRef.current);
+  /** What the child is doing this moment, as the scene sees it. */
+  const doingRef = useRef<Doing | null>(null);
+  const [doing, setDoing] = useState<Doing | null>(null);
   const [started, setStarted] = useState(false);
   const [ready, setReady] = useState(false);
+  const [inVr, setInVr] = useState(false);
   const [problem, setProblem] = useState<string>();
   const [vrSupported, setVrSupported] = useState(false);
-  const [ownPreferences, setOwnPreferences] = useState<ExperiencePreferences>({
-    audio: true, subtitles: true, comfort: true, seated: false, reducedMotion: false,
+  const [preferences, setPreferences] = useState<ExperiencePreferences>({
+    audio: false, subtitles: true, comfort: true, seated: false, reducedMotion: false,
   });
-  // The sound settings are shared by every lesson, so the opening checkbox and the mute button always agree.
-  const sound = useLessonAudioSettings();
-  const preferences: ExperiencePreferences = { ...ownPreferences, audio: !sound.muted, subtitles: sound.captions };
-  const setPreferences = useCallback((next: ExperiencePreferences) => {
-    setOwnPreferences(next);
-    setLessonAudioSettings({ muted: !next.audio, captions: next.subtitles });
-  }, []);
-  const line = useLessonCaption();
-  useEffect(() => { worldRef.current?.speak(line ? line.text.split(/\s+/).length / WORDS_PER_SECOND : 0); }, [line]);
 
-  /** While a handle is moving, only the world follows it; the page updates when the child lets go. */
-  const dispatch = useCallback((action: LightAction, moving = false) => {
+  const dispatch = useCallback((action: LightAction) => {
     const before = stateRef.current;
     const next = reduceLight(before, action);
     if (next === before) return;
-    if (currentStep(next) !== currentStep(stateRef.current)) changedAt.current = performance.now();
+    if (currentStep(next) !== currentStep(before) || next.beat !== before.beat || next.stage !== before.stage) changedAt.current = performance.now();
     stateRef.current = next;
     worldRef.current?.apply(next, startedRef.current);
-    if (startedRef.current) playNarrationLines(linesAfter(before, next));
-    // The results board fills in while the knob is still moving.
-    if (!moving || next.seen !== before.seen) setState(next);
+    setState(next);
   }, []);
 
-  const replay = useCallback(() => { if (startedRef.current) playNarrationLines(linesNow(stateRef.current)); }, []);
   const begin = useCallback(() => {
-    unlockNarration();
     startedRef.current = true;
     setStarted(true);
     worldRef.current?.apply(stateRef.current, true);
-    replay();
-  }, [replay]);
+  }, []);
 
-  const justChanged = () => performance.now() - changedAt.current < SETTLE_MS;
-  const choose = useCallback((index: number) => {
-    const step = currentStep(stateRef.current);
-    if (justChanged()) return;
-    if (step?.kind === 'carry') {
-      const button = carryButtons(stateRef.current, step)[index];
-      if (button) dispatch({ type: 'put', item: button.item, spot: button.spot });
-      return;
+  /** One way in for every button, key and controller, so a quick double press can never do two things. */
+  const command = useCallback((what: Command) => {
+    const now = stateRef.current;
+    if (!startedRef.current || performance.now() - changedAt.current < SETTLE_MS) return;
+    if (what.do === 'answer') dispatch({ type: 'choose', option: what.id });
+    else if (what.do === 'press') worldRef.current?.press(what.id);
+    else if (what.do === 'on') dispatch({ type: watchButton(now) ? 'next-beat' : 'continue' });
+    else if (what.do === 'back') dispatch({ type: 'back' });
+    else if (what.do === 'again') dispatch({ type: 'play-again' });
+    else if (canShowMe(now)) {
+      worldRef.current?.solve();
+      dispatch({ type: 'show-me' });
     }
-    const option = step?.kind === 'choice' ? step.options[index] : undefined;
-    if (option) dispatch({ type: 'choose', option: option.id });
   }, [dispatch]);
-
-  const nudge = useCallback((direction: 1 | -1) => {
-    const step = currentStep(stateRef.current);
-    if (step?.kind !== 'handle' || !startedRef.current || justChanged()) return;
-    dispatch({ type: 'move', value: stateRef.current.settings[step.id]! + direction * step.nudge });
-    dispatch({ type: 'let-go' });
-  }, [dispatch]);
-
-  /** Continue in the browser, Next on the VR panel. */
-  const goOn = useCallback(() => dispatch({ type: 'continue' }), [dispatch]);
-  const goBack = useCallback(() => dispatch({ type: 'back' }), [dispatch]);
 
   useEffect(() => {
     (navigator as Navigator & { xr?: { isSessionSupported?: (mode: string) => Promise<boolean> } }).xr
@@ -162,7 +95,7 @@ export default function LightAndMirrorsViewer() {
     const mount = mountRef.current;
     if (!mount) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true }) /* stencil: the mirror draws only inside its glass */;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true }); // stencil: mirrors and lenses draw only inside their glass
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.xr.enabled = true;
@@ -173,364 +106,430 @@ export default function LightAndMirrorsViewer() {
     rendererRef.current = renderer;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(56, mount.clientWidth / mount.clientHeight, 0.05, 40);
+    const camera = new THREE.PerspectiveCamera(56, mount.clientWidth / mount.clientHeight, 0.05, 900);
     scene.add(camera);
     const curtain = new THREE.Mesh(
       new THREE.SphereGeometry(0.4, 12, 8),
       new THREE.MeshBasicMaterial({ color: 0x160a33, side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false, depthWrite: false }),
     );
-    curtain.renderOrder = 1000;
+    curtain.renderOrder = 1001;
     curtain.visible = false;
     curtain.raycast = () => undefined;
     camera.add(curtain);
 
+    // ---------------------------------------------------------------- hands, the boards and the sticks
     const controllers = [renderer.xr.getController(0), renderer.xr.getController(1)];
-    const rayGeometry = new THREE.CylinderGeometry(0.0022, 0.0022, 3, 5).rotateX(Math.PI / 2).translate(0, 0, -1.5);
-    const rayMaterial = new THREE.MeshBasicMaterial({ color: 0x7ce7ff });
-    const handGeometry = new THREE.CapsuleGeometry(0.022, 0.08, 4, 10).rotateX(Math.PI / 2);
+    const beamGeometry = new THREE.CylinderGeometry(0.0022, 0.0022, 1, 5).rotateX(Math.PI / 2).translate(0, 0, -0.5);
+    const dotGeometry = new THREE.SphereGeometry(0.009, 10, 8);
+    const beamMaterial = new THREE.MeshBasicMaterial({ color: 0x7ce7ff });
+    const hotMaterial = new THREE.MeshBasicMaterial({ color: 0xffc300, depthTest: false, transparent: true });
+    const handGeometry = new THREE.CapsuleGeometry(0.02, 0.07, 4, 10).rotateX(Math.PI / 2).translate(0, 0, 0.05);
     const handMaterial = new THREE.MeshLambertMaterial({ color: 0xfff3dc });
-    for (const controller of controllers) {
-      controller.add(new THREE.Mesh(rayGeometry, rayMaterial), new THREE.Mesh(handGeometry, handMaterial));
-    }
-
-    const hud = createVrHudPanel({ scene });
-    hud.group.scale.setScalar(PANEL_SIZE);
-    const viewer = new THREE.Vector3();
-    const lookFrom = () => camera.getWorldPosition(viewer);
-    const hudActions: Partial<Record<VrHudButtonId, () => void>> = {
-      previous: goBack,
-      next: goOn,
-      help: () => dispatch({ type: 'show-me' }),
-      replay,
-      restart: () => dispatch({ type: 'restart' }),
-      exit: () => void renderer.xr.getSession()?.end(),
-      'choice-a': () => choose(0),
-      'choice-b': () => choose(1),
-      'choice-c': () => choose(2),
-    };
-    const interaction = createInteractionSystem({
-      camera, domElement: renderer.domElement, xrControllers: controllers,
-      onSelect: id => { if (id.startsWith('hud:')) hudActions[id.slice(4) as VrHudButtonId]?.(); },
-    });
-    for (const id of Object.keys(hud.buttons) as VrHudButtonId[]) interaction.register(`hud:${id}`, hud.buttons[id]);
-
-    const bounds = new THREE.Box2();
-    const questVr = createQuestVrControls({
-      renderer, scene, camera, controllers, movementBounds: bounds, gripExits: false,
-      onPrimary: goOn,
-      onBack: goBack,
-      onNarrate: replay,
+    const pointers = controllers.map(controller => {
+      const beam = new THREE.Mesh(beamGeometry, beamMaterial);
+      const dot = new THREE.Mesh(dotGeometry, hotMaterial);
+      dot.renderOrder = 80;
+      controller.add(beam, dot, new THREE.Mesh(handGeometry, handMaterial));
+      return { beam, dot };
     });
 
-    // ---------------------------------------------------------------- moving the one handle in use
-    type Holder = THREE.XRTargetRaySpace | 'pointer';
-    const caster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    const gripAt = new THREE.Vector3();
-    let held: { step: string; by: Holder; near: boolean; from: number | null; value: number } | null = null;
-    /** The thing in the hand: straight in the hand when it was picked up from close by, otherwise at the end of the pointing line. */
-    let carried: { step: string; by: Holder; near: boolean; item: string; at: THREE.Vector3 } | null = null;
-    const anchor = new THREE.Vector3();
-    let looking: { x: number; y: number } | null = null;
-    const look = { yaw: 0, pitch: 0 };
-
-    const aim = (by: Holder) => {
-      if (by === 'pointer') caster.setFromCamera(pointer, camera);
-      else {
-        by.updateMatrixWorld(true);
-        caster.ray.origin.setFromMatrixPosition(by.matrixWorld);
-        caster.ray.direction.set(0, 0, -1).transformDirection(by.matrixWorld);
-      }
-      return caster.ray;
+    const boards = createLessonBoards(scene);
+    let asking: Asking = null;
+    // Once a step is done its things have been used, and may still hang by the hand: then buttons come first.
+    const seen = (place: THREE.Vector3) => {
+      const { x, y, z } = place.clone().project(camera);
+      const [left, top, clear] = [((x + 1) / 2) * mount.clientWidth, ((1 - y) / 2) * mount.clientHeight, clearRef.current];
+      return z < 1 && (!clear || (left > clear.left && left < clear.right && top > clear.top - 40 && top < clear.bottom));
     };
-    /** Where the hand is along the knob's line. */
-    const reading = (ray: THREE.Ray, near: boolean) => {
-      const line = worldRef.current?.handle();
-      return !line ? null : near ? alongTrackAt(ray.origin, line) : alongTrackFromRay(ray, line);
+    const hands = createHands({ seen, camera, controllers, reducedMotion, panel: ray => boards.hit(ray)?.distance ?? null, button: ray => { const on = boards.hit(ray); return !on?.button ? null : stateRef.current.settled || asking ? 0 : on.distance; } });
+    const rayOf = (controller: THREE.Object3D) => {
+      controller.updateWorldMatrix(true, false);
+      return new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(controller.matrixWorld), new THREE.Vector3(0, 0, -1).transformDirection(controller.matrixWorld));
     };
-    const inUse = () => {
-      const step = startedRef.current ? currentStep(stateRef.current) : null;
-      return step?.kind === 'handle' ? step : null;
+    const buzz = (controller: THREE.Object3D, strength: number, ms: number) => {
+      const pad = (controller.userData.pad ?? null) as Gamepad | null;
+      void pad?.hapticActuators?.[0]?.pulse?.(strength, ms)?.catch?.(() => undefined);
     };
-    const pickUp = (by: Holder) => {
-      const step = startedRef.current ? currentStep(stateRef.current) : null;
-      const carry = worldRef.current?.carry();
-      if (step?.kind !== 'carry' || !carry || carried) return false;
-      const ray = aim(by);
-      const away = (at: readonly [number, number, number]) => ray.origin.distanceTo(anchor.set(...at));
-      const nearest = by === 'pointer' ? undefined : [...carry.items].sort((a, b) => away(a.middle) - away(b.middle))[0];
-      const near = nearest !== undefined && away(nearest.middle) < HOLD_REACH;
-      const hit = near ? null : caster.intersectObjects(carry.items.map(({ area }) => area))[0]?.object;
-      const item = near ? nearest : carry.items.find(({ area }) => area === hit);
-      if (!item) return false;
-      carried = { step: step.id, by, near, item: item.id, at: new THREE.Vector3(...item.middle) };
-      return true;
+    let askedAt = 0;
+    const pressBoard = (button: string) => {
+      const now = performance.now();
+      if (now - askedAt < SETTLE_MS) return;
+      if (button === 'nav:restart' || button === 'nav:exit') { asking = button === 'nav:exit' ? 'exit' : 'restart'; askedAt = now; }
+      else if (button === 'yes' || button === 'no') {
+        const what = asking;
+        asking = null;
+        askedAt = now;
+        if (button === 'yes' && what === 'restart') { hands.drop(); dispatch({ type: 'restart' }); }
+        if (button === 'yes' && what === 'exit') void renderer.xr.getSession()?.end();
+      } else if (button === 'nav:next') command({ do: 'on' });
+      else if (button === 'nav:back') command({ do: 'back' });
+      else if (button === 'nav:help') command({ do: 'help' });
+      else if (button === 'again') command({ do: 'again' });
+      else if (button.startsWith('answer:')) command({ do: 'answer', id: button.slice(7) });
     };
-    /** The place a carried thing would go if it were let go now. */
-    const over = () => {
-      const spots = worldRef.current?.carry()?.spots ?? [];
-      const gap = (at: readonly [number, number, number]) => (carried!.near ? carried!.at.distanceTo(anchor.set(...at)) : caster.ray.distanceToPoint(anchor.set(...at)));
-      const best = [...spots].sort((a, b) => gap(a.middle) - gap(b.middle))[0];
-      // The parts of the eye sit almost inside each other, so a part let go close to its own place goes there.
-      const step = currentStep(stateRef.current);
-      const own = step?.kind === 'carry' ? spots.find(({ id }) => id === step.items.find(item => item.id === carried!.item)?.belongs) : undefined;
-      if (own && best && gap(own.middle) < Math.min(PUT_REACH, gap(best.middle) + SNUG)) return own;
-      return best && gap(best.middle) < PUT_REACH ? best : null;
-    };
-    const carryAlong = (delta: number) => {
-      if (!carried) return;
-      if (currentStep(stateRef.current)?.id !== carried.step) { carried = null; return; }
-      const ray = aim(carried.by);
-      if (carried.near) carried.at.copy(ray.origin);
-      else {
-        // On a pointing line the thing keeps the depth of whatever it is nearest to: a place to put it, or where it waits.
-        const world = worldRef.current?.carry();
-        const home = world?.items.find(({ id }) => id === carried!.item)?.middle;
-        const places = [...(world?.spots.map(({ middle }) => middle) ?? []), ...(home ? [home] : [])];
-        const nearest = places.sort((a, b) => ray.distanceToPoint(anchor.set(...a)) - ray.distanceToPoint(anchor.set(...b)))[0];
-        if (nearest) ray.closestPointToPoint(anchor.set(...nearest), anchor);
-        carried.at.lerp(anchor, 1 - Math.exp(-delta * 16));
-      }
-      worldRef.current?.hold(carried.item, carried.at);
-    };
-    const putDown = (by: Holder) => {
-      if (carried?.by !== by) return;
-      aim(by);
-      if (carried.near) carried.at.copy(caster.ray.origin);
-      const [spot, item] = [over(), carried.item];
-      carried = null;
-      if (spot && !justChanged()) dispatch({ type: 'put', item, spot: spot.id });
-      worldRef.current?.apply(stateRef.current, startedRef.current); // wherever it went, it stands there properly
-    };
-    const take = (by: Holder) => {
-      if (pickUp(by)) return true;
-      const handle = worldRef.current?.handle();
-      const step = inUse();
-      if (!handle || !step || held) return false;
-      const ray = aim(by);
-      const near = by !== 'pointer' && ray.origin.distanceTo(handle.grip.getWorldPosition(gripAt)) < HOLD_REACH;
-      if (!near && caster.intersectObject(handle.area).length === 0) return false;
-      held = { step: step.id, by, near, from: reading(ray, near), value: stateRef.current.settings[step.id]! };
-      return true;
-    };
-    const pads = new Map<Holder, Gamepad>();
-    const buzz = (by: Holder) => {
-      const actuator = pads.get(by)?.hapticActuators?.[0] as unknown as { pulse?: (strength: number, ms: number) => Promise<unknown> } | undefined;
-      void actuator?.pulse?.(0.7, 45);
-    };
-    const follow = () => {
-      if (!held) return;
-      const step = inUse();
-      if (step?.id !== held.step) { held = null; return; }
-      const now = reading(aim(held.by), held.near);
-      if (now === null) return;
-      if (held.from !== null) {
-        held.value += (now - held.from) * (step.range[1] - step.range[0]);
-        const before = stateRef.current.settings[step.id]!;
-        dispatch({ type: 'move', value: held.value }, true);
-        // Raised dots are felt: a small buzz in the hand for each column of dots.
-        if (step.id === 'feel-dots' && held.by !== 'pointer' && dotsFelt(before) !== dotsFelt(stateRef.current.settings[step.id]!)) buzz(held.by);
-      }
-      held.from = now;
-    };
-    const letGo = (by: Holder) => {
-      putDown(by);
-      if (held?.by !== by) return;
-      held = null;
-      dispatch({ type: 'let-go' });
-      setState(stateRef.current);
-    };
-    const grabbers = controllers.map(controller => {
-      const start = () => { take(controller); };
-      const connected = ({ data }: { data: XRInputSource }) => { if (data.gamepad) pads.set(controller, data.gamepad); };
-      controller.addEventListener('connected', connected);
-      const end = () => letGo(controller);
-      controller.addEventListener('selectstart', start);
-      controller.addEventListener('squeezestart', start);
-      controller.addEventListener('selectend', end);
-      controller.addEventListener('squeezeend', end);
+    // The hands listen first, so a thing within reach is taken before the board behind it is pressed.
+    const listeners = controllers.map(controller => {
+      const press = () => {
+        if (hands.busy(controller) || !controller.visible) return;
+        const button = boards.hit(rayOf(controller))?.button;
+        if (!button) return;
+        buzz(controller, 0.5, 40);
+        pressBoard(button);
+      };
+      const plug = (event: { data?: XRInputSource }) => { controller.userData.pad = event.data?.gamepad ?? null; };
+      const unplug = () => { controller.userData.pad = null; };
+      controller.addEventListener('selectstart', press);
+      controller.addEventListener('connected', plug);
+      controller.addEventListener('disconnected', unplug);
       return () => {
-        controller.removeEventListener('connected', connected);
-        controller.removeEventListener('selectstart', start);
-        controller.removeEventListener('squeezestart', start);
-        controller.removeEventListener('selectend', end);
-        controller.removeEventListener('squeezeend', end);
+        controller.removeEventListener('selectstart', press);
+        controller.removeEventListener('connected', plug);
+        controller.removeEventListener('disconnected', unplug);
       };
     });
-    // Leaving VR in the middle of a move lets the handle go where it is.
-    const onSessionEnd = () => { held = carried = null; worldRef.current?.apply(stateRef.current, startedRef.current); setState(stateRef.current); };
-    renderer.xr.addEventListener('sessionend', onSessionEnd);
 
-    const setPointer = (event: PointerEvent) => {
-      const box = renderer.domElement.getBoundingClientRect();
-      pointer.set(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1);
+    const bounds = new THREE.Box2();
+    const free = (what: Command) => { if (!hands.held && !asking) command(what); };
+    const questVr = createQuestVrControls({
+      renderer, scene, camera, controllers, movementBounds: bounds, gripExits: false, buttonsExit: false, still: () => (hands.held === null ? false : hands.held.loose ? 'walk' : true),
+      onPrimary: () => free({ do: 'on' }), onBack: () => free({ do: 'back' }), onNarrate: () => undefined,
+    });
+    /** Where the child was put down. Sticks may carry them this far from it, however often they turn. */
+    const anchor = new THREE.Vector3();
+    const keepNear = (here = false) => {
+      const head = camera.getWorldPosition(new THREE.Vector3());
+      if (here) anchor.copy(head);
+      const middle = questVr.rig.position.clone().add(anchor).sub(head);
+      bounds.min.set(middle.x - 0.6, middle.z - 0.6);
+      bounds.max.set(middle.x + 0.6, middle.z + 0.6);
     };
+
+    // ---------------------------------------------------------------- mouse, finger and keys
+    const look = { yaw: 0, pitch: 0 };
+    let finger: number | null = null;
+    let looking: { x: number; y: number } | null = null;
+    const canvas = renderer.domElement;
+    const aimAt = (event: PointerEvent) => {
+      const box = canvas.getBoundingClientRect();
+      hands.aim(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1);
+    };
+    /** The rainbow is all about turning round; elsewhere the view stays near the work. */
+    const turnRoom = () => (stateRef.current.stage === 'rainbow' && startedRef.current ? Infinity : 0.7);
     const onDown = (event: PointerEvent) => {
-      setPointer(event);
-      renderer.domElement.setPointerCapture(event.pointerId);
-      if (!take('pointer')) looking = { x: event.clientX, y: event.clientY };
+      if (finger !== null || event.button !== 0) return;
+      finger = event.pointerId;
+      aimAt(event);
+      canvas.setPointerCapture(event.pointerId);
+      if (!hands.press()) looking = { x: event.clientX, y: event.clientY };
     };
     const onMove = (event: PointerEvent) => {
-      setPointer(event);
+      if (finger !== null && event.pointerId !== finger) return;
+      aimAt(event);
       if (!looking) return;
-      look.yaw = THREE.MathUtils.clamp(look.yaw + (event.clientX - looking.x) * 0.0025, -0.7, 0.7);
-      look.pitch = THREE.MathUtils.clamp(look.pitch + (event.clientY - looking.y) * 0.0025, -0.35, 0.35);
+      look.yaw = THREE.MathUtils.clamp(look.yaw + (event.clientX - looking.x) * 0.0025, -turnRoom(), turnRoom());
+      look.pitch = THREE.MathUtils.clamp(look.pitch + (event.clientY - looking.y) * 0.0025, -0.35, 0.45);
       looking = { x: event.clientX, y: event.clientY };
     };
-    const onUp = () => { looking = null; letGo('pointer'); };
-    renderer.domElement.addEventListener('pointerdown', onDown);
-    renderer.domElement.addEventListener('pointermove', onMove);
-    renderer.domElement.addEventListener('pointerup', onUp);
-    renderer.domElement.addEventListener('pointercancel', onUp);
+    const onUp = (event: PointerEvent) => {
+      if (event.pointerId !== finger) return;
+      finger = null;
+      looking = null;
+      hands.release();
+    };
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select')) return;
-      if (event.key === 'ArrowLeft') nudge(-1);
-      else if (event.key === 'ArrowRight') nudge(1);
-      else return;
+      const id = ARROWS[event.key];
+      const step = currentStep(stateRef.current);
+      if (!id || !startedRef.current || step?.kind !== 'do' || !step.buttons.some(button => button.id === id)) return;
       event.preventDefault();
+      command({ do: 'press', id });
     };
     window.addEventListener('keydown', onKey);
 
-    // ---------------------------------------------------------------- world and loop
+    // ---------------------------------------------------------------- world
+    const turn = (degrees: number) => {
+      const radians = THREE.MathUtils.degToRad(degrees);
+      if (renderer.xr.isPresenting) { turnOnSpot(questVr.rig, camera, -radians); keepNear(); }
+      else look.yaw -= radians;
+    };
     const assets = createGlbAssetLoader(renderer);
     let disposed = false;
     void createLightScene(scene, assets, {
-      reducedMotion,
+      reducedMotion, hands, turn,
+      onReach: (step, goal, reading) => dispatch({ type: 'reach', step, goal, reading }),
+      onHint: hint => dispatch({ type: 'hint', hint }),
+      onDoing: now => { doingRef.current = now; setDoing(now); },
+      onNeedHelp: () => dispatch({ type: 'offer-help' }),
       onDiagnostic: message => {
         console.warn(message);
-        if (!disposed) setProblem('The classroom did not load, so simple shapes are shown. Reload the page to try again.');
+        if (!disposed) setProblem('Some of the scenery did not load, so simple shapes are shown. Reload the page to try again.');
       },
     }).then(world => {
-      if (disposed) {
-        world.dispose();
-        return;
-      }
+      if (disposed) { world.dispose(); return; }
       worldRef.current = world;
       world.apply(stateRef.current, startedRef.current);
       setReady(true);
     });
 
+    // ---------------------------------------------------------------- every frame
     const clock = new THREE.Clock();
+    const eye = new THREE.Vector3();
     let shown: SpotId | null = null;
     let wasPresenting = false;
+    let waiting = 0;
     let fade = 0;
-    let frames = 0;
-    let countedFor = 0;
-    let fps = 0;
-    const turn = new THREE.Vector3(0, 1, 0);
+    let sinceStats = 0;
+    let lostFor = 0;
+    /** The way the child faced when the boards were stood round them. */
+    let boardsFrom = 0;
+    let workNow = 0;
+    /** How high the eyes were when the boards were stood, and for how long they have been elsewhere. */
+    let eyeThen = 0;
+    let otherHeight = 0;
+    /** Has the child really turned to the bow? With Show me they need not. */
+    let sawBow = false;
+    /** The stop the child was last stood at in VR. */
+    let stoodAt: SpotId | null = null;
+    let told = '';
+    /** The front of the child's room; forgotten when they re-centre or leave VR. */
+    let front: number | null = null;
+    const headingNow = () => {
+      const way = camera.getWorldDirection(new THREE.Vector3());
+      return THREE.MathUtils.radToDeg(Math.atan2(way.x, -way.z));
+    };
+    const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+    const placeBoards = (spot: SpotId, facing: number) => {
+      boardsFrom = facing;
+      camera.getWorldPosition(eye);
+      // A low eye meets the table, so there the boards stand higher and leave it free.
+      const low = THREE.MathUtils.clamp((1.35 - (eye.y - GROUND)) * 0.9, 0, 0.32);
+      const place = BOARDS_BESIDE[spot];
+      const note = place.note && { ...place.note, up: place.note.up + ((place.note.rise ?? 0) * low) / 0.32 };
+      boards.place(eye, facing, { ...place, note, up: low - 0.08 });
+      eyeThen = eye.y;
+    };
+    /** Where the work of this moment is. The rainbow is made facing the shadow, away from where the stop began. */
+    const workWay = (spot: SpotId) => SPOTS[spot === 'side' && currentStep(stateRef.current)?.id === 'paint-bow' ? 'rainbow' : spot].facing;
+
+    // ---------------------------------------------------------------- the camera of a flat screen
+    const view = createLessonCamera(camera, mount, { reducedMotion });
+    const frameWork = (id: SpotId, jump: boolean) => {
+      const { screen }: Spot = SPOTS[id];
+      const step = currentStep(stateRef.current)?.id ?? '';
+      const work = focusOf(id, step);
+      view.setClear(clearRef.current ?? (startedRef.current ? frameFor(mount.clientWidth, mount.clientHeight).clear : null));
+      view.frame({ step: `${id} ${step}`, work, wide: work.length === 0 && mount.clientWidth < mount.clientHeight ? 74 : screen.wide, back: screen.back }, jump);
+    };
     const stand = (id: SpotId, presenting: boolean) => {
-      // Before the lesson the child sees the whole room from the back; at a bench they stand in front of its board.
-      const opening = id === 'opening';
-      const floor = opening ? ([0, 0, 2.3] as const) : standAt(id);
-      const ahead = opening ? ([0, 1.25, -1.45] as const) : inRoom(id, SCREEN.look);
-      const yaw = Math.atan2(floor[0] - ahead[0], floor[2] - ahead[2]);
+      const spot = SPOTS[id];
       if (presenting) {
-        questVr.rig.position.set(...floor);
-        questVr.rig.rotation.set(0, yaw, 0);
-        bounds.min.set(floor[0] - 0.6, floor[2] - 0.6);
-        bounds.max.set(floor[0] + 0.6, floor[2] + 0.6);
-        hud.group.position.copy(PANEL_AT).applyAxisAngle(turn, yaw).add(questVr.rig.position);
-        hud.group.lookAt(floor[0], PANEL_AT.y, floor[2]);
-        questVr.rig.updateMatrixWorld(true);
+        // Eyes on a board say where the board is, not where the body faces: that is where the boards were stood from.
+        // Only the rainbow asks the child to turn round. Elsewhere boards that followed a glance say nothing about the body.
+        const bodyFrom = stoodAt === 'side' && !sawBow ? SPOTS.side.facing : stoodAt === null || stoodAt === 'side' || stoodAt === 'rainbow' ? boardsFrom : SPOTS[stoodAt].facing;
+        const onBoard = boards.headings().some(heading => apart(heading, headingNow()) < 30);
+        front = roomFront(front !== null && onBoard ? -THREE.MathUtils.degToRad(bodyFrom) - questVr.rig.rotation.y : flatWay(camera), front);
+        standAt(questVr.rig, camera, new THREE.Vector3(...spot.floor), spotYaw(spot), front);
+        keepNear(true);
+        placeBoards(id, workWay(id));
+        stoodAt = id;
+        sawBow = false;
       } else {
         look.yaw = look.pitch = 0;
-        camera.fov = 56; // VR leaves its own lens behind
-        camera.aspect = mount.clientWidth / mount.clientHeight;
-        camera.updateProjectionMatrix();
-        if (opening) camera.position.set(floor[0], EYE_HEIGHT + 0.25, floor[2]);
-        else camera.position.set(...inRoom(id, [0, EYE_HEIGHT + SCREEN.up, STAND_BACK + SCREEN.back]));
-        camera.lookAt(...ahead);
-        camera.userData.facing = camera.rotation.clone().reorder('YXZ');
+        view.stand(beside(id, spot.screen.from), beside(id, spot.screen.to));
+        frameWork(id, true); // VR leaves its own lens behind
       }
+      worldRef.current?.arrive(camera.getWorldPosition(eye), !presenting);
     };
     renderer.setAnimationLoop(() => {
-      const raw = clock.getDelta();
-      const delta = Math.min(raw, 0.1);
+      const delta = Math.min(clock.getDelta(), 0.1);
       const presenting = renderer.xr.isPresenting;
       const world = worldRef.current;
-      const spot = spotFor(stateRef.current, startedRef.current);
+      const spot = spotIdFor(stateRef.current, startedRef.current);
+
+      const facingBefore = questVr.rig.rotation.y;
       questVr.update();
+      const turned = questVr.rig.rotation.y - facingBefore;
+      if (turned) { questVr.rig.rotation.y = facingBefore; turnOnSpot(questVr.rig, camera, turned); keepNear(); }
+
       if (world && (shown !== spot || wasPresenting !== presenting)) {
-        fade = shown === null ? 0 : FADE_SECONDS;
-        shown = spot;
-        wasPresenting = presenting;
-        stand(spot, presenting);
+        // The headset tells where the child is a few frames after VR starts; until then, wait behind the curtain.
+        if (presenting && camera.position.y < 0.3 && waiting < 40) { waiting += 1; fade = FADE_SECONDS; }
+        else {
+          fade = shown === null ? 0 : FADE_SECONDS;
+          waiting = 0;
+          shown = spot;
+          wasPresenting = presenting;
+          stand(spot, presenting);
+          world.captureFor(renderer, spot);
+        }
       }
       fade = Math.max(0, fade - delta);
       curtain.visible = fade > 0;
       (curtain.material as THREE.MeshBasicMaterial).opacity = fade / FADE_SECONDS;
-      const facing = camera.userData.facing as THREE.Euler | undefined;
-      if (!presenting && facing) camera.rotation.set(facing.x + look.pitch, facing.y + look.yaw, 0, 'YXZ');
-      follow();
-      carryAlong(delta);
-      world?.update(delta, lookFrom());
-      frames += 1;
-      countedFor += raw;
-      if (countedFor >= 1) {
-        fps = Math.round(frames / countedFor);
-        frames = countedFor = 0;
-        if (rootRef.current) {
-          publishRenderStats(rootRef.current, readRenderStats(renderer.info));
-          rootRef.current.dataset.fps = String(fps);
-          // Where the knob and its line are on screen (0 to 1), so a browser test can drag it like a child would.
-          const handle = world?.handle();
-          const onScreen = (at: THREE.Vector3) => { at.project(camera); return `${((at.x + 1) / 2).toFixed(4)},${((1 - at.y) / 2).toFixed(4)}`; };
-          rootRef.current.dataset.handleAt = handle ? [handle.grip.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(...handle.from), new THREE.Vector3(...handle.to)].map(onScreen).join(' ') : '';
-          const carry = world?.carry();
-          const list = (things: readonly { id: string; middle: readonly [number, number, number] }[] = []) => things.map(({ id, middle }) => `${id}:${onScreen(new THREE.Vector3(...middle))}`).join(' ');
-          rootRef.current.dataset.itemsAt = list(carry?.items);
-          rootRef.current.dataset.spotsAt = list(carry?.spots);
-        }
+      if (!presenting && shown) {
+        frameWork(shown, false);
+        view.update(delta);
       }
-      if (presenting) {
-        interaction.updateXrHover();
-        hud.setContent(vrContent(stateRef.current, fps));
-      }
-      hud.setVisible(presenting);
-      renderer.render(scene, camera);
-    });
+      if (!presenting) camera.rotation.set(view.base.x + look.pitch, view.base.y + look.yaw, 0, 'YXZ');
 
-    const resize = () => {
-      camera.aspect = mount.clientWidth / mount.clientHeight;
-      camera.updateProjectionMatrix();
-      if (!renderer.xr.isPresenting) renderer.setSize(mount.clientWidth, mount.clientHeight);
+      world?.update(delta, camera);
+      hands.update(delta, presenting);
+      boards.show(presenting && startedRef.current);
+      if (presenting) {
+        // Boards left behind when the child turns round come back into view.
+        // A board being read is never lost, however far the child has leaned towards it.
+        const gaze = camera.getWorldDirection(new THREE.Vector3());
+        const facing = workWay(spot);
+        // Stood round the bow before the child turns to it, and the pop-up comes along while they turn.
+        if (facing !== workNow) { workNow = facing; if (facing !== SPOTS[spot].facing) placeBoards(spot, facing); }
+        if (facing !== SPOTS[spot].facing && apart(boards.noteHeading(), headingNow()) > 30) boards.placeNote(camera.getWorldPosition(eye), headingNow(), BOARDS_BESIDE[spot].note?.up ?? 24);
+        const reading = boards.meshes.some(mesh => mesh.position.clone().sub(camera.getWorldPosition(new THREE.Vector3())).angleTo(gaze) < THREE.MathUtils.degToRad(25));
+        const bow = facing !== SPOTS[spot].facing;
+        if (bow && apart(facing, headingNow()) < 38) sawBow = true;
+        // A child who sits down or stands up part way has the boards at their own height again.
+        otherHeight = Math.abs(camera.getWorldPosition(eye).y - eyeThen) > 0.2 && !hands.held ? otherHeight + delta : 0;
+        if (otherHeight > 0.8) { otherHeight = 0; placeBoards(spot, boardsFrom); }
+        lostFor = !bow && apart(boardsFrom, headingNow()) > 78 && !reading && !hands.held ? lostFor + delta : 0;
+        // After a glance aside they go back beside the work, so that none is left standing over it.
+        if (apart(boardsFrom, facing) > 1 && apart(facing, headingNow()) < 40 && !reading && !hands.held) placeBoards(spot, facing);
+        if (lostFor > 0.9) { lostFor = 0; placeBoards(spot, headingNow()); }
+        const layout = lightView(stateRef.current, true, doingRef.current);
+        boards.setContent(layout, asking);
+        // Nothing is written over the work, so a tap in the hand says there is something new to read.
+        if (layout.host.said && layout.host.words !== told) for (const controller of controllers) if (hands.holds(controller)) buzz(controller, 0.3, 60);
+        told = layout.host.words;
+        let over: string | null = null;
+        hands.lines().forEach(({ holding, far }, i) => {
+          const { beam, dot } = pointers[i]!;
+          const board = boards.hit(rayOf(controllers[i]!));
+          const onBoard = !holding && far === null && board !== null;
+          const reach = onBoard ? board.distance : far ?? 2.5;
+          beam.visible = !holding;
+          beam.scale.z = reach;
+          dot.visible = !holding && (onBoard || far !== null);
+          dot.position.z = -reach;
+          if (onBoard && controllers[i]!.visible && board.button && !over) over = board.button;
+        });
+        if (boards.hover(over)) controllers.forEach(controller => { if (boards.hit(rayOf(controller))?.button === over) buzz(controller, 0.15, 12); });
+      }
+      if (!presenting) canvas.style.cursor = hands.held ? 'grabbing' : hands.hovers().length > 0 ? 'grab' : '';
+      renderer.render(scene, camera);
+
+      sinceStats += delta;
+      if (sinceStats >= 0.25 && rootRef.current) {
+        sinceStats = 0;
+        publishRenderStats(rootRef.current, readRenderStats(renderer.info));
+      }
+    });
+    if (navigator.webdriver) {
+      // Lets a browser test reach for things as a child would. Never there for a real visitor.
+      const lightTest = {
+        world: () => worldRef.current, hands, camera, rig: questVr.rig, state: () => stateRef.current, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
+        /** Starts at a stop, as if everything before it were done. */
+        jump: (stage: LightState['stage']) => {
+          const before = LIGHT_STAGES.slice(0, LIGHT_STAGES.indexOf(stage));
+          const steps = before.flatMap(id => LIGHT_STEPS[id]);
+          const fresh = createLightState();
+          stateRef.current = {
+            ...fresh, stage, performed: steps.map(({ id }) => id), evidence: steps.flatMap(({ evidence }) => evidence ?? []),
+            progress: { ...fresh.progress, ...Object.fromEntries(before.map(id => [id, LIGHT_STEPS[id].length])) },
+          };
+          worldRef.current?.apply(stateRef.current, startedRef.current);
+          setState(stateRef.current);
+        },
+        /** Shows any moment of the lesson, as the rules made it. */
+        put: (next: LightState) => { stateRef.current = next; changedAt.current = 0; worldRef.current?.apply(next, startedRef.current); setState(next); },
+        button: (id: string) => boards.buttonAt(id)?.toArray() ?? null, boards: () => boards.meshes.map(mesh => mesh.position.toArray()),
+        /** Where the work is on the page, in pixels: everything the camera must keep clear, and everything that can be taken now. */
+        work: () => {
+          const places = [...focusOf(shown ?? 'opening', currentStep(stateRef.current)?.id ?? '').map(place => new THREE.Vector3(...place)),
+            ...(worldRef.current?.tools().map(({ grip, object }) => grip.clone().applyQuaternion(object.quaternion).add(object.position)) ?? [])];
+          return places.map(place => { const on = place.project(camera); return [((on.x + 1) / 2) * mount.clientWidth, ((1 - on.y) / 2) * mount.clientHeight]; });
+        },
+        /** The part of the page Pixi takes up: left, top, right, bottom. */
+        pixi: () => {
+          const { min, max } = new THREE.Box3().setFromObject(worldRef.current!.pixi);
+          const at = [0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).project(camera));
+          const [x, y] = [at.map(p => ((p.x + 1) / 2) * mount.clientWidth), at.map(p => ((1 - p.y) / 2) * mount.clientHeight)];
+          return at.some(p => p.z > 1) ? null : [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)];
+        },
+        /** Where the arrow is on the page, or null when there is none. */
+        arrow: () => {
+          const on = worldRef.current?.pointing()?.project(camera);
+          return on ? [((on.x + 1) / 2) * mount.clientWidth, ((1 - on.y) / 2) * mount.clientHeight] : null;
+        },
+        note: () => boards.note.position.toArray(), doing: () => doingRef.current,
+        settled: () => !view.moving && fade === 0,
+        tool: (id: string) => {
+          const tool = worldRef.current?.tools().find(one => one.id === id);
+          const at = tool && tool.grip.clone().applyQuaternion(tool.object.quaternion).add(tool.object.position);
+          if (!at) return null;
+          const on = at.clone().project(camera);
+          return { at: at.toArray(), screen: [(on.x + 1) / 2, (1 - on.y) / 2] };
+        },
+      };
+      // `lessonTest` is what the shared layout checks ask of every chapter: work, pixi and settled.
+      Object.assign(window, { lightTest, lessonTest: lightTest });
+    }
+
+    const onStart = () => {
+      setInVr(true);
+      asking = null;
+      front = null;
+      stoodAt = null;
+      told = '';
+      view.release();
+      renderer.xr.getReferenceSpace()?.addEventListener('reset', () => { shown = null; front = null; });
     };
-    window.addEventListener('resize', resize);
+    // The window may have changed size while the headset was on.
+    const onEnd = () => { hands.drop(); asking = null; setInVr(false); setTimeout(() => { if (!disposed) resize(); }, 0); };
+    renderer.xr.addEventListener('sessionstart', onStart);
+    renderer.xr.addEventListener('sessionend', onEnd);
+    const resize = () => {
+      if (renderer.xr.isPresenting) return;
+      renderer.setSize(mount.clientWidth, mount.clientHeight);
+      if (shown) frameWork(shown, true);
+    };
+    // The lesson's own box, not the window: the window tells of a change before the page has made it.
+    const sized = new ResizeObserver(resize);
+    sized.observe(mount);
 
     return () => {
       disposed = true;
-      stopNarration();
       renderer.setAnimationLoop(null);
-      window.removeEventListener('resize', resize);
+      sized.disconnect();
       window.removeEventListener('keydown', onKey);
-      renderer.domElement.removeEventListener('pointerdown', onDown);
-      renderer.domElement.removeEventListener('pointermove', onMove);
-      renderer.domElement.removeEventListener('pointerup', onUp);
-      renderer.domElement.removeEventListener('pointercancel', onUp);
-      renderer.xr.removeEventListener('sessionend', onSessionEnd);
-      for (const release of grabbers) release();
-      interaction.dispose();
-      hud.dispose();
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointercancel', onUp);
+      renderer.xr.removeEventListener('sessionstart', onStart);
+      renderer.xr.removeEventListener('sessionend', onEnd);
+      for (const release of listeners) release();
+      hands.dispose();
+      boards.dispose();
       questVr.dispose();
       worldRef.current?.dispose();
       worldRef.current = null;
       assets.dispose();
-      for (const resource of [rayGeometry, rayMaterial, handGeometry, handMaterial, curtain.geometry, curtain.material as THREE.Material]) resource.dispose();
+      for (const thing of [beamGeometry, dotGeometry, beamMaterial, hotMaterial, handGeometry, handMaterial, curtain.geometry, curtain.material as THREE.Material]) thing.dispose();
       renderer.dispose();
-      renderer.domElement.remove();
+      canvas.remove();
       rendererRef.current = null;
     };
-  }, [choose, dispatch, goBack, goOn, nudge, replay]);
+  }, [command, dispatch]);
 
   const enterVR = useCallback(async () => {
-    const xr = (navigator as Navigator & {
-      xr?: { requestSession?: (mode: string, options: object) => Promise<XRSession> };
-    }).xr;
+    const xr = (navigator as Navigator & { xr?: { requestSession?: (mode: string, options: object) => Promise<XRSession> } }).xr;
     if (!rendererRef.current || !xr?.requestSession) return;
     try {
-      unlockNarration(); // sound may start only while the press that began VR is being handled
       const session = await xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
       await rendererRef.current.xr.setSession(session);
+      setProblem(undefined);
       begin();
     } catch {
       setProblem('VR did not start. Check the headset is awake, then try again.');
@@ -538,8 +537,9 @@ export default function LightAndMirrorsViewer() {
   }, [begin]);
 
   const step = currentStep(state);
-  const guide = LIGHT_GUIDES[state.stage];
-  const complete = lessonComplete(state);
+  const ended = lessonComplete(state) && state.stage === 'mission';
+  const onClearArea = useCallback((area: Area) => { clearRef.current = area; }, []);
+  const [count, finished] = [LIGHT_STEPS[state.stage].length, state.progress[state.stage]];
   const snapshot: LessonSnapshot = {
     experienceId: 'light-and-mirrors',
     objective: OBJECTIVE,
@@ -547,18 +547,12 @@ export default function LightAndMirrorsViewer() {
     stageCount: LIGHT_STAGES.length,
     stageId: state.stage,
     stageTitle: LIGHT_TITLES[state.stage],
-    cue: guideProgress(state),
+    cue: state.settled ? `Step ${finished + 1} of ${count} done. Press Go on.` : finished < count ? `Step ${finished + 1} of ${count}` : canContinue(state) ? 'All steps finished. Press Go on.' : 'All steps finished.',
     performedActionIds: [...state.performed],
     recordedEvidenceIds: [...state.evidence],
     stageComplete: canContinue(state),
-    lessonComplete: complete,
+    lessonComplete: ended,
   };
-  const actions = !step ? []
-    : step.kind === 'choice'
-      ? step.options.map(({ id, label }, index) => ({ id, label, pressed: state.answers[step.id] === id, run: () => choose(index) }))
-      : step.kind === 'carry'
-        ? carryButtons(state, step).map(({ label, item, spot }, index) => ({ id: `${item}-${spot}`, label, pressed: false, run: () => choose(index) }))
-        : [{ id: 'up', label: step.buttons[0], pressed: false, run: () => nudge(1) }, { id: 'down', label: step.buttons[1], pressed: false, run: () => nudge(-1) }];
 
   return (
     <SimulationExperienceShell
@@ -571,24 +565,18 @@ export default function LightAndMirrorsViewer() {
       onPreferencesChange={setPreferences}
       onStartBrowser={begin}
       onEnterVr={vrSupported ? enterVR : undefined}
-      onPrevious={() => { if (complete) dispatch({ type: 'restart' }); else goBack(); }}
-      onNext={goOn}
+      onPrevious={() => command({ do: 'back' })}
+      onNext={() => command({ do: 'on' })}
       evidence={evidenceWords(state)}
-      completed={complete}
-      completionEyebrow="Lesson complete"
-      completionHeadline="You are a Light Explorer!"
-      completionBody={isMastered(state)
-        ? 'You finished every activity and the mission without help. Light travels straight, bounces at equal angles, and is made of seven colours.'
-        : `You finished every activity. Pixi helped in ${state.helped.length === 1 ? 'one activity' : `${state.helped.length} activities`}. Try again to do them all yourself.`}
-      completionActionLabel="Play again"
-      feedback={problem}
-      feedbackTone={problem ? 'error' : undefined}
-      helpText={state.notice ? undefined : step?.kind === 'handle' ? 'Drag the yellow knob, use the arrow keys, or use the buttons on the right.' : step?.kind === 'carry' ? 'Pick things up and drag them, or use the buttons on the right.' : undefined}
-      onRestart={() => dispatch({ type: 'restart' })}
-      confirmRestart="Start again from Activity 1?"
-      onReplayNarration={replay}
-      soundControls="no-captions"
-      steadyActions
+      completed={ended}
+      glass={{
+        layout: lightView(state, false, doing),
+        onChoice: id => command(id === 'again' && !step ? { do: 'again' } : { do: step?.kind === 'choice' ? 'answer' : 'press', id }),
+        onBack: () => command({ do: 'back' }), onNext: () => command({ do: 'on' }), onHelp: () => command({ do: 'help' }),
+        onRestart: () => dispatch({ type: 'restart' }), confirmRestart: 'Start again from Stop 1?',
+        onEnterVr: vrSupported && !inVr ? () => void enterVR() : undefined,
+        alert: problem, onAlertRead: () => setProblem(undefined), onClearArea,
+      }}
     >
       <div
         ref={rootRef}
@@ -596,29 +584,14 @@ export default function LightAndMirrorsViewer() {
         data-ready={ready}
         data-stage={state.stage}
         data-step={step?.id ?? ''}
+        data-reached={state.reached.join(' ')}
+        data-settled={state.settled}
         data-tone={state.notice?.tone ?? ''}
         data-evidence={state.evidence.join(' ')}
-        data-placed={Object.keys(state.placed).join(' ')}
-        data-setting={step?.kind === 'handle' ? state.settings[step.id]!.toFixed(3) : ''}
         style={{ position: 'absolute', inset: 0 }}
       >
-        <SimulationCanvasHost ref={mountRef} className="rainwater-world-mount" ariaLabel="A bright classroom with benches. Each has real things to try with light: a torch, cards, a toy, a camera and a mirror" busy={!ready} />
+        <SimulationCanvasHost ref={mountRef} className="rainwater-world-mount" ariaLabel="A hill lake with a boat, a village, a road and gardens" busy={!ready} />
       </div>
-      {started && ready && <LightStopGuide state={state} />}
-      {started && ready && step && (
-        /* Always the same size, so buttons never move under a finger. */
-        <section className="rainwater-action-tray" aria-label="Light actions" style={{ minHeight: 226, alignContent: 'start' }}>
-          <span>{step.kind === 'handle' ? 'Or use a button' : step.kind === 'carry' ? carryHeading(state, step) : 'Choose one'}</span>
-          <div role="group" aria-label={step.ask}>
-            {actions.map(({ id, label, pressed, run }) => (
-              <button key={`${step.id}-${id}`} type="button" className="secondary" aria-pressed={pressed} onClick={run}>{label}</button>
-            ))}
-          </div>
-          <div>
-            <button type="button" className="secondary" disabled={!canShowMe(state)} onClick={() => dispatch({ type: 'show-me' })}>Show me</button>
-          </div>
-        </section>
-      )}
     </SimulationExperienceShell>
   );
 }

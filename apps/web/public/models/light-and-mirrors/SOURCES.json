@@ -1,22 +1,12 @@
 [
   {
-    "file": "light-props.glb",
-    "source": "scripts/blender/build_light_props.py; toy horse from https://polyhaven.com/a/horse_statue_01",
-    "author": "XR School project; Rico Cilliers (Poly Haven)",
-    "license": "XR-School-original; CC0-1.0 (toy horse)",
-    "modifications": "Horse simplified and repainted; all paint and contact shade baked into one texture; meshopt compression",
-    "bytes": 1109776,
-    "sha256": "cfe4d5b98f0a238cef27de56cd596f157ed0875034691cc83b8379d7d40c0829",
-    "triangles": 53011
-  },
-  {
-    "file": "light-room.glb",
-    "source": "scripts/blender/build_light_lab.py + export_light_room.py; props from polyhaven.com",
-    "author": "XR School project; Poly Haven",
-    "license": "XR-School-original; CC0-1.0 (Poly Haven props)",
-    "modifications": "Simplified, joined, light baked into textures; meshopt compression",
-    "bytes": 991644,
-    "sha256": "ed9352e3486c8da8ec89d9173c3b84cfaa4da4d4318ba2224832ee67fd43ce35",
-    "triangles": 21426
+    "file": "light-world.glb",
+    "source": "scripts/blender/build_light_world.py + export_light_world_kit.py",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Original procedural model; sunlight and shadows baked into vertex colours; meshopt compression",
+    "bytes": 1104396,
+    "sha256": "9d8e18f241f504aa86429f7d8ab8142b48849175d2dd9ebdd93bf7a69be56745",
+    "triangles": 132638
   }
 ]
