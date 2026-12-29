@@ -3,17 +3,20 @@ import { expect, test, type Page } from '@playwright/test';
 const ROUTE = '/simulations/c5-ch06-a01-the-storage-of-rainwater';
 const BUDGET = { drawCalls: 120, triangles: 250_000 };
 
-// Fixed camera and 1280x800 viewport.
-const GUTTER_ON_SCREEN = { x: 448, y: 498 };
-const ROOF_EDGE_1_ON_SCREEN = { x: 509, y: 266 };
-const VALVE_ON_SCREEN = { x: 848, y: 310 };
-const CHARCOAL_ON_SCREEN = { x: 506, y: 515 };
-const BOTTOM_SOCKET_ON_SCREEN = { x: 906, y: 341 };
-
 const mission = (page: Page) => page.getByTestId('rainwater-mission');
 const prompt = (page: Page) => page.getByTestId('stage-cue');
 const feedback = (page: Page) => page.getByTestId('feedback');
-const continueButton = (page: Page) => page.getByRole('button', { name: 'Continue', exact: true });
+const host = (page: Page) => page.locator('[data-tone][data-spot=host]');
+const continueButton = (page: Page) => page.getByRole('button', { name: 'Go on', exact: true });
+/** Go on is always there, so that no button moves; it works once the step is done. */
+const cannotGoOn = (page: Page) => expect(continueButton(page)).toBeDisabled();
+/** Where a thing is on the screen now. */
+const seen = async (page: Page, id: string) => {
+  const at = await page.evaluate(name => (window as never as { rainwaterTest: { at(id: string): number[] | null } }).rainwaterTest.at(name), id);
+  expect(at, `${id} is in view`).not.toBeNull();
+  return at as [number, number];
+};
+const settled = (page: Page) => expect.poll(() => page.evaluate(() => (window as never as { rainwaterTest: { settled(): boolean } }).rainwaterTest.settled())).toBe(true);
 const SCREENS = 'tmp/rainwater-fix-screens';
 
 async function start(page: Page) {
@@ -24,15 +27,15 @@ async function start(page: Page) {
 
 async function toRooftop(page: Page) {
   await page.getByRole('button', { name: 'Follow the raindrop' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Go on', exact: true }).click();
   await page.getByRole('button', { name: 'Collect and store it' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Go on', exact: true }).click();
   await expect(mission(page)).toHaveAttribute('data-stage', 'rooftop');
 }
 
 async function placeGutter(page: Page, number: number) {
-  await page.getByRole('button', { name: `Pick up gutter ${number}` }).click();
-  await page.getByRole('button', { name: `Place on roof edge ${number}` }).click();
+  await page.getByRole('button', { name: /^Gutter/ }).click();
+  await page.getByRole('button', { name: `Edge ${number}`, exact: true }).click();
 }
 
 async function expectInsideBudget(page: Page) {
@@ -60,12 +63,12 @@ test.describe('rainwater mission', () => {
     await placeGutter(page, 3);
     await expect(root).toHaveAttribute('data-saved-litres', '0');
     await expect(root).toHaveAttribute('data-spilling', '1');
-    await expect(continueButton(page)).toHaveCount(0);
+    await cannotGoOn(page);
 
     await placeGutter(page, 4);
     await expect(root).toHaveAttribute('data-saved-litres', '1250');
     await expect(root).toHaveAttribute('data-spilling', '0');
-    await expect(page.getByText('1,250 / 10,000 L')).toBeVisible();
+    await expect(page.getByText('1,250/10,000 L')).toBeVisible();
     await expect(continueButton(page)).toBeEnabled();
     await expectInsideBudget(page);
     expect(errors).toEqual([]);
@@ -78,47 +81,46 @@ test.describe('rainwater mission', () => {
     const root = mission(page);
     await expect(root).toHaveAttribute('data-spilling', '4');
     await page.waitForTimeout(1_400);
-    // Fixed camera and viewport: the nearest gutter on the table, then roof edge 1.
-    await page.mouse.move(GUTTER_ON_SCREEN.x, GUTTER_ON_SCREEN.y);
-    await page.mouse.down();
-    await page.mouse.up();
-    await expect(page.getByRole('button', { name: 'Place on roof edge 1' })).toBeEnabled();
-    await page.mouse.move(ROOF_EDGE_1_ON_SCREEN.x, ROOF_EDGE_1_ON_SCREEN.y, { steps: 8 });
+    await settled(page);
+    await page.mouse.click(...await seen(page, 'gutter-1'));
+    await expect(root).toHaveAttribute('data-guide', 'gutter-socket-1');
+    await page.mouse.move(...await seen(page, 'gutter-socket-1'), { steps: 8 });
     await page.waitForTimeout(400);
-    await page.mouse.down();
-    await page.mouse.up();
+    await page.mouse.click(...await seen(page, 'gutter-socket-1'));
     await expect(root).toHaveAttribute('data-spilling', '3');
-    await expect(page.getByRole('button', { name: /Remove from roof edge 1/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Edge 1/ })).toHaveAttribute('data-state', 'done');
   });
 
   test.describe('filter stage', () => {
     async function toFilter(page: Page) {
       await toRooftop(page);
       for (const number of [1, 2, 3, 4]) await placeGutter(page, number);
-      await page.getByRole('button', { name: 'Continue' }).click();
+      await page.getByRole('button', { name: 'Go on', exact: true }).click();
       await expect(mission(page)).toHaveAttribute('data-stage', 'filter');
     }
     const placeLayer = async (page: Page, layer: string, socket: string) => {
-      await page.getByRole('button', { name: `Pick up ${layer}` }).click();
-      await page.getByRole('button', { name: `Place on ${socket} of filter` }).click();
+      await page.getByRole('button', { name: new RegExp(`^${layer}`, 'i') }).first().click();
+      await page.getByRole('button', { name: new RegExp(`^${socket}`, 'i') }).click();
     };
 
     test('stays dirty until the valve is open and the layers are right', async ({ page }) => {
       await start(page);
       await toFilter(page);
       const root = mission(page);
+      // One thing at a time: the layers come after the valve.
+      await expect(page.getByRole('button', { name: /^Charcoal/ })).toHaveCount(0);
+      await page.getByRole('button', { name: 'Open the valve' }).click();
       await placeLayer(page, 'charcoal', 'bottom');
       await placeLayer(page, 'stones', 'middle');
       await placeLayer(page, 'sand', 'top');
       await expect(root).toHaveAttribute('data-water-clear', 'false');
       await expect(root).toHaveAttribute('data-saved-litres', '1250');
-      await expect(continueButton(page)).toHaveCount(0);
+      await cannotGoOn(page);
 
-      await page.getByRole('button', { name: 'Open the first-flush valve' }).click();
-      await expect(feedback(page)).toHaveAttribute('data-tone', 'error');
-      await expect(feedback(page)).toContainText('still cloudy');
-      await page.getByRole('button', { name: 'Remove from top of filter' }).click();
-      await page.getByRole('button', { name: 'Remove from middle of filter' }).click();
+      await expect(host(page)).toHaveAttribute('data-tone', 'bad');
+      await expect(feedback(page)).toContainText('Still cloudy');
+      await page.getByRole('button', { name: /^Top/ }).click();
+      await page.getByRole('button', { name: /^Middle/ }).click();
       await placeLayer(page, 'sand', 'middle');
       await placeLayer(page, 'stones', 'top');
       await expect(root).toHaveAttribute('data-water-clear', 'true');
@@ -131,52 +133,52 @@ test.describe('rainwater mission', () => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await start(page);
       await toFilter(page);
-      await page.waitForTimeout(1_400);
+      await settled(page);
       const root = mission(page);
-      await page.mouse.click(VALVE_ON_SCREEN.x, VALVE_ON_SCREEN.y);
+      await page.mouse.click(...await seen(page, 'first-flush-valve'));
       await expect(root).toHaveAttribute('data-first-flush', 'true');
-      await page.mouse.click(CHARCOAL_ON_SCREEN.x, CHARCOAL_ON_SCREEN.y);
-      await expect(page.getByRole('button', { name: 'Place on bottom of filter' })).toBeEnabled();
-      await page.mouse.move(BOTTOM_SOCKET_ON_SCREEN.x, BOTTOM_SOCKET_ON_SCREEN.y, { steps: 8 });
+      await page.mouse.click(...await seen(page, 'charcoal'));
+      await expect(root).toHaveAttribute('data-guide', 'filter-bottom');
+      await page.mouse.move(...await seen(page, 'filter-bottom'), { steps: 8 });
       await page.waitForTimeout(400);
-      await page.mouse.click(BOTTOM_SOCKET_ON_SCREEN.x, BOTTOM_SOCKET_ON_SCREEN.y);
-      await expect(page.getByRole('button', { name: 'Remove from bottom of filter' })).toBeVisible();
+      await page.mouse.click(...await seen(page, 'filter-bottom'));
+      await expect(page.getByRole('button', { name: /^Bottom/ })).toContainText('charcoal');
     });
   });
 
   async function pressPieces(page: Page, pairs: [string, string][]) {
     for (const [piece, socket] of pairs) {
-      await page.getByRole('button', { name: `Pick up ${piece}`, exact: true }).click();
-      await page.getByRole('button', { name: `Place on ${socket}`, exact: true }).click();
+      await page.getByRole('button', { name: new RegExp(`^${piece}`) }).click();
+      await page.getByRole('button', { name: new RegExp(`^${socket}`) }).click();
     }
   }
   async function toStage(page: Page, stage: 'school' | 'recharge' | 'storm') {
     await toRooftop(page);
     const root = mission(page);
-    const next = () => page.getByRole('button', { name: 'Continue' }).click();
-    await pressPieces(page, [1, 2, 3, 4].map(n => [`gutter ${n}`, `roof edge ${n}`]));
+    const next = () => page.getByRole('button', { name: 'Go on', exact: true }).click();
+    await pressPieces(page, [1, 2, 3, 4].map(n => ['Gutter', `Edge ${n}`]));
     await next();
-    await page.getByRole('button', { name: 'Open the first-flush valve' }).click();
+    await page.getByRole('button', { name: 'Open the valve' }).click();
     await pressPieces(page, [
-      ['charcoal', 'bottom of filter'],
-      ['sand', 'middle of filter'],
-      ['stones', 'top of filter'],
+      ['Charcoal', 'Bottom'],
+      ['Sand', 'Middle'],
+      ['Stones', 'Top'],
     ]);
     await next();
     await expect(root).toHaveAttribute('data-stage', 'school');
     if (stage === 'school') return;
     await pressPieces(page, [
-      ['school gutter', 'school roof edge'],
-      ['school pipe', 'pipe run'],
-      ['tank cover', 'big tank'],
+      ['Gutter', 'Roof edge'],
+      ['Pipe', 'Wall'],
+      ['Cover', 'Big tank'],
     ]);
     await next();
     await expect(root).toHaveAttribute('data-stage', 'recharge');
     if (stage === 'recharge') return;
     await pressPieces(page, [
-      ['large stones', 'bottom of pit'],
-      ['small stones', 'middle of pit'],
-      ['sand', 'top of pit'],
+      ['Large stones', 'Bottom'],
+      ['Small stones', 'Middle'],
+      ['Sand', 'Top'],
     ]);
     await next();
     await expect(root).toHaveAttribute('data-stage', 'storm');
@@ -186,18 +188,15 @@ test.describe('rainwater mission', () => {
     await start(page);
     await toStage(page, 'school');
     const root = mission(page);
-    await pressPieces(page, [['school pipe', 'school roof edge']]);
+    await pressPieces(page, [['Pipe', 'Roof edge']]);
     // The pipe cannot sit on the roof edge, so it never sticks up into the sky.
-    await expect(page.getByRole('button', { name: 'Place on school roof edge' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Holding school pipe' })).toBeVisible();
-    await expect(feedback(page)).toHaveAttribute('data-tone', 'error');
+    await expect(page.getByRole('button', { name: /^Pipe/ })).toHaveAttribute('data-state', 'held');
+    await expect(host(page)).toHaveAttribute('data-tone', 'bad');
     await expect(feedback(page)).toContainText('pipe does not fit on the roof edge');
-    const colour = await feedback(page).evaluate(element => getComputedStyle(element).color);
-    expect(colour).toBe('rgb(255, 179, 186)');
-    await page.getByRole('button', { name: 'Place on pipe run', exact: true }).click();
+    await page.getByRole('button', { name: /^Wall/ }).click();
     await pressPieces(page, [
-      ['school gutter', 'school roof edge'],
-      ['tank cover', 'big tank'],
+      ['Gutter', 'Roof edge'],
+      ['Cover', 'Big tank'],
     ]);
     await expect(root).toHaveAttribute('data-saved-litres', '5000');
     await expectInsideBudget(page);
@@ -208,23 +207,24 @@ test.describe('rainwater mission', () => {
     await toStage(page, 'recharge');
     const root = mission(page);
     await pressPieces(page, [
-      ['sand', 'bottom of pit'],
-      ['small stones', 'middle of pit'],
-      ['large stones', 'top of pit'],
+      ['Sand', 'Bottom'],
+      ['Small stones', 'Middle'],
+      ['Large stones', 'Top'],
     ]);
     await expect(root).toHaveAttribute('data-saved-litres', '5000');
-    await expect(feedback(page)).toContainText('large stones at the bottom');
+    await expect(feedback(page)).toContainText('cannot soak in');
+    await expect(prompt(page)).toContainText('large stones, small stones, then sand');
     // A lower layer cannot be pulled out from under the others.
-    await page.getByRole('button', { name: 'Remove from bottom of pit' }).click();
+    await page.getByRole('button', { name: /^Bottom/ }).click();
     await expect(feedback(page)).toContainText('top layer first');
-    await expect(page.getByRole('button', { name: 'Remove from bottom of pit' })).toBeVisible();
-    await page.getByRole('button', { name: 'Remove from top of pit' }).click();
-    await page.getByRole('button', { name: 'Remove from middle of pit' }).click();
-    await page.getByRole('button', { name: 'Remove from bottom of pit' }).click();
+    await expect(page.getByRole('button', { name: /^Bottom/ })).toContainText('sand');
+    await page.getByRole('button', { name: /^Top/ }).click();
+    await page.getByRole('button', { name: /^Middle/ }).click();
+    await page.getByRole('button', { name: /^Bottom/ }).click();
     await pressPieces(page, [
-      ['large stones', 'bottom of pit'],
-      ['small stones', 'middle of pit'],
-      ['sand', 'top of pit'],
+      ['Large stones', 'Bottom'],
+      ['Small stones', 'Middle'],
+      ['Sand', 'Top'],
     ]);
     await expect(root).toHaveAttribute('data-saved-litres', '6500');
     await expectInsideBudget(page);
@@ -236,12 +236,12 @@ test.describe('rainwater mission', () => {
       await toStage(page, 'storm');
       const root = mission(page);
       await expect(page.getByRole('button', { name: /Start the storm/ })).toBeVisible();
-      await expect(continueButton(page)).toHaveCount(0);
+      await cannotGoOn(page);
       await page.getByRole('button', { name: /Start the storm/ }).click();
       await expect(root).toHaveAttribute('data-storm-active', 'houseTank');
       await page.keyboard.press('2');
       await expect(root).toHaveAttribute('data-storm-active', 'schoolTank');
-      await page.getByRole('button', { name: /Village pond/ }).click();
+      await page.getByRole('button', { name: /Pond/ }).click();
       await expect(root).toHaveAttribute('data-storm-active', 'pond');
       await expectInsideBudget(page);
 
@@ -285,7 +285,7 @@ test.describe('rainwater mission', () => {
       await page.getByRole('button', { name: 'Follow the raindrop' }).click();
       await expect(mission(page)).toHaveAttribute('data-lost-litres', '10000', { timeout: 30_000 });
       await expect(mission(page)).toHaveAttribute('data-saved-litres', '0');
-      await expect(page.getByText('Lost to the drain')).toBeVisible();
+      await expect(page.getByText('Down the drain', { exact: true })).toBeVisible();
     });
   });
 
@@ -301,12 +301,12 @@ test.describe('rainwater mission', () => {
     const root = mission(page);
     const caption = async () => {
       await expect(prompt(page)).not.toBeEmpty();
-      await expect(page.locator('.simulation-experience__caption')).not.toBeEmpty();
+      await expect(feedback(page)).not.toBeEmpty();
     };
     const put = async (pairs: [string, string][]) => {
       for (const [piece, socket] of pairs) {
-        await press(`Pick up ${piece}`);
-        await press(`Place on ${socket}`);
+        await press(new RegExp(`^${piece}`));
+        await press(new RegExp(`^${socket}`));
       }
     };
     await press('Explore in browser');
@@ -316,49 +316,49 @@ test.describe('rainwater mission', () => {
     await page.screenshot({ path: `${SCREENS}/pixi-01-rainy.png` });
     await press('Follow the raindrop');
     await expect(root).toHaveAttribute('data-lost-litres', '10000');
-    await press('Continue');
+    await press('Go on');
     await caption();
     await page.waitForTimeout(1_200);
     await page.screenshot({ path: `${SCREENS}/pixi-02-drought.png` });
     await press('Collect and store it');
-    await press('Continue');
+    await press('Go on');
     await caption();
     await page.waitForTimeout(1_200);
     await page.screenshot({ path: `${SCREENS}/pixi-03-rooftop.png` });
-    await put([1, 2, 3, 4].map(n => [`gutter ${n}`, `roof edge ${n}`] as [string, string]));
-    await press('Continue');
+    await put([1, 2, 3, 4].map(n => ['Gutter', `Edge ${n}`] as [string, string]));
+    await press('Go on');
     await caption();
     await page.waitForTimeout(1_200);
     await page.screenshot({ path: `${SCREENS}/pixi-04-filter.png` });
-    await press('Open the first-flush valve');
+    await press('Open the valve');
     await put([
-      ['charcoal', 'bottom of filter'],
-      ['sand', 'middle of filter'],
-      ['stones', 'top of filter'],
+      ['Charcoal', 'Bottom'],
+      ['Sand', 'Middle'],
+      ['Stones', 'Top'],
     ]);
-    await press('Continue');
+    await press('Go on');
     await caption();
     await page.waitForTimeout(1_200);
     await page.screenshot({ path: `${SCREENS}/pixi-05-school.png` });
     await put([
-      ['school gutter', 'school roof edge'],
-      ['school pipe', 'pipe run'],
-      ['tank cover', 'big tank'],
+      ['Gutter', 'Roof edge'],
+      ['Pipe', 'Wall'],
+      ['Cover', 'Big tank'],
     ]);
-    await press('Continue');
+    await press('Go on');
     await caption();
     await page.waitForTimeout(1_200);
     await page.screenshot({ path: `${SCREENS}/pixi-06-recharge.png` });
     await put([
-      ['large stones', 'bottom of pit'],
-      ['small stones', 'middle of pit'],
-      ['sand', 'top of pit'],
+      ['Large stones', 'Bottom'],
+      ['Small stones', 'Middle'],
+      ['Sand', 'Top'],
     ]);
-    await press('Continue');
+    await press('Go on');
     await caption();
     await page.waitForTimeout(1_200);
     await page.screenshot({ path: `${SCREENS}/pixi-08-summer.png` });
-    await press('Start at a slower pace');
+    await press('Start slowly');
     await page.waitForTimeout(2_000);
     await page.screenshot({ path: `${SCREENS}/pixi-07-storm.png` });
     const again = page.getByRole('button', { name: 'Play the storm again' });
@@ -371,7 +371,7 @@ test.describe('rainwater mission', () => {
       await page.waitForTimeout(1_000);
     }
     expect(Number(await root.getAttribute('data-saved-litres'))).toBeGreaterThan(6500);
-    await press('Continue');
+    await press('Go on');
     await caption();
     await expect(root).toHaveAttribute('data-stage', 'summer');
     // Step 8: the saved total and the tank water agree, and the split is explained.
@@ -379,32 +379,23 @@ test.describe('rainwater mission', () => {
     const stored = Number(await root.getAttribute('data-stored-litres'));
     expect(Number(await root.getAttribute('data-recharged-litres'))).toBe(1500);
     expect(saved - stored).toBe(1500);
-    await expect(page.getByTestId('saved-split')).toContainText('1,500 L into the ground');
-    await expect(prompt(page)).toContainText(`You saved ${saved.toLocaleString('en-US')} litres`);
-    await expect(prompt(page)).toContainText('soaked into the ground');
+    await expect(page.getByTestId('lesson-meter')).toContainText('1,500 L in the ground');
+    await expect(prompt(page)).toContainText(`${stored.toLocaleString('en-US')} litres are in the tanks and pond`);
     await press('Drink it');
     await expect(feedback(page)).toContainText('treatment and testing');
-    await expect(feedback(page)).toHaveAttribute('data-tone', 'error');
-    const targets = [/Water the garden/, /Water the animals/, /Use for cleaning/];
-    const next = page.getByRole('button', { name: 'Continue' });
+    const targets = [/^Garden/, /^Animals/, /^Cleaning/];
+    const next = page.getByRole('button', { name: 'Go on', exact: true });
     await page.screenshot({ path: `${SCREENS}/shell-08-summer.png` });
-    for (let i = 0; i < 40 && !(await next.isVisible()); i += 1) await press(targets[i % 3]!);
-    await press('Continue');
-    // The completion box replaces the lesson panel here; the caption still shows Pixi's line.
-    await expect(page.locator('.simulation-experience__caption')).not.toBeEmpty();
+    for (let i = 0; i < 40 && (await next.isDisabled()); i += 1) await press(targets[i % 3]!);
+    await press('Go on');
     await expect(root).toHaveAttribute('data-stage', 'finale');
-    // The shared completion box, which can be cleared to look at the finished village.
-    await expect(page.getByTestId('completion')).toContainText('Rainwater Guardian');
-    await expect(page.getByTestId('completion')).toContainText('soaked into the ground');
-    await page.screenshot({ path: `${SCREENS}/shell-09-finale.png` });
-    await press('Look at your village');
+    // The end is told on the cards, so the finished village stays in view.
     await expect(page.getByTestId('completion')).toHaveCount(0);
-    await expect(root).toHaveAttribute('data-stage', 'finale');
-    await page.screenshot({ path: `${SCREENS}/shell-09b-village.png` });
-    await press('Continue');
-    await expect(page.getByTestId('completion')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Replay the storm/ })).toBeVisible();
-    await press('↻ Play again from Step 1');
+    await expect(prompt(page)).toContainText(`You saved ${saved.toLocaleString('en-US')} litres`);
+    await expect(prompt(page)).toContainText('in the ground');
+    await page.screenshot({ path: `${SCREENS}/shell-09-finale.png` });
+    await expect(page.getByRole('button', { name: 'Replay the storm' })).toBeVisible();
+    await press('Play again from Step 1');
     await expect(root).toHaveAttribute('data-stage', 'rainy-day');
     await expect(root).toHaveAttribute('data-saved-litres', '0');
     await expect(page.getByRole('button', { name: 'Follow the raindrop' })).toBeEnabled();
@@ -417,7 +408,7 @@ test.describe('rainwater mission', () => {
     for (const label of labels) {
       expect(label).not.toMatch(/install|complete|finish|skip/i);
     }
-    await page.getByRole('button', { name: 'Continue' }).click({ force: true, timeout: 2_000 }).catch(() => undefined);
+    await page.getByRole('button', { name: 'Go on', exact: true }).click({ force: true, timeout: 2_000 }).catch(() => undefined);
     await expect(mission(page)).toHaveAttribute('data-stage', 'rooftop');
   });
 
@@ -435,42 +426,34 @@ test.describe('rainwater mission', () => {
   test('explains a wrong drought choice', async ({ page }) => {
     await start(page);
     await page.getByRole('button', { name: 'Follow the raindrop' }).click();
-    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Go on', exact: true }).click();
     await page.getByRole('button', { name: 'Let it enter the drains' }).click();
     await expect(feedback(page)).toContainText('drain');
-    await expect(feedback(page)).toHaveAttribute('data-tone', 'error');
-    await expect(continueButton(page)).toHaveCount(0);
+    await expect(host(page)).toHaveAttribute('data-tone', 'bad');
+    await cannotGoOn(page);
   });
 
-  test('shows Pixi\'s words as captions, with mute, volume and captions controls', async ({ page }) => {
+  test('shows Pixi\'s words, and turns the sound off and on', async ({ page }) => {
     await start(page);
-    const caption = page.locator('.simulation-experience__caption');
-    await expect(caption).toContainText('Hi, I am Pixi');
-    await expect(caption).toContainText('Follow a raindrop');
+    await expect(feedback(page)).toContainText('Hi, I am Pixi');
+    await expect(feedback(page)).toContainText('Follow a raindrop');
     await page.getByRole('button', { name: 'Follow the raindrop' }).click();
-    await expect(caption).toContainText('Off the roof, down the road');
-
-    await page.getByRole('button', { name: /Mute/ }).click();
-    await expect(page.getByRole('button', { name: /Turn sound on/ })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('slider', { name: 'Volume' })).toHaveValue('0');
-    await page.getByRole('slider', { name: 'Volume' }).focus();
-    await page.keyboard.press('ArrowRight', { delay: 20 });
-    for (let step = 1; step < 8; step += 1) await page.keyboard.press('ArrowRight');
-    await expect(page.getByRole('slider', { name: 'Volume' })).toHaveValue('40');
-    await expect(page.getByRole('button', { name: /Sound on/ })).toBeVisible();
-    await page.getByRole('button', { name: /Hide captions/ }).click();
-    await expect(caption).toHaveCount(0);
-    const stored = await page.evaluate(() => localStorage.getItem('xr-school:lesson-audio'));
-    expect(JSON.parse(stored!)).toEqual({ volume: 0.4, muted: false, captions: false });
-    await page.getByRole('button', { name: /Show captions/ }).click();
-    await expect(caption).toBeVisible();
+    await expect(feedback(page)).toContainText('Off the roof, down the road');
+    await expect(page.getByText(/namaste/i)).toHaveCount(0);
+    // The left card folds itself away while there is something to do in the village.
+    await page.getByRole('button', { name: 'Show more' }).first().click();
+    const muted = () => page.evaluate(() => JSON.parse(localStorage.getItem('xr-school:lesson-audio')!).muted);
+    await page.getByRole('button', { name: 'Sound on' }).click();
+    expect(await muted()).toBe(true);
+    await page.getByRole('button', { name: 'Sound off' }).click();
+    expect(await muted()).toBe(false);
   });
 
   test('keeps every button in place while gutters go on and pieces are placed', async ({ page }) => {
     await start(page);
     await toRooftop(page);
     const boxes = () =>
-      page.locator('.simulation-experience__mission-dock button, .rainwater-action-tray button').evaluateAll(buttons =>
+      page.locator('[data-testid=lesson-glass] section:last-of-type button').evaluateAll(buttons =>
         buttons.map(button => {
           const { x, y, width, height } = button.getBoundingClientRect();
           return [Math.round(x), Math.round(y), Math.round(width), Math.round(height)].join(',');
@@ -478,9 +461,9 @@ test.describe('rainwater mission', () => {
       );
     const before = await boxes();
     await placeGutter(page, 1);
-    await page.getByRole('button', { name: 'Pick up gutter 3' }).click();
+    await page.getByRole('button', { name: /^Gutter/ }).click();
     expect(await boxes()).toEqual(before);
-    await page.getByRole('button', { name: 'Place on roof edge 3' }).click();
+    await page.getByRole('button', { name: 'Edge 3', exact: true }).click();
     expect(await boxes()).toEqual(before);
   });
 
@@ -488,15 +471,17 @@ test.describe('rainwater mission', () => {
     await start(page);
     await toRooftop(page);
     await placeGutter(page, 1);
+    // The left card folds itself away while there is something to do in the village.
+    await page.getByRole('button', { name: 'Show more' }).first().click();
     await page.getByRole('button', { name: 'Restart', exact: true }).click();
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(mission(page)).toHaveAttribute('data-stage', 'rooftop');
     await page.getByRole('button', { name: 'Restart', exact: true }).click();
-    await page.getByRole('button', { name: 'Yes, start again' }).click();
+    await page.getByRole('button', { name: /^Yes/ }).click();
     await expect(mission(page)).toHaveAttribute('data-stage', 'rainy-day');
     await expect(page.getByRole('button', { name: 'Follow the raindrop' })).toBeEnabled();
     await toRooftop(page);
-    await expect(page.getByRole('button', { name: 'Pick up gutter 1' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: /^Gutter/ })).toBeEnabled();
     await expect(mission(page)).toHaveAttribute('data-spilling', '4');
   });
 
@@ -509,12 +494,12 @@ test.describe('rainwater mission', () => {
     await toRooftop(page);
     const root = mission(page);
     await expect(root).toHaveAttribute('data-guide', 'gutter-1');
-    await expect(page.getByText('Look for the yellow arrow')).toBeVisible();
+    await expect(page.getByTestId('lesson-guide')).toContainText('Pick up a gutter');
     await page.waitForTimeout(1_400);
     await page.screenshot({ path: `${SCREENS}/shell-03-rooftop-arrow.png` });
-    await page.getByRole('button', { name: 'Pick up gutter 1' }).click();
+    await page.getByRole('button', { name: /^Gutter/ }).click();
     await expect(root).toHaveAttribute('data-guide', 'gutter-socket-1');
-    await page.getByRole('button', { name: 'Place on roof edge 1' }).click();
+    await page.getByRole('button', { name: 'Edge 1', exact: true }).click();
     await expect(root).toHaveAttribute('data-guide', 'gutter-2');
   });
 });

@@ -254,6 +254,111 @@ describe('rainwater world stages', () => {
     expect(world.pixi.visible).toBe(true);
   });
 
+  describe('second learner-test round', () => {
+    const boxOf = (object: THREE.Object3D) => {
+      object.updateWorldMatrix(true, true);
+      return new THREE.Box3().setFromObject(object);
+    };
+
+    it('keeps the house tank out of sight until the rooftop step', async () => {
+      const { scene, world } = await setup();
+      const grate = () => scene.getObjectByName('drain-grate')!.visible;
+      world.apply(createRainwaterState());
+      expect(world.houseTankVisible()).toBe(false);
+      expect(grate()).toBe(true);
+      world.apply(atDrought());
+      expect(world.houseTankVisible()).toBe(false);
+      expect(grate()).toBe(false);
+      world.apply(atRooftop());
+      expect(world.houseTankVisible()).toBe(true);
+    });
+
+    it('takes the followed raindrop round the doormat and down the drain grate', async () => {
+      const { scene, world } = await setup();
+      const mat = new THREE.Vector2(0, 3.5);
+      const grate = scene.getObjectByName('drain-grate')!.position;
+      world.apply(reduceRainwater(createRainwaterState(), { type: 'observe' }));
+      let nearestMat = Infinity;
+      let nearestGrate = Infinity;
+      for (let i = 0; i < 118; i += 1) {
+        world.update(0.05);
+        expect(world.raindrop.visible).toBe(true);
+        const { x, z } = world.raindrop.position;
+        nearestMat = Math.min(nearestMat, mat.distanceTo(new THREE.Vector2(x, z)));
+        nearestGrate = Math.min(nearestGrate, Math.hypot(x - grate.x, z - grate.z));
+      }
+      expect(nearestMat).toBeGreaterThan(1);
+      expect(nearestGrate).toBeLessThan(0.3);
+      expect(world.focusFor('rainy-day', true)).not.toBe(world.focusFor('rainy-day'));
+    });
+
+    it('stops every raindrop the moment summer comes', async () => {
+      const { world } = await setup();
+      world.apply(createRainwaterState());
+      world.update(0.1);
+      expect(world.rainDrops()).toBeGreaterThan(0);
+      world.apply(atDrought());
+      expect(world.rainDrops()).toBe(0);
+      world.update(0.1);
+      expect(world.rainDrops()).toBe(0);
+    });
+
+    it('lays pit materials side by side on the table, small in the hand and full size in the pit', async () => {
+      const { world } = await setup();
+      world.apply(atRecharge());
+      const ids = ['large-stones', 'small-stones', 'pit-sand'];
+      const boxes = ids.map(id => boxOf(world.pieceTargets.get(id)!));
+      for (const [i, box] of boxes.entries()) {
+        for (const other of boxes.slice(i + 1)) expect(box.intersectsBox(other)).toBe(false);
+        expect(box.max.z - box.min.z).toBeLessThan(1.4);
+      }
+      expect(Math.max(...boxes.map(b => b.max.x)) - Math.min(...boxes.map(b => b.min.x))).toBeLessThan(1.3);
+      world.apply(apply(atRecharge(), { type: 'assembly', action: { kind: 'pick', pieceId: 'large-stones' } }));
+      expect(world.pieceTargets.get('large-stones')!.scale.x).toBeLessThan(1);
+      world.apply(rechargeDone());
+      expect(world.pieceTargets.get('large-stones')!.scale.x).toBe(1);
+    });
+
+    it('keeps the school gutter and pipe clear of the table and each other', async () => {
+      const { world } = await setup();
+      world.apply(atSchool());
+      const table = new THREE.Box3(new THREE.Vector3(-8.05, 0, 3.7), new THREE.Vector3(-6.75, 0.75, 5.1));
+      const gutter = boxOf(world.pieceTargets.get('school-gutter')!);
+      const pipe = boxOf(world.pieceTargets.get('school-pipe')!);
+      expect(gutter.intersectsBox(table)).toBe(false);
+      expect(pipe.intersectsBox(table)).toBe(false);
+      expect(gutter.intersectsBox(pipe)).toBe(false);
+    });
+
+    it('spins the open storm valve and leaves its lever across the closed ones', async () => {
+      const { world } = await setup();
+      world.apply(atStorm());
+      const storm = createStorm({ seed: 2 });
+      world.applyStorm(routeStorm(storm, 'pond'));
+      world.update(0.1);
+      const turning = world.valveAngle('pond');
+      expect(turning).toBeGreaterThan(0);
+      world.update(1);
+      expect(world.valveAngle('pond')).toBeCloseTo(Math.PI * 2.5);
+      expect(world.valveAngle('houseTank')).toBe(0);
+      world.applyStorm(routeStorm(storm, 'houseTank'));
+      world.update(1);
+      expect(world.valveAngle('pond')).toBe(0);
+    });
+
+    it('never turns the badge edge-on to the child', async () => {
+      const { world } = await setup();
+      world.badge.visible = true;
+      const viewer = new THREE.Vector3(4, 2, 9);
+      for (let i = 0; i < 200; i += 1) {
+        world.update(0.05, viewer);
+        const facing = new THREE.Vector3(0, 0, 1).applyQuaternion(world.badge.quaternion);
+        const toViewer = viewer.clone().sub(world.badge.position).setY(0).normalize();
+        expect(facing.dot(toViewer)).toBeGreaterThan(0.9);
+      }
+    });
+  });
+
   it('shows the badge only in the finale', async () => {
     const { world } = await setup();
     world.apply(atSummer());

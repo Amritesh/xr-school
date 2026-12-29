@@ -500,8 +500,7 @@
 
 .force-motion-action-tray,
 .transparency-lab-action-tray,
-.combustion-lab-action-tray,
-.rainwater-action-tray {
+.combustion-lab-action-tray {
   position: absolute;
   z-index: 5;
   right: 16px;
@@ -519,8 +518,7 @@
 
 .force-motion-action-tray > span,
 .transparency-lab-action-tray > span,
-.combustion-lab-action-tray > span,
-.rainwater-action-tray > span {
+.combustion-lab-action-tray > span {
   color: #94a3b8;
   font-size: .65rem;
   font-weight: 900;
@@ -530,24 +528,21 @@
 
 .force-motion-action-tray > strong,
 .transparency-lab-action-tray > strong,
-.combustion-lab-action-tray > strong,
-.rainwater-action-tray > strong {
+.combustion-lab-action-tray > strong {
   font-size: .93rem;
   line-height: 1.35;
 }
 
 .force-motion-action-tray > div,
 .transparency-lab-action-tray > div,
-.combustion-lab-action-tray > div,
-.rainwater-action-tray > div {
+.combustion-lab-action-tray > div {
   display: grid;
   gap: 6px;
 }
 
 .force-motion-action-tray button,
 .transparency-lab-action-tray button,
-.combustion-lab-action-tray button,
-.rainwater-action-tray button {
+.combustion-lab-action-tray button {
   justify-content: flex-start;
   width: 100%;
   min-height: 38px;
@@ -1133,44 +1128,3 @@
   font-size: 0.78rem;
   line-height: 1.45;
 }
-
-/* Rainwater: the water meter (top left) and the build grid in the button tray. */
-.rainwater-meter {
-  position: absolute;
-  z-index: 5;
-  top: 82px;
-  left: 16px;
-  width: min(250px, calc(100vw - 32px));
-  box-sizing: border-box;
-  padding: 10px 12px;
-  border: 1px solid rgba(211, 223, 255, .15);
-  border-radius: 12px;
-  background: rgba(8, 12, 31, .78);
-  font-size: .74rem;
-  font-weight: 800;
-  backdrop-filter: blur(12px);
-}
-
-.rainwater-meter__row { display: flex; justify-content: space-between; gap: 8px; }
-.rainwater-meter__bar { display: flex; height: 9px; margin-top: 6px; overflow: hidden; border-radius: 5px; background: rgba(255, 255, 255, .12); }
-.rainwater-meter__bar i { height: 100%; transition: width .9s ease; }
-.rainwater-meter__stored { background: #1f6bff; }
-.rainwater-meter__ground { background: repeating-linear-gradient(135deg, #00d9ff 0 5px, #00a9c9 5px 10px); }
-.rainwater-meter__key { display: grid; gap: 3px; margin-top: 6px; color: #d9cfff; font-weight: 700; }
-.rainwater-meter__dot { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
-.rainwater-meter__lost { margin-top: 8px; color: #ffb3ba; }
-
-.rainwater-action-tray { width: min(340px, calc(100vw - 32px)); }
-.rainwater-action-tray .rainwater-build { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.rainwater-action-tray .rainwater-build > div { display: grid; gap: 6px; align-content: start; }
-.rainwater-action-tray .rainwater-build small { color: #94a3b8; font-size: .62rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
-/* Fixed height for one or two lines, so a longer label never grows its row. */
-.rainwater-action-tray .rainwater-build button { height: 46px; min-height: 46px; overflow: hidden; font-size: .76rem; line-height: 1.2; }
-.rainwater-action-tray button[aria-pressed='true'] { outline: 2px solid #ffd23f; outline-offset: 1px; }
-.rainwater-action-tray .rainwater-route { position: relative; overflow: hidden; }
-.rainwater-action-tray .rainwater-route > i { position: absolute; inset: 0 auto 0 0; background: rgba(31, 107, 255, .45); }
-.rainwater-action-tray .rainwater-route[data-full='true'] > i { background: rgba(255, 77, 94, .45); }
-.rainwater-action-tray .rainwater-route > span { position: relative; }
-.rainwater-action-tray .rainwater-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.rainwater-action-tray .rainwater-alert:not(:disabled) { border-color: #ffd23f; background: #ffd23f; color: #160a33; }
-.rainwater-action-tray > p { margin: 0; color: #b5c1d3; font-size: .76rem; font-weight: 700; }

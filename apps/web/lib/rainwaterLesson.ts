@@ -227,6 +227,12 @@ const DROUGHT_FEEDBACK: Record<Exclude<DroughtOption, 'collect'>, string> = {
   road: 'Not that one. Water left on the road floods it now and is gone by summer.',
 };
 
+/** The wrong plan the child has just tried in the drought step, if any. */
+export function droughtTried(state: RainwaterState): DroughtOption | null {
+  if (state.feedback === DROUGHT_FEEDBACK.drain) return 'drain';
+  return state.feedback === DROUGHT_FEEDBACK.road ? 'road' : null;
+}
+
 const SCHOOL_PIECE_NAMES: Record<string, string> = {
   gutter: 'long gutter',
   pipe: 'pipe',
@@ -418,7 +424,7 @@ export function rainwaterPrompt(state: RainwaterState): string {
   switch (state.stage) {
     case 'rainy-day':
       return state.observedRunoff
-        ? 'All 10,000 litres of rain ran into the drain and were lost.'
+        ? 'All 10,000 litres ran off the roof, across the road and down the drain. Drains carry it away to the river, so the village cannot use it.'
         : 'Follow a raindrop from the roof and see where it goes.';
     case 'drought':
       return state.choseCollect
@@ -435,7 +441,7 @@ export function rainwaterPrompt(state: RainwaterState): string {
       if (!state.firstFlushOpen) {
         return `Open the first-flush valve to send the dirty first rain away. ${SAFETY_MESSAGE}`;
       }
-      return `Build the filter from the bottom up so water passes through stones, then sand, then charcoal: charcoal at the bottom, sand in the middle, stones on top. ${SAFETY_MESSAGE}`;
+      return 'Build the filter from the bottom up: charcoal first, then sand, then stones on top.';
     case 'school':
       return isAssemblySolved(state.assemblies.school)
         ? 'A bigger roof catches far more rain, so the tank fills faster.'

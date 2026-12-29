@@ -623,6 +623,20 @@ def build_goat():
     kit.build(bake_ao=False)
 
 
+# Places the lesson builds on (x, y, radius): grass and rocks must not poke through them.
+KEEP_CLEAR = ((-4.4, -2.13, 1.35), (-5.5, -7.5, 2.0), (3.05, -2.46, 0.9), (4.2, -5.45, 0.9))
+
+
+def clear_of_builds(x, y):
+    """Move a tuft or rock out to the rim of any build site it would land in."""
+    for cx, cy, radius in KEEP_CLEAR:
+        distance = math.hypot(x - cx, y - cy)
+        if distance < radius:
+            angle = math.atan2(y - cy, x - cx)
+            return cx + math.cos(angle) * radius, cy + math.sin(angle) * radius
+    return x, y
+
+
 def build_ground():
     kit = Kit("courtyard-ground")
     bm = kit.bm
@@ -657,11 +671,13 @@ def build_ground():
         x, y = math.cos(angle) * distance, math.sin(angle) * distance
         if -6 < y < -3 and abs(x) < 4:
             continue
+        x, y = clear_of_builds(x, y)
         kit.cylinder((x, y, 0), (x, y, random.uniform(0.15, 0.32)), 0.09, "grass_dark", segments=4, end_radius=0.0)
     for _ in range(14):
         angle = random.uniform(0, math.tau)
         distance = random.uniform(4.2, 11)
-        kit.blob((math.cos(angle) * distance, math.sin(angle) * distance, 0.08), random.uniform(0.12, 0.28), "stone", 0.6)
+        x, y = clear_of_builds(math.cos(angle) * distance, math.sin(angle) * distance)
+        kit.blob((x, y, 0.08), random.uniform(0.12, 0.28), "stone", 0.6)
     kit.build()
 
 

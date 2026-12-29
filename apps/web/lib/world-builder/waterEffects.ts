@@ -31,7 +31,14 @@ export function createFlowRibbon(
     width,
     color,
     reducedMotion = false,
-  }: { width: number; color: THREE.ColorRepresentation; reducedMotion?: boolean },
+    segments = 16,
+  }: {
+    width: number;
+    color: THREE.ColorRepresentation;
+    reducedMotion?: boolean;
+    /** Lengthwise detail: raise it for long paths with sharp bends. */
+    segments?: number;
+  },
 ) {
   const texture = createStreakTexture();
   texture.repeat.set(curve.getLength() * 2, 1);
@@ -43,7 +50,7 @@ export function createFlowRibbon(
     opacity: 0.85,
     depthWrite: false,
   });
-  const geometry = new THREE.TubeGeometry(curve, 16, width / 2, 5, false);
+  const geometry = new THREE.TubeGeometry(curve, segments, width / 2, 5, false);
   const object = new THREE.Mesh(geometry, material);
   object.visible = false;
   let flow = 0;
@@ -98,6 +105,12 @@ export function createDropletPool({
   return {
     mesh,
     liveCount: () => live,
+    /** Remove every drop at once, for when the rain stops between scenes. */
+    clear() {
+      live = 0;
+      oldest = 0;
+      mesh.count = 0;
+    },
     emit(position: THREE.Vector3, velocity: THREE.Vector3) {
       if (reducedMotion) return;
       let index: number;

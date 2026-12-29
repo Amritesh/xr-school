@@ -28,9 +28,10 @@ const atFilter = () =>
 const target = (state: RainwaterState) => rainwaterGuideTarget(state, null);
 
 describe('rainwater guide arrow', () => {
-  it('points at nothing on button-only steps', () => {
-    expect(target(createRainwaterState())).toBeNull();
-    expect(target(apply(createRainwaterState(), { type: 'observe' }, go))).toBeNull();
+  it('starts on the raindrop, then on the dry field until a plan is chosen', () => {
+    expect(target(createRainwaterState())).toBe('raindrop');
+    expect(target(apply(createRainwaterState(), { type: 'observe' }, go))).toBe('dry-field');
+    expect(target(apply(createRainwaterState(), { type: 'observe' }, go, { type: 'choose', option: 'collect' }))).toBeNull();
   });
 
   it('points at the next gutter, then the roof edge it goes on', () => {

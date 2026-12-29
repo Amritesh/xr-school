@@ -196,7 +196,12 @@
 /* Two columns, so that Sound and Enter VR fit too. */
 .lesson[data-kind=low] .toolrow:not(:has([data-asking])){display:grid;grid-template-columns:auto auto;justify-content:space-between;justify-items:start;gap:0 8px}
 .lesson[data-kind=low] .toolrow .tools:not([data-asking]){display:contents}
+/* A choice kept here has a row of its own, where Restart and Enter VR leave room for it. */
+.lesson[data-kind=low] .toolrow:not(:has([data-asking],.tools button:nth-child(3)))>.link~.link{grid-column:1/-1}
 .lesson.lesson[data-kind=phone] .bar[data-many] .acts button{min-height:44px;padding:4px 7px;font-size:13px;line-height:1.15}
-.lesson.lesson[data-kind=low] .bar[data-many] .acts{gap:4px}.lesson.lesson[data-kind=low] .bar[data-many] .acts button{min-height:0;padding:2px 7px;font-size:12.5px;line-height:1.1}
+.lesson.lesson[data-kind=low] .bar[data-many] .acts{gap:4px}.lesson.lesson[data-kind=low] .bar[data-many] .acts button{min-height:44px;padding:2px 7px;font-size:12.5px;line-height:1.1}
+/* A tick, a cross or a level never lies over the words of a small button. */
+.lesson.lesson[data-kind] .bar .acts button:has(.mark){padding-right:21px}
+.lesson.lesson[data-kind] .bar .acts button:has(.level){padding-bottom:7px}
 .lesson.lesson .bar[data-many] .acts small{margin:0;font-size:12px;white-space:nowrap;letter-spacing:-.03em}
 @media (prefers-reduced-motion:reduce){.lesson.lesson :is(.guide,.nav [data-call]){animation:none}.lesson.lesson .acts button:active:not(:disabled){transform:none}}
