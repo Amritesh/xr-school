@@ -9,6 +9,7 @@ import BrowserExperienceHud from './BrowserExperienceHud';
 import ExperienceFocusGuide, {
   type FocusGuideState,
 } from './ExperienceFocusGuide';
+import LessonGlass, { type LessonGlassProps } from './LessonGlass';
 import LaunchPortal, { type ExperiencePreferences } from './LaunchPortal';
 import './simulation-experience.css';
 
@@ -62,6 +63,8 @@ interface SimulationExperienceShellProps {
   focusGuide?: FocusGuideState;
   error?: string;
   projector?: boolean;
+  /** Opt in to the glass lesson layout (design language, section 9): it takes the place of every other panel. */
+  glass?: LessonGlassProps;
   children: ReactNode;
 }
 
@@ -100,6 +103,7 @@ export default function SimulationExperienceShell({
   focusGuide,
   error,
   projector = false,
+  glass,
   children,
 }: SimulationExperienceShellProps) {
   return (
@@ -131,7 +135,8 @@ export default function SimulationExperienceShell({
           onEnterVr={onEnterVr}
         />
       )}
-      {started && !error && (
+      {started && !error && glass && <LessonGlass {...glass} />}
+      {started && !error && !glass && (
         <BrowserExperienceHud
           title={title}
           snapshot={snapshot}

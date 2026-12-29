@@ -240,7 +240,7 @@ shape), so Pixi needs no facial rig.
   Pixi stays in the left third of the frame.
 - Pixi never stands between the learner and the current target, never covers the central experiment zone,
   and never touches apparatus. Pixi is a guide, not a tool.
-- Pixi is the narrator. The caption bar shows Pixi's avatar (9.2). New narration manifests use speaker
+- Pixi is the narrator. What Pixi says shows beside Pixi's face on the left card or in the bar (9.1). New narration manifests use speaker
   `Pixi`; regenerating existing audio is an explicit human action (authoring standard, narration).
 - Pixi does not answer questions, fabricate evidence or advance stages. It only reacts to lesson state.
 - Chapter guest characters (Detective Snout in smell) may stay in their chapter as
@@ -354,48 +354,69 @@ See the approved board (section 13) for the layout.
 
 ## 9. Lesson HUD
 
-See [design-language/lesson-frame.jpg](design-language/lesson-frame.jpg) for the world it sits over.
+Approved by the owner on 2026-12-29: two folding cards of dark glass with a clear middle. A working example is in
+[docs/prototypes/lesson-layout](../prototypes/lesson-layout/README.md). It is built once, in `LessonGlass`
+(`apps/web/components/simulation-experience/`) for the page and `lessonBoards` (`apps/web/lib/vr/`) for the headset. Both draw from
+the same data, `LessonLayout` (`apps/web/lib/lesson-layout/lessonLayout.ts`). **A chapter supplies words, choices, notes, markers and
+a tint. It never makes a panel of its own.** Light and Mirrors is the first chapter on it, through the shell's `glass` option.
+Chapters without that option keep the older HUD until they are moved over.
 
 ### 9.1 Panels
 
-- Panels are `night` pills or rounded rectangles with a 3 px `purple` border. Corners: pills fully round,
-  cards 20–30 px.
-- Top-left: step number in a `yellow` circle, chapter name in Nunito 900, then the station progress as short
-  bars (`yellow` done or current, `night-line` to come).
-- Top-right: **Replay narration**, the sound controls (mute, volume, captions on/off) and **Restart**, which
-  asks before it starts again from step 1. Every chapter builds its launch screen and HUD from the shared
-  `SimulationExperienceShell`; never a chapter-made start page or HUD. Turn on `soundControls` (the shared
-  `LessonSoundControls` from `apps/web/components/simulations/shared/LessonNarrationControls.tsx`, for any
-  chapter that speaks through `narrationAudio.ts`), `confirmRestart` (the question asked before Restart),
-  `feedbackTone` (red mistakes, 3.1a) and `steadyActions` (Back and Continue keep their places). Mute and
-  volume apply to narration and sound effects and are kept between visits; the launch screen's Audio and
-  Subtitles boxes set the same values.
-- Chapter controls go in the bottom-right **"Or use a button" tray** (as in Transparency, Combustion,
-  Electric Current and Rainwater), one button for every action the world offers.
-- Bottom-right: the **button tray** (Back and Continue), a fixed size.
-- Panels keep their size and their buttons keep their places while the learner works: a placed piece
-  greys out its button instead of removing it, and a button that only sometimes applies (clear the leaves,
-  resume) is shown disabled rather than appearing and pushing others.
-- The centre 60% × 64% of the view stays clear for the experiment (existing safe-zone rule).
+- **30% at most.** Panels never cover more than 30% of the lesson, at any size, open or folded.
+- **Left is "what to do", right is "your turn".** Left: chapter and stop, the question, the five steps, the instruction, Pixi's words,
+  Repeat, Sound (once the chapter speaks), Restart, Enter VR. Right: choices or controls, My notes, what the markers mean, Back and Go on.
+- **Wide windows** (1100 px or more, and wider than 14:10): two cards, each 14.2% of the width, between 184 and 236 px. They fold to
+  the essentials in hands-on steps and open when there is something to read. The width never changes, so the camera stays still.
+- **Smaller windows:** one slim bar along the bottom with the words, the choices side by side, Back and Go on. It is as tall
+  as its words need (about 122 px, 184 px on a phone) and keeps room for three lines, so Go on stays in its place. Buttons are
+  48 px high and never stretch. **More** swaps in the
+  question, notes, marker key and tools in the same space. A phone held upright has Back behind More.
+  When the child is asked to compare notes, the bar says the notes in its words, so nothing to compare is hidden.
+- **Back** goes to the step before, to do it again. From the start or the end of a stop it goes to the stop before.
+- **Nothing scrolls and nothing is cut off.** Long words are set a little smaller by themselves, never under 12 px.
+- **Dark glass, never light:** a deep tint from the chapter's scene (`outdoors` green, `classroom` violet) over a light blur that
+  also dims what is behind it. Text contrast is at least 4.5 against the real scene. Go on is `purple`; Show me is `yellow`.
+- **Results stay inside the buttons:** a tick or a cross with green or red. "My notes" appears once there is a note. Numbers to
+  compare stand in columns, in the colours used in the scene.
+- An answer or a result stays in view until the child presses Go on.
+- Buttons keep their places. One that cannot be used yet is dashed, not removed. Restart asks first, in its own place.
 
-### 9.2 Caption bar
+### 9.2 Always say what to do now
 
-Bottom centre, up to 800 px wide: Pixi's avatar in a `yellow` circle, a small uppercase stage label in
-`yellow` (for example "PREDICT, THEN TRY"), and the caption in Inter 700, 20 px. The bar has a 3 px
-`yellow` border. It shows every narrated line as it is spoken, including when sound is muted or cannot
-start, and sits between the lesson panel and the button tray.
+Asked for by the owner on 2026-12-29, after a lesson that opened on questions left the child not knowing where to start.
 
-### 9.3 Colour key
+- **Start with something to do.** A stop opens with a hands-on step, never with a quiz. The stop's question stays in view as the
+  heading. Questions to answer come after the child has tried something.
+- **One short pop-up is always there**, at the top of the middle, with a yellow edge. Its first line says what to do now ("Drag the
+  clear sheet into the ring"), in at most 40 letters. Its second says how, how far along, or how to go on ("1 of 3. Or use the
+  buttons", "Next: Compare the shadows"). It is counted in the 30%. A phone on its side shows only the first line.
+- **It follows the hands:** take, then bring, then what to look for, then "You did it! Press Go on". It names the button exactly.
+- **Something always points.** In a hands-on step the yellow arrow and a solid ring mark the thing to take. Once it is in the hand, the
+  arrow moves to where it goes, marked by a dashed ring. Where the choice is the question, the arrow marks the place, never the answer.
+- When it is time to press Go on, that button has a yellow edge that beats slowly. Choices not yet answered have a yellow edge too.
+- On wide windows, what Pixi says or finds takes the pop-up's place for a moment, then slides into its card. With reduced motion
+  nothing beats or slides. There is no caption bar.
 
-Top-right under the buttons, shown whenever two or more science colours or the marker are on screen:
-one dot per colour in use with its plain name, plus the ring with "You can use this".
+### 9.3 Marker key
 
-### 9.3a Keep targets out of the panels
+The key sits on the right card, or behind More. It names only what is in use: the arrow ("Use this next"), the dashed ring ("Bring
+it here") and the light ray or other science colour.
 
-Frame every stage so the objects the learner must look at or act on sit in the clear centre of the view.
-Nothing the stage asks about may sit under the lesson panel (bottom left) or the button tray (bottom
-right), and the completion card must be clearable so the finished scene can be seen. See "Rules from
-learner testing" in `simulation-authoring-standard.md`.
+### 9.3a A clear middle
+
+Only the arrow, the rings, the short pop-up and the science itself show over the scene. Each step states which part of the world the child looks at or
+handles (`lib/lightFocus.ts` in Light and Mirrors), as measured from the scene. The camera zooms out, slides and, on a tall phone,
+steps back until all of it is in the uncovered part. It does so again when the window changes. Tests check this at every step and at
+seven window sizes; copy `tests/e2e/light-and-mirrors-layout.spec.ts` for a new chapter.
+
+### 9.3b In the headset
+
+The two sides are boards that stand in the world, left and right of the work, turned to the child. They are never fixed to the head.
+They are a plain dark tint without live blur. The pop-up is a small third board above the work, out of its way at every stop; it
+follows the head only while the child is asked to turn round. The three cost one draw call each per eye. If the child turns round and leaves them behind, they come
+back. The nearer of a thing and a board button gets the trigger. New words give a short buzz in the hand that holds something,
+since nothing is written over the work. Keep every step to 120 draw calls for both eyes together, and test it.
 
 ### 9.4 Labels in the world
 
@@ -451,7 +472,8 @@ Thumbnails are generated by a shared script, so every chapter's thumbnail is bui
 
 ### 11.2 Review checklist
 
-- [ ] Pixi appears (launch, caption bar, in-world guide, thumbnail); no other guide replaces Pixi.
+- [ ] Pixi appears (launch, lesson card, in-world guide, thumbnail); no other guide replaces Pixi.
+- [ ] Every stop opens with something to do; at every moment the pop-up says what to do now, and the arrow points at it (9.2).
 - [ ] Every interactive target uses the shared ring; no other pointer or highlight style.
 - [ ] Every glow is a science colour used for its meaning, the marker, or Pixi's face and jet.
 - [ ] Colour key shown when two or more science colours or the marker are visible.
