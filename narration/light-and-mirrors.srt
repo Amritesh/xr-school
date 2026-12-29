@@ -1,0 +1,755 @@
+1
+00:00:00,000 --> 00:00:04,091
+How does light travel, and what makes a shadow?
+
+2
+00:00:04,691 --> 00:00:12,418
+Pick up each one and hold it in the sunbeam. Watch the bright patch on the board.
+
+3
+00:00:13,018 --> 00:00:18,473
+Move it into the yellow ring, in the middle of the sunbeam.
+
+4
+00:00:19,073 --> 00:00:23,618
+Nearly all the light passes. There is almost no shadow.
+
+5
+00:00:24,218 --> 00:00:28,764
+A little light passes. The shadow is dim and green.
+
+6
+00:00:29,364 --> 00:00:32,545
+No light passes. The shadow is dark.
+
+7
+00:00:33,145 --> 00:00:38,145
+The umbrella made the darkest shadow. It let no light pass.
+
+8
+00:00:38,745 --> 00:00:44,200
+Compare your three notes. Which one let only a little light pass?
+
+9
+00:00:44,800 --> 00:00:51,164
+Nearly all the light passed there. Read your note: it made almost no shadow.
+
+10
+00:00:51,764 --> 00:01:01,309
+Yes. A little light passed, so its shadow was dim. The three shadows are different because different amounts of light pass.
+
+11
+00:01:01,909 --> 00:01:07,364
+Did any light pass there? Read your note: its shadow was dark.
+
+12
+00:01:07,964 --> 00:01:10,236
+Why is there a shadow?
+
+13
+00:01:10,836 --> 00:01:17,655
+Light travels in straight lines. These rays come straight from the sun to the board.
+
+14
+00:01:18,255 --> 00:01:30,073
+The umbrella stops these three rays. Light does not bend round it to fill the gap, so a dark place is left. That is the shadow.
+
+15
+00:01:30,673 --> 00:01:40,218
+The clear sheet is transparent: light passes. The leaf is translucent: a little passes. The umbrella is opaque: no light passes.
+
+16
+00:01:40,818 --> 00:01:49,000
+The flower is in the shade. Hold the mirror in the sunbeam and send light to the flower.
+
+17
+00:01:49,600 --> 00:01:55,509
+The mirror is not in the sunlight. Move it into the yellow beam.
+
+18
+00:01:56,109 --> 00:02:01,564
+The shiny side is facing away from the sun. Turn it round.
+
+19
+00:02:02,164 --> 00:02:09,891
+The light passes to the left of the flower. Turn the mirror a little to the right.
+
+20
+00:02:10,491 --> 00:02:18,218
+The light passes to the right of the flower. Turn the mirror a little to the left.
+
+21
+00:02:18,818 --> 00:02:24,273
+The light passes over the flower. Tip the mirror down a little.
+
+22
+00:02:24,873 --> 00:02:31,236
+The light lands in front of the flower. Tip the mirror up a little.
+
+23
+00:02:31,836 --> 00:02:41,382
+The flower lights up! A mirror sends light a new way. We call this reflection. After it, light goes straight again.
+
+24
+00:02:41,982 --> 00:02:50,164
+Light travels in straight lines. An opaque thing blocks it and makes a shadow. A mirror reflects it.
+
+25
+00:02:50,764 --> 00:02:54,400
+Is there a rule for how light bounces?
+
+26
+00:02:55,000 --> 00:03:02,727
+Take the float to all three rings on the water. Watch the ray and its two angles.
+
+27
+00:03:03,327 --> 00:03:06,509
+Good. Still to try: Halfway, Nearer Pixi.
+
+28
+00:03:07,109 --> 00:03:09,836
+Good. Still to try: Nearer Pixi.
+
+29
+00:03:10,436 --> 00:03:12,709
+Good. Still to try: Halfway.
+
+30
+00:03:13,309 --> 00:03:17,400
+Good. Still to try: Near the boat, Nearer Pixi.
+
+31
+00:03:18,000 --> 00:03:21,182
+Good. Still to try: Near the boat.
+
+32
+00:03:21,782 --> 00:03:25,418
+Good. Still to try: Near the boat, Halfway.
+
+33
+00:03:26,018 --> 00:03:33,291
+You tried all three places. Look at the two angles in each row of your notes.
+
+34
+00:03:33,891 --> 00:03:39,345
+Compare the angle in with the angle out. What do you notice?
+
+35
+00:03:39,945 --> 00:03:45,400
+Is the first number bigger? Read one row of your notes again.
+
+36
+00:03:46,000 --> 00:03:51,455
+Is the second number bigger? Read one row of your notes again.
+
+37
+00:03:52,055 --> 00:03:57,964
+Yes! Wherever light bounces, the angle in and the angle out are equal.
+
+38
+00:03:58,564 --> 00:04:04,018
+How does light from the flag reach the water, and then Pixi?
+
+39
+00:04:04,618 --> 00:04:10,982
+Sunlight bounces off the flag in every direction. We will follow just one ray.
+
+40
+00:04:11,582 --> 00:04:23,400
+It goes straight to the water. The dotted line stands straight up from the water. It is called the normal. We measure both angles from it.
+
+41
+00:04:24,000 --> 00:04:36,273
+Still water is like a flat mirror. The ray leaves at an equal angle, on the other side of the normal. That is the law of reflection.
+
+42
+00:04:36,873 --> 00:04:45,509
+But this ray passes over Pixi, so Pixi cannot see it. Another place on the water will work better.
+
+43
+00:04:46,109 --> 00:04:52,473
+Move the float until the light reaches Pixi. Pixi's bubble shows what Pixi sees.
+
+44
+00:04:53,073 --> 00:04:57,618
+The light goes over Pixi. Move the float nearer Pixi.
+
+45
+00:04:58,218 --> 00:05:03,218
+The light goes below Pixi. Move the float nearer the boat.
+
+46
+00:05:03,818 --> 00:05:12,455
+Pixi sees the flag in the water, upside down! Only one place makes equal angles that lead to Pixi.
+
+47
+00:05:13,055 --> 00:05:19,873
+Now Pixi floats low on a rubber ring. Find the new place for the bounce.
+
+48
+00:05:20,473 --> 00:05:27,291
+Pixi is lower, so the bounce moved nearer Pixi. The two angles are still equal.
+
+49
+00:05:27,891 --> 00:05:34,709
+The law of reflection: the angle in equals the angle out, measured from the normal.
+
+50
+00:05:35,309 --> 00:05:38,491
+Which mirror shows more of the road?
+
+51
+00:05:39,091 --> 00:05:50,455
+Hang the flat mirror on the hook. It goes up on the pole. Then turn the wheel to find what is hiding round the bend.
+
+52
+00:05:51,055 --> 00:05:56,055
+Take the flat mirror to the orange hook on the stand.
+
+53
+00:05:56,655 --> 00:06:02,109
+The mirror shows only a small part. Keep turning the wheel slowly.
+
+54
+00:06:02,709 --> 00:06:08,164
+You can see a part of something orange. Turn a little more.
+
+55
+00:06:08,764 --> 00:06:12,855
+The wheel stops here. Turn it the other way.
+
+56
+00:06:13,455 --> 00:06:18,909
+Your mirror is up on the pole. Now turn the orange wheel.
+
+57
+00:06:19,509 --> 00:06:23,600
+Good. Still to try: Flat mirror on the hook.
+
+58
+00:06:24,200 --> 00:06:34,200
+A bus is waiting round the bend! It looks big, but the flat mirror shows only a small part of the road.
+
+59
+00:06:34,800 --> 00:06:41,164
+Now hang the bulging mirror on the hook. Look up at the pole again.
+
+60
+00:06:41,764 --> 00:06:46,764
+Take the bulging mirror to the orange hook on the stand.
+
+61
+00:06:47,364 --> 00:06:54,182
+Now you see the bus and a wide view of the road, all at once.
+
+62
+00:06:54,782 --> 00:06:58,418
+What changed when you used the bulging mirror?
+
+63
+00:06:59,018 --> 00:07:08,109
+Yes. A mirror that bulges out is a convex mirror. Things look smaller, so more of the road fits in.
+
+64
+00:07:08,709 --> 00:07:14,618
+Does the bus look bigger now? Look at it in the mirror again.
+
+65
+00:07:15,218 --> 00:07:21,582
+Do you see less of the road now? The bus does look smaller, yes.
+
+66
+00:07:22,182 --> 00:07:25,364
+Why does the convex mirror show more?
+
+67
+00:07:25,964 --> 00:07:40,509
+Here is the bend from above. The rock hides the bus, but light can bounce to you off the mirror. A flat mirror shows only the narrow yellow part of the road.
+
+68
+00:07:41,109 --> 00:07:52,927
+A convex mirror bulges, so each spot faces a different way. The law is the same, but now light reaches you from the whole yellow road.
+
+69
+00:07:53,527 --> 00:07:59,891
+Pixi wants to cross the road. Look in the mirror. Is it safe now?
+
+70
+00:08:00,491 --> 00:08:06,855
+Not yet! The mirror shows a bus. It looks small, but it is close.
+
+71
+00:08:07,455 --> 00:08:14,273
+Good choice. Here comes the bus! It was nearer than it looked in the mirror.
+
+72
+00:08:14,873 --> 00:08:21,691
+A convex mirror bulges out. It makes things look smaller and shows a wide view.
+
+73
+00:08:22,291 --> 00:08:25,473
+What does a mirror do to words?
+
+74
+00:08:26,073 --> 00:08:32,436
+This ambulance has a strange word on it. Touch the word to look closer.
+
+75
+00:08:33,036 --> 00:08:40,764
+It says AMBULANCE, but painted backwards! Is it a mistake? Sit on the scooter and find out.
+
+76
+00:08:41,364 --> 00:08:50,455
+The ambulance is behind you now. Hold the scooter mirror and tilt it until you can read the whole word.
+
+77
+00:08:51,055 --> 00:08:54,691
+Turn the mirror a little to the left.
+
+78
+00:08:55,291 --> 00:08:58,927
+Turn the mirror a little to the right.
+
+79
+00:08:59,527 --> 00:09:02,255
+Tip the mirror up a little.
+
+80
+00:09:02,855 --> 00:09:05,582
+Tip the mirror down a little.
+
+81
+00:09:06,182 --> 00:09:14,364
+AMBULANCE! In the mirror the word reads the right way, so a driver ahead knows to give way.
+
+82
+00:09:14,964 --> 00:09:24,964
+A school bus needs a front sign too. Hold each board up to the mirror. Which one reads SCHOOL in the mirror?
+
+83
+00:09:25,564 --> 00:09:31,927
+Turn the painted side towards the mirror, and look at it in the mirror.
+
+84
+00:09:32,527 --> 00:09:37,073
+In the mirror this one reads backwards. Try another board.
+
+85
+00:09:37,673 --> 00:09:44,036
+In the mirror this one is upside down. Turn it, or try another board.
+
+86
+00:09:44,636 --> 00:09:50,091
+That is the one! Painted backwards, it reads SCHOOL in the mirror.
+
+87
+00:09:50,691 --> 00:09:54,327
+Why does a mirror turn the word round?
+
+88
+00:09:54,927 --> 00:10:06,745
+Here you are from above: the mirror is in front of you and the ambulance is behind. Light leaves the red A and the blue E.
+
+89
+00:10:07,345 --> 00:10:17,800
+Each ray bounces back on its own side: red on the left, blue on the right. The mirror does not cross them over.
+
+90
+00:10:18,400 --> 00:10:32,945
+But when you turn round, your own left and right change sides. So a word looks reversed in a mirror. This word is painted reversed, so in the mirror it reads correctly.
+
+91
+00:10:33,545 --> 00:10:42,636
+You lift your right hand in front of a mirror. What does the person in the mirror seem to lift?
+
+92
+00:10:43,236 --> 00:10:55,964
+Yes. Left and right look swapped, like the word. In a flat mirror you look your own size, and as far behind it as you stand in front.
+
+93
+00:10:56,564 --> 00:11:02,473
+Think of the word. What did the mirror do to left and right?
+
+94
+00:11:03,073 --> 00:11:09,891
+The mirror shows you moving. Which hand would it be for a person facing you?
+
+95
+00:11:10,491 --> 00:11:14,127
+In a mirror, left and right look swapped.
+
+96
+00:11:14,727 --> 00:11:17,455
+How can a mirror cook food?
+
+97
+00:11:18,055 --> 00:11:28,055
+Hold the orange handle and swing the dish until all the rays meet at one point. Never look at the real sun.
+
+98
+00:11:28,655 --> 00:11:35,018
+The dish faces too high, so the rays miss each other. Swing it down.
+
+99
+00:11:35,618 --> 00:11:41,982
+The dish faces too low, so the rays miss each other. Swing it up.
+
+100
+00:11:42,582 --> 00:11:48,491
+All the rays meet at one point, because the dish faces the sun.
+
+101
+00:11:49,091 --> 00:12:00,000
+Hold the card in the light in front of the dish. Move it until the bright spot is as small as it can be.
+
+102
+00:12:00,600 --> 00:12:05,600
+Hold the card in the light, in front of the dish.
+
+103
+00:12:06,200 --> 00:12:11,655
+The spot is wide here. Move the card away from the dish.
+
+104
+00:12:12,255 --> 00:12:17,255
+The spot is wide here. Move the card nearer the dish.
+
+105
+00:12:17,855 --> 00:12:23,309
+The card smokes! The light is squeezed into one tiny, hot spot.
+
+106
+00:12:23,909 --> 00:12:26,636
+Why do the rays meet there?
+
+107
+00:12:27,236 --> 00:12:35,418
+Rays from the sun arrive side by side. Each one follows the law of reflection where it lands.
+
+108
+00:12:36,018 --> 00:12:47,836
+The dish curves in, so each spot faces a little towards the middle. All the rays are sent to one point. That point is the focus.
+
+109
+00:12:48,436 --> 00:12:58,891
+A mirror that curves in is a concave mirror. It gathers light. The convex road mirror did the opposite: it spread light out.
+
+110
+00:12:59,491 --> 00:13:05,400
+Where would you put the kettle to boil it fastest? Put it there.
+
+111
+00:13:06,000 --> 00:13:11,000
+The kettle stays cold here. Where do all the rays meet?
+
+112
+00:13:11,600 --> 00:13:14,782
+It is getting hot. Keep it there.
+
+113
+00:13:15,382 --> 00:13:24,473
+Tea is ready! At the focus, all the light heats one small place. Only grown-ups use a real solar cooker.
+
+114
+00:13:25,073 --> 00:13:32,800
+Pick up the shiny ladle. Pixi is behind you. Look for Pixi in both sides of it.
+
+115
+00:13:33,400 --> 00:13:37,491
+Hold the round part in front of your face.
+
+116
+00:13:38,091 --> 00:13:44,455
+Now twist your wrist, and the ladle turns round. Look at the other side.
+
+117
+00:13:45,055 --> 00:13:49,600
+The inside is concave. Pixi is upside down in it!
+
+118
+00:13:50,200 --> 00:13:55,655
+The outside is convex. Pixi is small, and the right way up.
+
+119
+00:13:56,255 --> 00:14:05,800
+One ladle, two mirrors: far things look upside down in the concave side, and small and upright in the convex side.
+
+120
+00:14:06,400 --> 00:14:12,764
+A concave mirror curves in. It gathers light at a point called the focus.
+
+121
+00:14:13,364 --> 00:14:17,000
+What does a clear drop do to light?
+
+122
+00:14:17,600 --> 00:14:22,600
+Hold the drop just above the ant and look through it.
+
+123
+00:14:23,200 --> 00:14:27,291
+Hold the drop between your eye and the ant.
+
+124
+00:14:27,891 --> 00:14:31,073
+Bring the drop closer to the ant.
+
+125
+00:14:31,673 --> 00:14:38,945
+The ant looks bigger, and the right way up. The drop works like a magnifying glass.
+
+126
+00:14:39,545 --> 00:14:45,000
+Now lift the drop and look through it at Pixi, far away.
+
+127
+00:14:45,600 --> 00:14:49,236
+Hold the drop between your eye and Pixi.
+
+128
+00:14:49,836 --> 00:14:57,109
+Pixi is upside down! The same drop makes near things big, and turns far things over.
+
+129
+00:14:57,709 --> 00:15:04,982
+Now pick up the glass that is thin in the middle. Look at Pixi through it.
+
+130
+00:15:05,582 --> 00:15:09,218
+Hold the glass between your eye and Pixi.
+
+131
+00:15:09,818 --> 00:15:17,091
+Pixi is small and the right way up. This glass does the opposite of the drop!
+
+132
+00:15:17,691 --> 00:15:20,873
+Why does the drop turn Pixi over?
+
+133
+00:15:21,473 --> 00:15:31,927
+Look at the drop from the side. Light bends when it goes from air into water, and bends again when it comes out.
+
+134
+00:15:32,527 --> 00:15:42,982
+Now look at Pixi through it. The red ray comes from the flag at the top, and the blue ray from the bottom.
+
+135
+00:15:43,582 --> 00:15:54,491
+The drop bends both rays inwards. They cross, so red ends below and blue ends above. That is why far things look upside down.
+
+136
+00:15:55,091 --> 00:16:05,545
+A clear thing that is thick in the middle is a convex lens. It bends side-by-side rays together. They meet at its focus.
+
+137
+00:16:06,145 --> 00:16:15,691
+The other glass is thin in the middle. It is a concave lens. It bends rays apart, so things look smaller.
+
+138
+00:16:16,291 --> 00:16:22,655
+Grandfather wants to read tiny letters in a book. Which lens will help him?
+
+139
+00:16:23,255 --> 00:16:29,618
+Yes. Held close to the page, a convex lens makes the letters look bigger.
+
+140
+00:16:30,218 --> 00:16:35,673
+Remember Pixi in the thin glass. Did things look bigger or smaller?
+
+141
+00:16:36,273 --> 00:16:42,182
+Light passes a flat sheet without gathering or spreading. The letters stay tiny.
+
+142
+00:16:42,782 --> 00:16:53,691
+A convex lens is thick in the middle and bends rays together. A concave lens is thin in the middle and bends rays apart.
+
+143
+00:16:54,291 --> 00:16:57,927
+How do sunlight and water make a rainbow?
+
+144
+00:16:58,527 --> 00:17:05,345
+The sun is at your side now. Spray some water. Do you see any colours?
+
+145
+00:17:05,945 --> 00:17:09,127
+Hold the bottle and squeeze the trigger.
+
+146
+00:17:09,727 --> 00:17:12,909
+Only white mist here. No colours yet.
+
+147
+00:17:13,509 --> 00:17:21,691
+Turn until your shadow is straight in front of you. Then spray in a big arch above it.
+
+148
+00:17:22,291 --> 00:17:29,109
+Keep turning until you see your own shadow ahead. Then the sun is behind you.
+
+149
+00:17:29,709 --> 00:17:36,982
+Your shadow is ahead, so the sun is behind you. Now spray the air above it.
+
+150
+00:17:37,582 --> 00:17:39,855
+White mist here. Spray higher.
+
+151
+00:17:40,455 --> 00:17:42,727
+White mist here. Spray lower.
+
+152
+00:17:43,327 --> 00:17:46,055
+Colours! Keep spraying along the arch.
+
+153
+00:17:46,655 --> 00:17:53,473
+You painted a rainbow! It needs the sun behind you and water drops in front.
+
+154
+00:17:54,073 --> 00:17:58,618
+Where do the colours come from? Look inside one drop.
+
+155
+00:17:59,218 --> 00:18:06,945
+Sunlight looks white, but it is a mix of many colours. Here it goes into one drop.
+
+156
+00:18:07,545 --> 00:18:15,727
+It bends as it enters. Each colour bends by a different amount, so the colours begin to spread.
+
+157
+00:18:16,327 --> 00:18:21,782
+The colours bounce off the back of the drop, like a mirror.
+
+158
+00:18:22,382 --> 00:18:31,018
+They bend again as they come out, and spread more. We drew them wider apart than they really are.
+
+159
+00:18:31,618 --> 00:18:43,436
+Each drop sends only one of its colours to your eye. High drops send red, and lower drops send violet. Many drops make the whole bow.
+
+160
+00:18:44,036 --> 00:18:51,309
+Can we put the colours back together? Hold the handle and spin the seven-colour wheel fast.
+
+161
+00:18:51,909 --> 00:18:55,091
+Take the handle round and round, faster.
+
+162
+00:18:55,691 --> 00:19:02,964
+The colours blur into a pale, nearly white disc. Many colours together look white, like sunlight.
+
+163
+00:19:03,564 --> 00:19:13,109
+White sunlight is a mix of colours. Water drops split it. You see the rainbow when the sun is behind you.
+
+164
+00:19:13,709 --> 00:19:17,800
+Can you choose the right tool for each lamp?
+
+165
+00:19:18,400 --> 00:19:27,491
+Lamp 1 is far from the sunbeam. Which tool can send the light to it? Hold it in the beam.
+
+166
+00:19:28,091 --> 00:19:32,182
+Choose a tool and hold it in the sunbeam.
+
+167
+00:19:32,782 --> 00:19:40,055
+Good, this one sends a straight beam. Now turn your wrist and aim at lamp 1.
+
+168
+00:19:40,655 --> 00:19:46,564
+This one gathers light close by. It cannot reach a lamp far away.
+
+169
+00:19:47,164 --> 00:19:53,527
+This one splits light into colours. It cannot send a bright beam far away.
+
+170
+00:19:54,127 --> 00:20:00,491
+Lamp 1 is lit! A flat mirror reflects light in a new, straight line.
+
+171
+00:20:01,091 --> 00:20:09,273
+Lamp 2 is a candle. It needs heat to light. Which tool gathers light to one hot point?
+
+172
+00:20:09,873 --> 00:20:17,600
+Good, this one gathers light. Face it towards the sun, so the bright point meets the candle.
+
+173
+00:20:18,200 --> 00:20:25,018
+This one only turns the light. It does not gather it to a hot point.
+
+174
+00:20:25,618 --> 00:20:30,164
+This one splits light into colours. The candle stays cold.
+
+175
+00:20:30,764 --> 00:20:36,218
+The candle is lit! A concave mirror gathers light at its focus.
+
+176
+00:20:36,818 --> 00:20:44,545
+Lamp 3 glows only when all the rainbow colours land on it. Which tool will you use?
+
+177
+00:20:45,145 --> 00:20:54,236
+You split the light! Hold the drop in the middle of the beam, so the colours land on lamp 3.
+
+178
+00:20:54,836 --> 00:20:58,927
+The light stays white. Which tool can split it?
+
+179
+00:20:59,527 --> 00:21:05,436
+The light is gathered, but it stays white. Which tool can split it?
+
+180
+00:21:06,036 --> 00:21:13,309
+The rainbow lamp glows! One drop splits a thin beam into all the colours of sunlight.
+
+181
+00:21:13,909 --> 00:21:22,545
+You can block light, reflect it, gather it, bend it and split it into colours. All on your own!
+
+182
+00:21:23,145 --> 00:21:33,145
+You can block, reflect, gather, bend and split light. Pixi helped at one stop. Play those again to do them all yourself.
+
+183
+00:21:33,745 --> 00:21:43,745
+You can block, reflect, gather, bend and split light. Pixi helped at 2 stops. Play those again to do them all yourself.
+
+184
+00:21:44,345 --> 00:21:54,345
+You can block, reflect, gather, bend and split light. Pixi helped at 3 stops. Play those again to do them all yourself.
+
+185
+00:21:54,945 --> 00:22:04,945
+You can block, reflect, gather, bend and split light. Pixi helped at 4 stops. Play those again to do them all yourself.
+
+186
+00:22:05,545 --> 00:22:15,545
+You can block, reflect, gather, bend and split light. Pixi helped at 5 stops. Play those again to do them all yourself.
+
+187
+00:22:16,145 --> 00:22:26,145
+You can block, reflect, gather, bend and split light. Pixi helped at 6 stops. Play those again to do them all yourself.
+
+188
+00:22:26,745 --> 00:22:36,745
+You can block, reflect, gather, bend and split light. Pixi helped at 7 stops. Play those again to do them all yourself.
+
+189
+00:22:37,345 --> 00:22:47,345
+You can block, reflect, gather, bend and split light. Pixi helped at 8 stops. Play those again to do them all yourself.

@@ -144,3 +144,11 @@ export const SoundAndSteadyControls = {
     steadyActions: true,
   },
 };
+
+/** For a lesson whose panel always shows the guide's words, so a captions button would do nothing. */
+export const SoundWithoutCaptionsButton = {
+  args: {
+    ...SoundAndSteadyControls.args,
+    soundControls: 'no-captions',
+  },
+};

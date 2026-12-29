@@ -109,6 +109,8 @@ Every narration cue has a stable ID, exact caption text, text hash, locale, spea
 
 One shared sound manager owns narration and effects. Starting a cue stops the previous cue cleanly. Pause, page visibility, restart, route unmount, and disposal stop or suspend owned audio. A scene adapter never owns a global `Audio`, `AudioContext`, speech queue, or provider client.
 
+Every new chapter keeps its spoken words in `narration/<chapter>.srt`, apart from the voice, which is set once for the school in `narration/voice.json`. A new voice or character is then a new recording of the same script. How to: `narration/README.md`.
+
 `browserTts` is an accessibility fallback, not evidence of packaged narration. The explicit authoring command may call an approved provider. `prebuild`, `build`, `verify`, CI, and deployment may not install voice dependencies or call a voice provider.
 
 Use these commands:
@@ -226,6 +228,7 @@ This came from the owner's review of the Light chapter (2026-12-29):
 - [ ] The class implements action and evidence gates; unknown actions and controller shortcuts cannot advance it.
 - [ ] Domain outputs and misconception cases pass reference-vector tests.
 - [ ] Mouse, touch, keyboard, and Quest use the same normalized action IDs.
+- [ ] The spoken words are in `narration/<chapter>.srt`, and a unit test keeps that file the same as the lesson.
 - [ ] Narration IDs, captions, hashes, committed audio files, and fallback policy validate with `npm run narration:validate`.
 - [ ] Asset hashes, dimensions, compression, provenance, license status, and fallbacks are complete.
 - [ ] Quest Baseline budgets, comfort policy, focus visibility, captions, and reduced motion are declared.

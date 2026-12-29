@@ -18,14 +18,20 @@ from mathutils import Vector
 # --------------------------------------------------------------------------- tokens (sections 3.1, 3.2)
 BRAND = {
     "night": "#160A33", "night_raised": "#241452", "night_line": "#3D2A7A",
-    "purple": "#7A2CFF", "purple_deep": "#4C1CC4", "purple_glow": "#B57BFF",
+    "purple": "#7A2CFF", "purple_deep": "#4C1CC4", "purple_glow": "#B57BFF", "marker": "#FFB37A",
     "yellow": "#FFC300", "cyan": "#00D9FF", "pink": "#FF2E93", "paper": "#F6F1FF",
     "classroom_wall": "#8E6CFF",
 }
 SCIENCE = {
     "heat": "#FF6B00", "air": "#00D9FF", "force": "#FF2E93", "water": "#1F6BFF",
-    "energy": "#FFC300", "life": "#3EE06B",
+    "energy": "#FFC300", "life": "#3EE06B", "magnet": "#B8FF1F",
+    "light": "#FFF4D6", "light_halo": "#FFD36B",
 }
+# The colours white light splits into (prism, rainbow, Newton's disc): physics, not brand tokens. Violet to red.
+SPECTRUM = ["#8B3DFF", "#3D3DFF", "#1F8BFF", "#2FD15B", "#FFE11F", "#FF8A1F", "#FF2A2A"]
+
+# Painted magnet poles (props, not glows); always paired with a printed N or S.
+POLES = {"north": "#E5323E", "south": "#2F5BFF"}
 
 
 def _lin(c):
@@ -187,6 +193,42 @@ def glow_card(colour, strength=1.2, label=None):
     return m
 
 
+def beam_halo(colour, strength=1.2, label=None):
+    """See-through glow sleeve round a light beam: bright along its middle, fading to nothing at its silhouette.
+
+    Light chapter (sci-light): a beam is an unlit core tube plus this sleeve, so it reads punchy without bloom.
+    """
+    key = ("beam_halo", colour, strength)
+    if key in _MATS:
+        return _MATS[key]
+    m = bpy.data.materials.new("XRS_GlowBeam_" + (label or colour.lstrip("#")))
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.5
+    inv = nt.nodes.new("ShaderNodeMath")
+    inv.operation = "SUBTRACT"
+    inv.inputs[0].default_value = 1.0
+    pw = nt.nodes.new("ShaderNodeMath")
+    pw.operation = "POWER"
+    pw.inputs[1].default_value = 2.2
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = rgba(colour)
+    em.inputs["Strength"].default_value = strength
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(lw.outputs["Facing"], inv.inputs[1])
+    nt.links.new(inv.outputs[0], pw.inputs[0])
+    nt.links.new(pw.outputs[0], mix.inputs[0])
+    nt.links.new(tr.outputs[0], mix.inputs[1])
+    nt.links.new(em.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs[0])
+    _MATS[key] = m
+    return m
+
+
 def flat(colour, label=None, rough=0.5):
     """Matte paint for walls, ceilings and printed boards (environment layer, section 3.4)."""
     key = ("flat", colour, rough)
@@ -294,13 +336,13 @@ def torus(name, R, r, loc, coll, material, rot=(0, 0, 0), seg=64, minor=16):
     return _finish(o, name, coll, material, loc, rot)
 
 
-def lathe(name, profile, coll, material, loc=(0, 0, 0), rot=(0, 0, 0), seg=48):
-    """Revolves a (radius, z) profile around Z."""
+def lathe(name, profile, coll, material, loc=(0, 0, 0), rot=(0, 0, 0), seg=48, angle=math.tau, start=0.0):
+    """Revolves a (radius, z) profile around Z. angle < tau leaves an open cut (cutaway exhibits)."""
     bm = bmesh.new()
-    verts = [bm.verts.new((r, 0, z)) for r, z in profile]
+    verts = [bm.verts.new((r * math.cos(start), r * math.sin(start), z)) for r, z in profile]
     edges = [bm.edges.new((verts[i], verts[i + 1])) for i in range(len(verts) - 1)]
-    bmesh.ops.spin(bm, geom=verts + edges, cent=(0, 0, 0), axis=(0, 0, 1), angle=math.tau, steps=seg,
-                   use_duplicate=False)
+    bmesh.ops.spin(bm, geom=verts + edges, cent=(0, 0, 0), axis=(0, 0, 1), angle=angle,
+                   steps=max(2, int(seg * angle / math.tau)), use_duplicate=False)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
@@ -357,6 +399,34 @@ def points_along(curve_obj, count, offset=0.0):
         tangent = (pts[j + 1] - pts[j]).normalized()
         out.append((curve_obj.matrix_world @ local, curve_obj.matrix_world.to_3x3() @ tangent))
     return out
+
+
+FONT_PATH = None  # set by a kit script to a local Nunito Black TTF (design language section 4)
+_FONT = None
+
+
+def print_label(name, text, size, loc, coll, material, rot=(0, 0, 0), depth=0.0008):
+    """Text printed on an object (a pole letter on a magnet, N on a dial): Nunito 900, centred, as a mesh.
+
+    The only words allowed in the 3D world are ones painted onto a model as part of it (section 4).
+    """
+    global _FONT
+    if _FONT is None:
+        _FONT = bpy.data.fonts.load(FONT_PATH) if FONT_PATH else bpy.data.fonts["Bfont Regular"]
+    cu = bpy.data.curves.new(name, "FONT")
+    cu.body, cu.font, cu.size = text, _FONT, size
+    cu.align_x, cu.align_y = "CENTER", "CENTER"
+    cu.extrude = depth / 2
+    cu.resolution_u = 4  # printed letters stay light for Quest (the default 12 gives ~2k triangles a letter)
+    tmp = bpy.data.objects.new(name + "_Text", cu)
+    coll.objects.link(tmp)
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    o = bpy.data.objects.new(name, me)
+    coll.objects.link(o)
+    return _finish(o, name, coll, material, loc, rot)
 
 
 def empty(name, loc, coll, rot=(0, 0, 0), size=0.05, kind="PLAIN_AXES"):
@@ -456,11 +526,14 @@ def _visor_y(x, z, lift=0.0):
 
 
 PIXI_EXPRESSIONS = {
-    # brow tilt (deg) for the left and right brow, brow lift, pupil offset (x, z), mouth
-    "happy":     dict(brows=(-10, 10), lift=0.0, look=(0.004, -0.002), mouth="smile"),
-    "curious":   dict(brows=(18, -6), lift=0.004, look=(0.008, 0.004), mouth="smirk"),
-    "surprised": dict(brows=(0, 0), lift=0.01, look=(0.0, 0.0), mouth="o"),
-    "careful":   dict(brows=(16, -16), lift=-0.002, look=(0.0, -0.001), mouth="flat"),
+    # Design language 5.2. brows: tilt (deg) of the left and right brow; lift: brow lift (one value, or left and
+    # right); look: pupil offset (x, z); eyes: "open" or "closed" (happy arcs); mouth. Each face must read as itself
+    # from 1 m away, so the differences are big on purpose (reviewed 2026-12-15: the first set looked alike).
+    "happy":     dict(brows=(8, -8), lift=0.008, look=(0.0, -0.002), eyes="open", mouth="smile"),
+    "curious":   dict(brows=(24, -4), lift=(0.014, -0.002), look=(0.009, 0.004), eyes="open", mouth="smirk"),
+    "surprised": dict(brows=(0, 0), lift=0.016, look=(0.0, 0.0), eyes="open", mouth="o"),
+    "careful":   dict(brows=(26, -26), lift=-0.004, look=(0.0, -0.004), eyes="open", mouth="flat"),
+    "proud":     dict(brows=(8, -8), lift=0.012, look=(0.0, 0.0), eyes="closed", mouth="grin"),
 }
 
 
@@ -474,9 +547,7 @@ def build_pixi(coll, loc, face_towards=None, expr="happy", pose="wave", name="Pi
     vb.inputs["Base Color"].default_value = rgba("#120726")
     vb.inputs["Roughness"].default_value = 0.32
     vb.inputs["Coat Weight"].default_value = 0.15
-    pupil_m, pb = _new_principled("XRS_PixiPupil")
-    pb.inputs["Base Color"].default_value = rgba("#0A0418")
-    pb.inputs["Roughness"].default_value = 0.1
+    pupil_m = glow("#0A0418", 1.0, "PixiPupil")  # unlit dark: part of the face set, so each face can move it
     eye_m = glow("#FFFFFF", 1.6, "PixiEye")
     glint_m = glow("#FFFFFF", 4.0, "PixiGlint")
     face_m = glow(BRAND["yellow"], 2.2, "PixiFace")
@@ -504,18 +575,25 @@ def build_pixi(coll, loc, face_towards=None, expr="happy", pose="wave", name="Pi
     bpy.ops.object.transform_apply(scale=True)
     _outlined(visor, hulls, 0.003)
     parts.append(visor)
+    lifts = e["lift"] if isinstance(e["lift"], tuple) else (e["lift"], e["lift"])
     for side in (-1, 1):
         ex, ez = side * 0.03, 0.006
         y = _visor_y(ex, ez)
-        tall = 1.3 if expr == "surprised" else 1.18
-        parts.append(sphere(n + f"Eye{side}", 0.021, (ex, y + 0.004, ez), coll, eye_m, scale=(1, 0.38, tall)))
-        px, pz = ex + e["look"][0], ez + e["look"][1]
-        pr = 0.008 if expr == "surprised" else 0.0115
-        parts.append(sphere(n + f"Pupil{side}", pr, (px, _visor_y(px, pz) - 0.0035, pz), coll, pupil_m,
-                            scale=(1, 0.4, 1.15)))
-        parts.append(sphere(n + f"Glint{side}", 0.0038, (px + 0.004, _visor_y(px, pz) - 0.006, pz + 0.005), coll,
-                            glint_m))
-        bz = 0.036 + e["lift"]
+        if e.get("eyes", "open") == "closed":
+            # Closed happy eyes: an arch (upper half of a thin ring), no pupils.
+            arc = torus(n + f"Eye{side}", 0.015, 0.0034, (ex, y - 0.002, ez - 0.004), coll, eye_m, rot=(90, 0, 0))
+            _cut(arc, lambda co: co.y > -0.002)
+            parts.append(arc)
+        else:
+            tall = 1.36 if expr.startswith("surprised") else 1.18
+            parts.append(sphere(n + f"Eye{side}", 0.021, (ex, y + 0.004, ez), coll, eye_m, scale=(1, 0.38, tall)))
+            px, pz = ex + e["look"][0], ez + e["look"][1]
+            pr = 0.0075 if expr.startswith("surprised") else 0.0115
+            parts.append(sphere(n + f"Pupil{side}", pr, (px, _visor_y(px, pz) - 0.0035, pz), coll, pupil_m,
+                                scale=(1, 0.4, 1.15)))
+            parts.append(sphere(n + f"Glint{side}", 0.0038, (px + 0.004, _visor_y(px, pz) - 0.006, pz + 0.005), coll,
+                                glint_m))
+        bz = 0.036 + lifts[0 if side < 0 else 1]
         brow = cyl(n + f"Brow{side}", 0.0035, 0.024, (side * 0.03, _visor_y(side * 0.03, bz) - 0.002, bz), coll,
                    face_m, bev=0)
         brow.rotation_euler = (0, math.radians(90 + side * e["brows"][0 if side < 0 else 1]), 0)
@@ -525,18 +603,18 @@ def build_pixi(coll, loc, face_towards=None, expr="happy", pose="wave", name="Pi
     mz = -0.026
     my = _visor_y(0, mz) - 0.002
     if e["mouth"] == "o":
-        parts.append(torus(n + "Mouth", 0.0085, 0.0028, (0, my, mz - 0.002), coll, face_m, rot=(90, 0, 0)))
+        parts.append(torus(n + "Mouth", 0.0105, 0.0032, (0, my, mz - 0.004), coll, face_m, rot=(90, 0, 0)))
     elif e["mouth"] == "flat":
-        m = cyl(n + "Mouth", 0.0032, 0.024, (0, my - 0.001, mz), coll, face_m, rot=(0, 90, 0), bev=0)
+        m = cyl(n + "Mouth", 0.0032, 0.03, (0, my - 0.001, mz), coll, face_m, rot=(0, 90, 0), bev=0)
         parts.append(m)
     else:
-        R = 0.019 if e["mouth"] == "smile" else 0.012
+        R = {"smile": 0.024, "grin": 0.027}.get(e["mouth"], 0.012)
         m = torus(n + "Mouth", R, 0.0032, (0.006 if e["mouth"] == "smirk" else 0, my, mz + 0.006), coll, face_m,
                   rot=(90, -14 if e["mouth"] == "smirk" else 0, 0))
         _cut(m, lambda co: co.y < 0.002)
         parts.append(m)
-        if e["mouth"] == "smile":
-            parts.append(sphere(n + "Tongue", 0.007, (0, my + 0.001, mz - 0.01), coll, tongue_m, scale=(1.2, 0.4, 0.6)))
+        if e["mouth"] in ("smile", "grin"):
+            parts.append(sphere(n + "Tongue", 0.009, (0, my + 0.001, mz - 0.013), coll, tongue_m, scale=(1.3, 0.4, 0.6)))
     for side in (-1, 1):
         pod = cyl(n + f"EarPod{side}", 0.03, 0.032, (side * 0.101, 0, 0.004), coll, pod_m, rot=(0, 90, 0), bev=0.007)
         _outlined(pod, hulls, 0.003)
@@ -548,8 +626,8 @@ def build_pixi(coll, loc, face_towards=None, expr="happy", pose="wave", name="Pi
         hands = (((0.14, -0.035, 0.085), -28), ((-0.135, -0.04, -0.05), 10))
     elif pose == "point":
         hands = (((0.13, -0.11, 0.01), -70), ((-0.135, -0.04, -0.05), 10))
-    else:
-        hands = (((0.13, -0.04, -0.045), -10), ((-0.135, -0.04, -0.05), 10))
+    else:  # rest: both hands just off the body's sides, a little low (they read as Pixi's, not as stray blobs)
+        hands = (((0.122, -0.03, -0.05), -12), ((-0.122, -0.03, -0.05), 12))
     for i, (pos, rot) in enumerate(hands):
         h = sphere(n + f"Hand{i}", 0.03, pos, coll, cap_m, scale=(0.85, 0.7, 1.15), rot=(0, rot, 0), sub=2)
         _outlined(h, hulls, 0.003)
@@ -566,14 +644,14 @@ def build_pixi(coll, loc, face_towards=None, expr="happy", pose="wave", name="Pi
 
 # --------------------------------------------------------------------------- signature marker (section 6)
 def marker_ring(name, loc, radius, coll):
-    """Purple emissive ring lying on a surface + soft purple-glow card under it."""
+    """Subtle pastel-orange ring lying on a surface + a faint glow card under it (design language section 6)."""
     root = empty(name, loc, coll, size=radius)
-    ring = torus(name + "_Ring", radius, max(0.003, radius * 0.05), (0, 0, 0.004), coll,
-                 glow(BRAND["purple"], 3.5, "Marker"), minor=12)
+    ring = torus(name + "_Ring", radius, max(0.002, radius * 0.04), (0, 0, 0.004), coll,
+                 glow(BRAND["marker"], 1.2, "Marker"), minor=12)
     card_r = radius * 1.45
     bpy.ops.mesh.primitive_plane_add(size=card_r * 2)
     card = bpy.context.object
-    _finish(card, name + "_Glow", coll, glow_card(BRAND["purple_glow"], 0.9, "Marker"), (0, 0, 0.002), (0, 0, 0))
+    _finish(card, name + "_Glow", coll, glow_card(BRAND["marker"], 0.25, "Marker"), (0, 0, 0.002), (0, 0, 0))
     card.visible_shadow = False
     for p in (ring, card):
         p.parent = root
@@ -584,12 +662,12 @@ def marker_arrow(name, start, end, coll, lift=0.12):
     """Curved purple arrow with a white outline and a round cap, from start to end (the arrow head)."""
     s, t = Vector(start), Vector(end)
     mid = (s + t) / 2 + Vector((0, 0, lift))
-    body = tube(name, [s, mid, t + (s - t).normalized() * 0.03], 0.009, coll, glow(BRAND["purple"], 2.5, "Marker"))
+    body = tube(name, [s, mid, t + (s - t).normalized() * 0.03], 0.009, coll, glow(BRAND["marker"], 1.2, "Marker"))
     outline = tube(name + "_Outline", [s, mid, t + (s - t).normalized() * 0.03], 0.0125, coll,
                    glow("#FFFFFF", 1.4, "MarkerOutline"))
     outline.visible_shadow = False
     d = (t - (s + (t - s) * 0.85 + Vector((0, 0, lift * 0.3)))).normalized()
-    head = cyl(name + "_Head", 0.026, 0.05, t - d * 0.025, coll, glow(BRAND["purple"], 2.5, "Marker"), r2=0.0, bev=0)
+    head = cyl(name + "_Head", 0.026, 0.05, t - d * 0.025, coll, glow(BRAND["marker"], 1.2, "Marker"), r2=0.0, bev=0)
     head.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
     cap = sphere(name + "_Cap", 0.014, s, coll, glow("#FFFFFF", 1.4, "MarkerOutline"))
     return body, outline, head, cap

@@ -55,8 +55,8 @@ interface SimulationExperienceShellProps {
   onRestart?: () => void;
   /** Ask this question before restarting, e.g. "Start again from Step 1?". */
   confirmRestart?: string;
-  /** Show the shared mute, volume and captions controls beside Replay narration. */
-  soundControls?: boolean;
+  /** Show the shared mute, volume and captions controls beside Replay narration; 'no-captions' where the words are always on screen. */
+  soundControls?: boolean | 'no-captions';
   /** Reserve Back's and Continue's places while they are hidden, so nothing moves when they appear. */
   steadyActions?: boolean;
   helpText?: string;

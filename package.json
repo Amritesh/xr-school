@@ -13,6 +13,8 @@
     "simulations:validate": "node scripts/validate-simulations.mjs",
     "narration:validate": "npm run build:packages && npm run narration:validate:manifests",
     "narration:validate:manifests": "node --import tsx scripts/validate-narration-manifests.ts",
+    "narration:scripts": "node --import tsx scripts/write-narration-scripts.mjs",
+    "narration:record": "node --import tsx scripts/record-narration.mjs",
     "narration:author": "node scripts/author-narration-assets.mjs",
     "narration:generate:catalog": "npm run build:packages && node --import tsx scripts/generate-catalog-narration-assets.mjs",
     "web-catalog:generate": "node --import tsx scripts/generate-web-catalog.mjs",

@@ -192,7 +192,12 @@
 .lesson[data-kind=low] .extra{gap:3px 10px}.lesson[data-kind=low] .bar .notes tbody{column-gap:10px}.lesson[data-kind=low] .bar .key{flex:1 1 100%}.lesson[data-kind=low] .bar .notes{flex:1 1 100%}
 .lesson[data-kind=low] .toolrow{border-top:0;border-left:1px solid var(--line);padding-left:12px;display:flex;flex-wrap:wrap;align-content:center;gap:0 14px}
 .lesson[data-kind=low] .toolrow .tools{gap:0 14px;justify-content:flex-start}
-.lesson.lesson[data-kind=low] .toolrow :is(.tools button,.link){min-height:28px;padding:0}
+.lesson.lesson[data-kind=low] .toolrow :is(.tools button,.link){min-height:26px;padding:0}
+/* Two columns, so that Sound and Enter VR fit too. */
+.lesson[data-kind=low] .toolrow:not(:has([data-asking])){display:grid;grid-template-columns:auto auto;justify-content:space-between;justify-items:start;gap:0 8px}
+.lesson[data-kind=low] .toolrow .tools:not([data-asking]){display:contents}
+/* A choice kept here has a row of its own, where Restart and Enter VR leave room for it. */
+.lesson[data-kind=low] .toolrow:not(:has([data-asking],.tools button:nth-child(3)))>.link~.link{grid-column:1/-1}
 .lesson.lesson[data-kind=phone] .bar[data-many] .acts button{min-height:44px;padding:4px 7px;font-size:13px;line-height:1.15}
 .lesson.lesson[data-kind=low] .bar[data-many] .acts{gap:4px}.lesson.lesson[data-kind=low] .bar[data-many] .acts button{min-height:44px;padding:2px 7px;font-size:12.5px;line-height:1.1}
 /* A tick, a cross or a level never lies over the words of a small button. */

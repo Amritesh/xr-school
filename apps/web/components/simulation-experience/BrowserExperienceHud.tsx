@@ -37,7 +37,7 @@ interface BrowserExperienceHudProps {
   onReplayNarration?: () => void;
   onRestart?: () => void;
   confirmRestart?: string;
-  soundControls?: boolean;
+  soundControls?: boolean | 'no-captions';
   steadyActions?: boolean;
   helpText?: string;
   onPrevious(): void;
@@ -91,7 +91,7 @@ export default function BrowserExperienceHud({
             Evidence {evidence.length}
           </button>
           {onReplayNarration && soundControls && (
-            <LessonSoundControls onReplay={onReplayNarration} style={SOUND_CONTROLS_STYLE} />
+            <LessonSoundControls onReplay={onReplayNarration} captionsButton={soundControls !== 'no-captions'} style={SOUND_CONTROLS_STYLE} />
           )}
           {onReplayNarration && !soundControls && (
             <button
