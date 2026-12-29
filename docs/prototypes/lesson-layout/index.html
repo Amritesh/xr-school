@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson layout examples</title>
+<meta name="claude:search" content="A clickable mock-up of narrow glass cards for a 3D science lesson. Instructions stay on the left, the activity stays on the right, and the scene in the middle stays clear. Switch between setups, chapters, screen and headset view.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Nunito:wght@800;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="demo" aria-label="Switch the example">
+  <div data-set="glass"><button data-v="clear">Clear blur</button><button data-v="frost">Frosted</button></div>
+  <div data-set="chapter"><button data-v="light">Light and Mirrors</button><button data-v="electric">Electric Current</button></div>
+  <div data-set="view"><button data-v="screen">On a screen</button><button data-v="vr">In the headset</button></div>
+  <div><button id="margins" aria-pressed="false">Show the margins</button></div>
+</nav>
+<main class="lesson">
+  <section class="scene" id="scene" aria-label="The scene"><img id="img" alt=""><div class="vrnote" id="vrnote" hidden>A drawing of the headset view, not a Quest test</div></section>
+  <div class="hud" id="hud">
+  <aside class="side left" aria-label="What to do">
+    <div class="fill">
+      <div class="chapter"><b id="chapter"></b><button class="link" id="stopBtn" aria-expanded="false" aria-controls="stops"></button></div>
+      <ol class="stops" id="stops" hidden></ol>
+      <h1 class="ask" id="ask"></h1>
+      <ol class="steps" id="steps"></ol>
+      <p class="now" id="now"></p>
+      <div class="pixi" id="pixi"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="16" fill="#ffc300"/><path d="M6 15a16 16 0 0 1 28 0z" fill="#7a2cff"/><ellipse cx="20" cy="23" rx="13" ry="9" fill="#160a33"/><ellipse cx="15" cy="22" rx="3" ry="4" fill="#fff"/><ellipse cx="25" cy="22" rx="3" ry="4" fill="#fff"/><path d="M16 28q4 3 8 0" fill="none" stroke="#ffc300" stroke-width="1.6" stroke-linecap="round"/><path d="M20 6V3" stroke="#22357a" stroke-width="2"/><circle cx="20" cy="3" r="2.4" fill="#ff2e93"/></svg><p id="says" aria-live="polite"></p></div>
+    </div>
+    <div class="foot"><button id="again">Repeat</button><button id="sound" aria-pressed="false">Sound off</button><button id="restart">Restart</button></div>
+    <button class="fold" id="foldL"></button>
+  </aside>
+  <aside class="side right" aria-label="Your turn">
+    <div class="fill">
+      <h2 id="turn"></h2>
+      <div id="acts" class="acts"></div>
+      <section class="notes" id="notes"><h3>My notes</h3><dl id="rows"></dl></section>
+      <section class="key"><h3>In the scene</h3><ul id="key"></ul></section>
+    </div>
+    <div class="foot"><button id="back">Back</button><button class="go" id="go">Go on</button></div>
+    <button class="fold" id="foldR"></button>
+  </aside>
+  <button class="more" id="more" aria-expanded="false">More</button>
+  </div>
+  <button class="note" id="note" hidden></button>
+  <div class="lines" id="lines" hidden><i></i><i></i><span>All activity stays between these lines</span></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

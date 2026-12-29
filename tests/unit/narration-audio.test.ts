@@ -74,4 +74,36 @@ describe("Recorded Quest narration", () => {
     );
     expect(spoken).toEqual([missingNarration]);
   });
+
+  it("says lines one after another, and a new line ends the rest", () => {
+    const played: string[] = [];
+    let current: StubAudio | null = null;
+    class StubAudio {
+      volume = 1;
+      muted = false;
+      currentTime = 0;
+      src = "";
+      onerror: (() => void) | null = null;
+      onended: (() => void) | null = null;
+      constructor() { current = this; }
+      pause() {}
+      load() {}
+      setAttribute() {}
+      play() { played.push(this.src.match(/narration\/(.*)\.mp3/)![1]!); return Promise.resolve(); }
+    }
+    vi.resetModules();
+    vi.stubGlobal("Audio", StubAudio);
+    vi.stubGlobal("window", { speechSynthesis: { cancel: vi.fn() } });
+    return import("../../apps/web/components/simulations/narrationAudio").then((audio) => {
+      audio.playNarrationLines(["One.", "Two.", "Three."]);
+      expect(played).toEqual(["One."].map(narrationKey));
+      current!.onended!();
+      expect(played).toEqual(["One.", "Two."].map(narrationKey));
+      const late = current!.onended!;
+      audio.playNarrationLines(["Four."]);
+      late();
+      expect(played).toEqual(["One.", "Two.", "Four."].map(narrationKey));
+      audio.stopNarration();
+    });
+  });
 });

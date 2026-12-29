@@ -9,6 +9,7 @@ import BrowserExperienceHud from './BrowserExperienceHud';
 import ExperienceFocusGuide, {
   type FocusGuideState,
 } from './ExperienceFocusGuide';
+import LessonGlass, { type LessonGlassProps } from './LessonGlass';
 import LaunchPortal, { type ExperiencePreferences } from './LaunchPortal';
 import './simulation-experience.css';
 
@@ -54,14 +55,16 @@ interface SimulationExperienceShellProps {
   onRestart?: () => void;
   /** Ask this question before restarting, e.g. "Start again from Step 1?". */
   confirmRestart?: string;
-  /** Show the shared mute, volume and captions controls beside Replay narration. */
-  soundControls?: boolean;
+  /** Show the shared mute, volume and captions controls beside Replay narration; 'no-captions' where the words are always on screen. */
+  soundControls?: boolean | 'no-captions';
   /** Reserve Back's and Continue's places while they are hidden, so nothing moves when they appear. */
   steadyActions?: boolean;
   helpText?: string;
   focusGuide?: FocusGuideState;
   error?: string;
   projector?: boolean;
+  /** Opt in to the glass lesson layout (design language, section 9): it takes the place of every other panel. */
+  glass?: LessonGlassProps;
   children: ReactNode;
 }
 
@@ -100,6 +103,7 @@ export default function SimulationExperienceShell({
   focusGuide,
   error,
   projector = false,
+  glass,
   children,
 }: SimulationExperienceShellProps) {
   return (
@@ -131,7 +135,8 @@ export default function SimulationExperienceShell({
           onEnterVr={onEnterVr}
         />
       )}
-      {started && !error && (
+      {started && !error && glass && <LessonGlass {...glass} />}
+      {started && !error && !glass && (
         <BrowserExperienceHud
           title={title}
           snapshot={snapshot}

@@ -1,0 +1,12 @@
+[
+  {
+    "file": "light-world.glb",
+    "source": "scripts/blender/build_light_world.py + export_light_world_kit.py",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Original procedural model; sunlight and shadows baked into vertex colours; meshopt compression",
+    "bytes": 1104396,
+    "sha256": "9d8e18f241f504aa86429f7d8ab8142b48849175d2dd9ebdd93bf7a69be56745",
+    "triangles": 132638
+  }
+]

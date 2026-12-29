@@ -1,0 +1,202 @@
+/* Lesson glass: tokens from the design language, section 3.1. Rules in section 9. */
+.lesson{--white:#fff;--night:#160a33;--purple:#7a2cff;--purple-deep:#4c1cc4;--yellow:#ffc300;
+  --rim:rgba(255,255,255,.3);--soft:rgba(255,255,255,.07);--line:rgba(255,255,255,.34);
+  --good:#a6ffcf;--good-bg:rgba(15,74,53,.8);--bad:#ffd0d4;--bad-bg:rgba(90,18,48,.8);
+  --head:Nunito,'Trebuchet MS',sans-serif;
+  position:absolute;inset:0;z-index:4;overflow:clip;pointer-events:none;color:var(--fg);font:500 15px/1.45 Inter,'Segoe UI',sans-serif}
+.lesson[data-tint=outdoors]{--tint:12,58,54;--fg:#f6fff2;--dim:.44}
+.lesson[data-tint=classroom]{--tint:44,26,88;--fg:#fbf7ff;--dim:.5}
+/* The site's reduced-motion rule makes every style change a very short transition, and sizes read in between are wrong. */
+.lesson,.lesson *{transition:none!important}
+.lesson *{box-sizing:border-box;min-width:0}
+.lesson :is(h1,h2,h3,p,ol,ul){margin:0;padding:0}
+.lesson :is(ol,ul){list-style:none}
+/* Twice the class, so the shell's own button look never shows through. */
+.lesson.lesson button{min-height:0;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;letter-spacing:0;cursor:pointer;touch-action:manipulation}
+.lesson.lesson button:disabled{cursor:default;opacity:1}
+.lesson :focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.glass{pointer-events:auto;border:1px solid var(--rim);background:rgba(var(--tint),.36);-webkit-backdrop-filter:blur(6px) brightness(var(--dim)) saturate(1.25);backdrop-filter:blur(6px) brightness(var(--dim)) saturate(1.25)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:rgba(var(--tint),.86)}}
+
+/* ---- two cards */
+.card{position:absolute;top:var(--margin);width:var(--side);max-height:var(--tall);display:flex;flex-direction:column;overflow:hidden;border-radius:20px}
+.left{left:var(--margin)}.right{right:var(--margin)}
+.fill{flex:0 1 auto;min-height:0;overflow:hidden;padding:14px 14px 12px;display:flex;flex-direction:column;gap:12px}
+.fill>*{flex:none}
+.chapter{display:grid;justify-items:start;font-size:14px}.chapter b{font-family:var(--head);font-weight:800}
+.lesson.lesson .link{min-height:32px;padding:4px 0;font-size:14px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.ask{font:900 19px/1.22 var(--head);overflow-wrap:break-word}
+.turn{font:900 19px/1.2 var(--head)}
+.steps{display:grid;grid-template-columns:repeat(var(--parts),1fr);gap:7px 4px;font:900 15px/1.2 var(--head)}
+.steps i{display:block;height:5px;border-radius:3px;background:var(--line)}
+.steps [data-s=done] i{background:var(--fg)}.steps [data-s=now] i{background:var(--yellow)}
+.name{grid-column:1/-1}
+.now{margin:0 -6px!important;padding:4px 6px!important;border-radius:6px;font-size:16px;font-weight:600;line-height:1.42}
+.host{display:grid;grid-template-columns:28px minmax(0,1fr);gap:9px;align-items:start;margin:0 -6px;padding:8px 6px;border-radius:10px;font-size:14px}
+.host svg:first-child{width:28px;height:28px}.host p{font-weight:600}
+.host .mark{display:inline-block;margin-right:5px;vertical-align:-1px}
+.host[data-tone=good]{background:var(--good-bg);color:var(--good)}.host[data-tone=bad]{background:var(--bad-bg);color:var(--bad)}
+.alert{display:grid;gap:8px;justify-items:start;margin:0 -6px;padding:8px;border-radius:10px;background:var(--bad-bg);color:var(--bad);font-size:14px;font-weight:600}
+.mark{width:14px;height:14px;flex:none}
+.acts{display:grid;gap:8px}
+.lesson.lesson .acts button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:9px 12px;text-align:left;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);font-size:15px;font-weight:600;line-height:1.25}
+.lesson.lesson .acts button:hover:not(:disabled){border-color:var(--fg)}
+.lesson.lesson .acts button:active:not(:disabled){transform:translateY(1px)}
+.lesson.lesson .acts button:disabled:not([data-state]){border-style:dashed;background:none}
+.lesson.lesson .acts [data-state=picked],.lesson.lesson .acts [data-state=done]{border-color:var(--yellow)}
+.lesson.lesson .acts [data-state=bad]{border-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
+.lesson.lesson .acts [data-state=good]{border-color:var(--good);background:var(--good-bg);color:var(--good)}
+.acts small{display:block;margin-top:2px;font-size:13px;font-weight:500}
+.acts[data-pad]{grid-template-columns:1fr 1fr}
+.lesson.lesson .acts [data-state=held]{border-color:var(--yellow);background:var(--yellow);color:var(--night)}
+.lesson.lesson .acts button:has(.level){position:relative;overflow:hidden}
+.level{position:absolute;left:0;bottom:0;height:5px;background:var(--yellow)}.acts [data-state=held] .level{background:var(--night)}
+.meter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 8px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600}
+.meter b{font:900 15px/1.2 var(--head);white-space:nowrap}
+.meter>i{grid-column:1/-1;display:flex;height:9px;border-radius:5px;background:var(--line);overflow:hidden}.meter>i i{height:100%}
+.meter small{grid-column:1/-1;font-size:12.5px;font-weight:600}
+.beats{display:flex;gap:6px}.beats i{flex:1;height:6px;border-radius:3px;background:var(--line)}.beats [data-on]{background:var(--yellow)}
+.notes{margin:0 -6px;padding:4px 6px;border-radius:8px}
+.notes h3,.key h3,.findings h3{font:800 15px/1.3 var(--head)}.notes h3,.key h3{margin:0 0 6px}
+.notes table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.3}
+.notes tr{border-top:1px solid var(--line)}
+.notes :is(th,td){padding:6px 0 6px 6px;text-align:left;vertical-align:top;font-weight:700}
+.notes tbody th{padding-left:0;font-weight:500}.notes tbody:last-child tr:last-child{border-bottom:1px solid var(--line)}
+.notes [data-empty] td{font-weight:500}
+/* Numbers to compare stand in columns, with what happened on a line of its own below them. */
+.notes [data-columns] tr{display:grid;grid-template-columns:minmax(0,1fr) 36px 36px;column-gap:4px;padding:5px 0}
+.notes [data-columns] :is(th,td){padding:0}.notes [data-columns] :is(td,thead th){text-align:right;white-space:nowrap}
+.notes [data-columns] .detail{grid-column:1/-1;white-space:normal;text-align:left;font-size:13px;font-weight:500}
+.notes [data-columns] [data-empty] td{grid-column:2/-1}
+.notes [data-columns] thead tr{border:0;padding:0 0 3px}.notes thead th{font-size:13px}
+.notes thead i{display:inline-block;width:8px;height:8px;margin-right:3px;border-radius:50%}
+.key ul{display:grid;gap:5px;font-size:14px}.key li{display:flex;align-items:center;gap:9px}.key svg{width:22px;height:20px;flex:none}
+.quiet{font-size:14px}
+.nav,.tools{flex:none;display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line)}
+.lesson.lesson .nav button{flex:1;min-height:48px;padding:0 6px;border:1.5px solid var(--line);border-radius:12px;font:800 15px/1.1 var(--head)}
+.lesson.lesson .nav .go,.lesson.lesson .nav .help{flex:1.7;border-color:var(--purple);background:var(--purple);color:var(--white)}
+.lesson.lesson .nav .go:hover:not(:disabled){background:var(--purple-deep)}
+.lesson.lesson .nav .help{border-color:var(--yellow);background:var(--yellow);color:var(--night)}
+.lesson.lesson .nav button:disabled{border:1.5px dashed var(--line);background:none;color:var(--fg)}
+.tools{flex-wrap:wrap;justify-content:space-between;gap:0 10px;font-size:12.5px;font-weight:600}
+.lesson.lesson .tools button{min-height:40px;padding:4px 0;white-space:nowrap}.lesson.lesson .tools button:hover{text-decoration:underline}
+.tools[data-asking]{gap:4px 12px}.tools[data-asking] span{flex:1 0 100%;font-size:14px}
+.lesson.lesson .tools .danger{color:var(--bad);text-decoration:underline;text-underline-offset:3px}
+.lesson.lesson .fold{flex:none;min-height:40px;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+.lesson.lesson .fold:hover{background:var(--soft)}
+.stops{display:grid;gap:1px;margin:0 -6px!important;font-size:13.5px;line-height:1.25}
+.lesson.lesson .stops button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:6px;min-height:34px;padding:4px 6px;border-radius:6px;text-align:left}
+.lesson.lesson .stops button:hover:not(:disabled){background:var(--soft)}
+.lesson.lesson .stops [aria-current]{background:var(--yellow);color:var(--night);font-weight:700}
+.findings{display:grid;gap:8px;justify-items:start;font-size:14px;line-height:1.35}
+.pager{display:flex;align-items:center;gap:8px}.pager h3{font:800 15px/1.2 var(--head)}
+.findings ul{display:grid;gap:7px}.findings li{padding-left:10px;border-left:3px solid var(--yellow)}
+.lesson.lesson .chip{flex:none;min-height:34px;padding:0 13px;border:1.5px solid var(--line);border-radius:99px;font-size:13px;font-weight:600}
+.lesson.lesson .chip:disabled{border-style:dashed}
+.lesson.lesson .note{position:absolute;z-index:2;top:var(--margin);left:50%;width:max-content;max-width:var(--pop);padding:8px 18px;border:1px solid var(--rim);border-radius:14px;background:rgba(var(--tint),.5);font:800 19px/1.28 var(--head);text-align:center;transform:translate(-50%,0)}
+/* The pop-up never takes a press meant for the scene. */
+.lesson.lesson .guide{display:grid;pointer-events:none;border:2px solid var(--yellow);animation:arrive .3s ease-out}
+.guide b{font-weight:900}.guide span{font-size:15px;font-weight:700}
+@keyframes arrive{from{opacity:0;transform:translate(-50%,-14px)}60%{transform:translate(-50%,0) scale(1.05)}}
+.lesson.lesson .nav [data-call]{outline:3px solid var(--yellow);outline-offset:2px;animation:call 1.4s ease-in-out infinite}
+.lesson.lesson .acts[data-call] button:not([data-state]){border-color:var(--yellow)}
+@keyframes call{50%{outline-color:transparent}}
+
+/* Long words are set a little smaller; nothing scrolls. */
+.fill[data-fit='1']{gap:9px;padding-block:11px 8px}.fill[data-fit='1'] :is(.ask,.turn){font-size:17px}.fill[data-fit='1'] .now{font-size:15px;line-height:1.35}
+.fill:is([data-fit='2'],[data-fit='3'],[data-fit='4']){gap:7px;padding-block:9px 6px}
+.fill:is([data-fit='2'],[data-fit='3'],[data-fit='4']) :is(.ask,.turn){font-size:16px;line-height:1.15}
+.fill:is([data-fit='2'],[data-fit='3'],[data-fit='4']) .now{font-size:14px;line-height:1.32}
+.fill:is([data-fit='2'],[data-fit='3'],[data-fit='4']) :is(.host,.notes table,.key ul,.findings){font-size:13px;line-height:1.3}
+.fill:is([data-fit='2'],[data-fit='3'],[data-fit='4']) .host{padding-block:5px}
+.lesson.lesson .fill:is([data-fit='2'],[data-fit='3'],[data-fit='4']) .acts button{min-height:44px;padding-block:5px;font-size:14px}
+.fill:is([data-fit='3'],[data-fit='4']) .notes :is(th,td){padding-block:3px}
+.fill:is([data-fit='3'],[data-fit='4']) .chapter b{display:none}
+/* Only for very large text settings. */
+.fill[data-fit='4']{overflow-y:auto}
+
+/* ---- one slim bar: as tall as its words need, up to --side. It keeps room for three lines, so that Go on stays where it is. */
+.bar{position:absolute;left:var(--margin);right:var(--margin);bottom:var(--margin);min-height:min(var(--least),var(--side));max-height:var(--side);--least:122px;padding:10px 12px;border-radius:18px;display:grid;gap:6px 14px;
+  grid-template:'head acts nav' 34px 'voice acts nav' minmax(0,1fr) / minmax(0,1fr) minmax(0,1.2fr) 152px}
+.head{grid-area:head;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.head .chip{margin-left:auto}.bar .steps{flex:none;grid-template-columns:repeat(var(--parts),16px) auto;align-items:center;gap:4px;font-size:14px}.bar .name{grid-column:auto;padding-left:5px;white-space:nowrap}
+.bar .meter{flex:1 1 90px;max-width:200px;gap:2px;padding:0;border:0}.bar .meter :is(span,small){display:none}.bar .meter b{grid-column:1/-1;font-size:13px}.bar .meter>i{height:6px}
+.voice{grid-area:voice;min-height:0;overflow:hidden;font-size:15px;font-weight:600;line-height:1.38}
+.voice .host{grid-template-columns:24px minmax(0,1fr);gap:8px;margin:0;padding:0;background:none!important;font-size:inherit}.voice .host svg:first-child{width:24px;height:24px}
+.voice>*+*{margin-top:6px!important}
+.voice .alert{margin:0;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.bar .acts{grid-area:acts;align-self:center;display:flex;align-items:stretch;gap:6px}
+.lesson.lesson .bar .acts button{position:relative;flex:1 1 0;min-height:48px;padding:6px 10px;font-size:14.5px;line-height:1.2}
+.lesson.lesson .bar .acts button:has(.mark){padding-right:22px}
+.bar .acts .mark{position:absolute;top:7px;right:7px;width:12px;height:12px}
+.bar[data-many] .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.lesson.lesson .bar[data-many] .acts button{padding:5px 8px;font-size:13.5px}
+.numbers{grid-area:acts;display:grid;align-content:center;gap:4px;font-size:14px}.numbers li{display:flex;gap:10px}.numbers span{flex:1}.numbers b{white-space:nowrap}
+.numbers i{display:inline-block;width:8px;height:8px;margin-right:4px;border-radius:50%}
+.bar .nav{grid-area:nav;align-self:center;align-items:stretch;gap:6px;padding:0;border:0}
+.lesson.lesson .bar .nav button{min-height:48px}
+.bar[data-acts='0']{grid-template-columns:minmax(0,1fr) 0 152px}.bar[data-acts='1']{grid-template-columns:minmax(0,1fr) 132px 152px}
+.bar .ask{font-size:16px}
+.bar:not([data-view=lesson]){grid-template:'head' 34px 'extra' minmax(0,1fr) 'tools' auto / minmax(0,1fr)}
+.extra,.found{grid-area:extra;min-height:0;overflow:hidden}
+.found{grid-row:2/4}
+.extra{display:flex;flex-wrap:wrap;align-content:start;gap:6px 22px}
+.bar .notes{flex:3 1 260px;margin:0;padding:0}
+.bar .notes tbody{display:flex;flex-wrap:wrap;gap:2px 16px}.bar .notes tr{display:block;flex:1 1 90px;border:0!important}.bar .notes :is(th,td){display:block;padding:0;font-size:13px;width:auto!important;text-align:left!important}
+.bar .notes thead{display:none}
+.bar .notes [data-columns] tr{display:block;padding:0}.bar .notes [data-columns] td{display:inline-block;margin-right:8px}
+.bar .notes [data-columns] td[data-name]:before{content:attr(data-name) ' '}
+.bar .notes [data-empty] td:before{content:''!important}
+.bar .key{flex:1 1 200px}.bar .key ul{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px}.bar .key li{gap:5px}
+.toolrow{grid-area:tools;display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--line)}
+.toolrow .link{flex:none}.toolrow .tools{padding:0;border:0;gap:0 18px;font-size:13px}
+.lesson.lesson .toolrow .tools button,.lesson.lesson .toolrow .link{min-height:36px}
+.toolrow .tools[data-asking] span{flex:none}
+.bar .findings{gap:4px;font-size:13.5px}.bar .findings ul{grid-template-columns:1fr 1fr;gap:4px 18px}
+.voice[data-fit='1']{font-size:14px;line-height:1.35}.voice[data-fit='2']{font-size:13.5px;line-height:1.3}
+.voice:is([data-fit='3'],[data-fit='4']){font-size:13px;line-height:1.24}
+.voice[data-fit='4'],.extra[data-fit='4'],.found[data-fit='4']{overflow-y:auto}
+.extra:is([data-fit='2'],[data-fit='3'],[data-fit='4']) :is(th,td,ul){font-size:12px!important;line-height:1.2}
+.bar .extra:is([data-fit='2'],[data-fit='3'],[data-fit='4']) .notes [data-columns] :is(th,td){display:inline;margin-right:6px}
+.bar .extra:is([data-fit='2'],[data-fit='3'],[data-fit='4']) .notes [data-columns] tr{flex-basis:150px}
+.bar .extra:is([data-fit='2'],[data-fit='3'],[data-fit='4']) .notes [data-columns] .detail{display:block}
+.bar .extra:is([data-fit='2'],[data-fit='3'],[data-fit='4']){row-gap:3px}.bar .extra:is([data-fit='2'],[data-fit='3'],[data-fit='4']) :is(.notes,.key){flex-basis:100%}
+.found:is([data-fit='1'],[data-fit='2'],[data-fit='3'],[data-fit='4']) .findings{font-size:12.5px;line-height:1.25}
+
+.lesson[data-kind=phone] .bar{--least:184px;gap:6px 8px;padding:8px 10px;grid-template:'head go' 40px 'voice voice' minmax(0,1fr) 'acts acts' auto / minmax(0,1fr) 92px}
+.lesson[data-kind=phone] .head{gap:4px}
+.lesson[data-kind=phone] .steps{grid-template-columns:repeat(var(--parts),10px) auto;gap:3px;font-size:13.5px}
+.lesson.lesson[data-kind=phone] .chip{padding:0 10px}
+.lesson.lesson[data-kind=phone] .note{padding:5px 14px;font-size:15px}.lesson[data-kind=phone] .guide span{font-size:13px}
+.lesson[data-kind=phone] .bar[data-view=lesson] .nav{grid-area:go}.lesson[data-kind=phone] .bar[data-view=lesson] .nav button:first-child:not(:last-child){display:none}
+.lesson.lesson[data-kind=phone] .bar .nav button{min-height:40px;font-size:14px}
+.lesson.lesson[data-kind=phone] .acts button{min-height:52px;padding:5px 7px;font-size:13.5px}
+.lesson[data-kind=phone] .bar .acts:empty{display:none}
+.lesson[data-kind=phone] .bar:not([data-view=lesson]){grid-template:'head' auto 'extra' minmax(0,1fr) 'tools' auto / minmax(0,1fr)}
+.lesson[data-kind=phone] .bar .ask{font-size:15px}
+.lesson[data-kind=phone] .toolrow{flex-wrap:wrap;gap:0 12px}
+.lesson[data-kind=phone] .findings ul{grid-template-columns:1fr}
+
+.lesson[data-kind=low] .bar{--least:92px;gap:2px 12px;padding:6px 10px;border-radius:14px;grid-template-rows:28px minmax(0,1fr)}
+.lesson[data-kind=low] .bar[data-view=lesson]{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 138px}
+.lesson[data-kind=low] .bar[data-acts='0']{grid-template-columns:minmax(0,1fr) 0 138px}.lesson[data-kind=low] .bar[data-acts='1']{grid-template-columns:minmax(0,1fr) 130px 138px}
+.lesson[data-kind=low] .voice[data-fit='0']{font-size:14px;line-height:1.3}
+.lesson.lesson[data-kind=low] .chip{min-height:28px}
+/* A lying phone has room for one line; what to press next has a yellow edge there too. */
+.lesson.lesson[data-kind=low] .note{padding:4px 14px;font-size:14px}.lesson[data-kind=low] .guide span{display:none}
+.lesson.lesson[data-kind=low] .bar .acts button{min-height:44px;padding:4px 7px;font-size:13px}
+.lesson.lesson[data-kind=low] .bar .nav button{min-height:44px;font-size:13.5px}
+.lesson[data-kind=low] .bar:not([data-view=lesson]){grid-template:'head tools' 28px 'extra tools' minmax(0,1fr) / minmax(0,1fr) 158px}
+.lesson[data-kind=low] .found{grid-area:2/1/3/3}.lesson[data-kind=low] .bar[data-view=stops] .head{grid-column:1/3}
+.lesson[data-kind=low] .bar .ask{font-size:14px;line-height:1.1}
+.lesson[data-kind=low] .numbers{font-size:13px;gap:2px}
+.lesson[data-kind=low] .extra{gap:3px 10px}.lesson[data-kind=low] .bar .notes tbody{column-gap:10px}.lesson[data-kind=low] .bar .key{flex:1 1 100%}.lesson[data-kind=low] .bar .notes{flex:1 1 100%}
+.lesson[data-kind=low] .toolrow{border-top:0;border-left:1px solid var(--line);padding-left:12px;display:flex;flex-wrap:wrap;align-content:center;gap:0 14px}
+.lesson[data-kind=low] .toolrow .tools{gap:0 14px;justify-content:flex-start}
+.lesson.lesson[data-kind=low] .toolrow :is(.tools button,.link){min-height:26px;padding:0}
+/* Two columns, so that Sound and Enter VR fit too. */
+.lesson[data-kind=low] .toolrow:not(:has([data-asking])){display:grid;grid-template-columns:auto auto;justify-content:space-between;justify-items:start;gap:0 8px}
+.lesson[data-kind=low] .toolrow .tools:not([data-asking]){display:contents}
+.lesson.lesson[data-kind=phone] .bar[data-many] .acts button{min-height:44px;padding:4px 7px;font-size:13px;line-height:1.15}
+.lesson.lesson[data-kind=low] .bar[data-many] .acts{gap:4px}.lesson.lesson[data-kind=low] .bar[data-many] .acts button{min-height:0;padding:2px 7px;font-size:12.5px;line-height:1.1}
+.lesson.lesson .bar[data-many] .acts small{margin:0;font-size:12px;white-space:nowrap;letter-spacing:-.03em}
+@media (prefers-reduced-motion:reduce){.lesson.lesson :is(.guide,.nav [data-call]){animation:none}.lesson.lesson .acts button:active:not(:disabled){transform:none}}
