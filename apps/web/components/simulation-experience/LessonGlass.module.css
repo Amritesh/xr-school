@@ -205,3 +205,39 @@
 .lesson.lesson[data-kind] .bar .acts button:has(.level){padding-bottom:7px}
 .lesson.lesson .bar[data-many] .acts small{margin:0;font-size:12px;white-space:nowrap;letter-spacing:-.03em}
 @media (prefers-reduced-motion:reduce){.lesson.lesson :is(.guide,.nav [data-call]){animation:none}.lesson.lesson .acts button:active:not(:disabled){transform:none}}
+
+/* ---- one side, one glow (`guided`): the left card holds the whole task, and one thing at a time has the bright border. */
+.lesson[data-guided] .right{width:var(--right);max-height:var(--right-tall)}
+.lesson.lesson[data-guided][data-kind=cards] .note{left:var(--middle);padding:9px 20px;font-size:21px;line-height:1.25}
+.lesson[data-guided][data-kind=cards] .guide span{font-size:16px}
+.lesson.lesson[data-guided] [data-panel][data-lead]{border-color:var(--yellow);background:rgba(var(--tint),.72)}
+/* Quiet, but never faint: all of it can still be read and pressed. */
+.lesson.lesson[data-guided] [data-quiet]{border-color:rgba(255,255,255,.2);background:rgba(20,34,36,.44);-webkit-backdrop-filter:blur(6px) brightness(var(--dim)) saturate(.45);backdrop-filter:blur(6px) brightness(var(--dim)) saturate(.45)}
+.lesson.lesson[data-guided] .guide[data-quiet]{border-width:1px;font-size:17px}.lesson[data-guided] .guide[data-quiet] span{display:none}
+.lesson.lesson[data-guided] [data-lead]{box-shadow:0 0 0 3px var(--yellow),0 0 16px 2px rgba(255,195,0,.5)}
+.lesson[data-guided][data-pulse=a] [data-lead]{animation:lead-a var(--beat) ease-in-out var(--beats)}
+.lesson[data-guided][data-pulse=b] [data-lead]{animation:lead-b var(--beat) ease-in-out var(--beats)}
+.lesson.lesson[data-guided][data-pulse=a] .guide[data-lead]{animation:arrive .3s ease-out,lead-a var(--beat) ease-in-out var(--beats)}
+.lesson.lesson[data-guided][data-pulse=b] .guide[data-lead]{animation:lead-b var(--beat) ease-in-out var(--beats)}
+@keyframes lead-a{50%{box-shadow:0 0 0 6px var(--yellow),0 0 34px 10px rgba(255,195,0,.75)}}
+@keyframes lead-b{50%{box-shadow:0 0 0 6px var(--yellow),0 0 34px 10px rgba(255,195,0,.75)}}
+.lesson.lesson[data-guided] .nav button svg{width:16px;height:14px;margin-left:7px;vertical-align:-1px}
+.lesson.lesson[data-guided] .nav [data-lead]{border-color:var(--white)}
+.lesson.lesson[data-guided] .acts[data-call] button:not([data-state]){border-color:rgba(255,255,255,.6)}
+.about{font:700 15px/1.3 var(--head)}
+.lesson[data-guided] .card .now{font:800 18px/1.36 var(--head)}
+.lesson[data-guided] .card .host{font-size:15px}
+.lesson[data-guided] .host p .mark{width:14px;height:14px}
+.foot{flex:none;display:flex;justify-content:space-between;gap:10px;padding:0 14px;border-top:1px solid var(--line);font-size:14px;font-weight:600}
+.lesson.lesson .foot button{min-height:40px;white-space:nowrap}.lesson.lesson .foot button:hover{text-decoration:underline}
+.lesson[data-guided] .left .fill[data-fit='1'] .now{font-size:17px;line-height:1.3}
+.lesson[data-guided] .left .fill:is([data-fit='2'],[data-fit='3'],[data-fit='4']) .now{font-size:16px;line-height:1.26}
+.lesson[data-guided] .left .fill:is([data-fit='2'],[data-fit='3'],[data-fit='4']) .about{font-size:14px}
+.lesson[data-guided] .left .fill:is([data-fit='2'],[data-fit='3'],[data-fit='4']) .name{display:none}
+.lesson[data-guided] .left .fill:is([data-fit='2'],[data-fit='3'],[data-fit='4']) .acts{grid-template-columns:1fr 1fr;gap:6px}
+.lesson[data-guided] .left .fill:is([data-fit='3'],[data-fit='4']) .about{display:none}
+.lesson[data-guided] .left .fill:is([data-fit='3'],[data-fit='4']) .now{font-size:15px}
+.lesson[data-guided] .left .fill:is([data-fit='3'],[data-fit='4']) .host{font-size:13px;line-height:1.22}
+/* In a short window the buttons stand side by side from the start, so that a reply never moves them. */
+@media (max-height:640px){.lesson[data-guided][data-kind=cards] [data-more] :is(.acts,.steps,.about){display:none}.lesson[data-guided][data-kind=cards] .left .acts{grid-template-columns:1fr 1fr;gap:6px}.lesson.lesson[data-guided][data-kind=cards] .nav button{min-height:44px}.lesson[data-guided][data-kind=cards] .nav{padding-block:8px}.lesson.lesson[data-guided] .foot button{min-height:34px}}
+@media (prefers-reduced-motion:reduce){.lesson.lesson[data-guided] [data-lead],.lesson.lesson[data-guided][data-pulse] .guide[data-lead]{animation:none}}

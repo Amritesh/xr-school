@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barWords, fitWork, frameFor, MOST_COVERED, noteWords, POP, shortly, type Seen } from '../../apps/web/lib/lesson-layout/lessonLayout';
+import { barWords, fitWork, frameFor, hasRecord, leadOf, MOST_COVERED, noteWords, POP, shortly, type Seen } from '../../apps/web/lib/lesson-layout/lessonLayout';
 
 describe('the shared lesson layout', () => {
   it('never lets the panels cover more than 30% of any window, and always leaves a clear part', () => {
@@ -45,5 +45,33 @@ describe('the shared lesson layout', () => {
   it('shortens what is said to whole sentences', () => {
     expect(shortly('Yes. The light bounced. Now look at the long white line that goes all the way to Pixi.')).toBe('Yes. The light bounced.');
     expect(noteWords({ label: 'Near', values: ['60°', '60°'], detail: 'Over Pixi' }, [{ name: 'In', colour: '' }, { name: 'Out', colour: '' }])).toBe('Near: in 60°, out 60°. Over Pixi');
+  });
+});
+
+describe('a guided lesson', () => {
+  const next = { label: 'Go on', on: true };
+  it('has one thing that leads', () => {
+    expect(leadOf({ kind: 'do', settled: false, next }, false)).toBe('pop');
+    expect(leadOf({ kind: 'do', settled: true, next }, false)).toBe('next');
+    expect(leadOf({ kind: 'choice', settled: false, next }, true)).toBe('card');
+    expect(leadOf({ kind: 'choice', settled: true, next }, false)).toBe('next');
+    expect([false, true].map(read => leadOf({ kind: 'watch', settled: false, next }, read))).toEqual(['card', 'next']);
+    expect(leadOf({ kind: 'done', settled: false, next }, false)).toBe('next');
+    expect(leadOf({ kind: 'end', settled: false }, false)).toBe('card');
+  });
+  it('keeps both cards and the pop-up under the limit, and changes nothing for other chapters', () => {
+    for (const [w, h] of [[1440, 860], [1280, 720], [1100, 700], [1671, 467], [1920, 1080], [2560, 1200]] as const) {
+      const { kind, size, tall, right, clear, middle, pop } = frameFor(w, h, true);
+      expect(kind).toBe('cards');
+      expect((size * tall + right.size * right.tall + pop * 78) / (w * h)).toBeLessThanOrEqual(MOST_COVERED);
+      expect(right.tall, `${w}x${h}`).toBeGreaterThan(200);
+      expect(middle).toBe((clear.left + clear.right) / 2);
+    }
+    expect(frameFor(390, 844, true)).toEqual(frameFor(390, 844));
+  });
+  it('has a right side only once there is something to look back at', () => {
+    expect(hasRecord({ notes: null, markers: [] })).toBe(false);
+    expect(hasRecord({ notes: { rows: [{ label: 'Petals', values: [] }] }, markers: [] })).toBe(false);
+    expect(hasRecord({ notes: { rows: [{ label: 'Petals', values: ['Call visitors'] }] }, markers: [] })).toBe(true);
   });
 });

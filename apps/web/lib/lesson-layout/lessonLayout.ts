@@ -75,6 +75,15 @@ export interface LessonLayout {
   readonly pad?: boolean;
   readonly beat?: { readonly now: number; readonly of: number };
   readonly settled: boolean;
+  /** An explanation that goes on by itself: then no button asks to be pressed. */
+  readonly plays?: boolean;
+  /**
+   * Opt in to the two rules "one side, one glow": the left card holds the whole task and the right one only things to look
+   * back at, and at any moment one thing leads, with the only bright border. Left out, a chapter looks as it always did.
+   */
+  readonly guided?: boolean;
+  /** For `guided`: what a hands-on step is to find out, as a question. The card asks this, and the pop-up alone says what to do. */
+  readonly aim?: string;
   readonly notes: LessonNotes | null;
   readonly markers: readonly LessonMarker[];
   readonly back: boolean;
@@ -92,6 +101,10 @@ export interface Frame {
   readonly tall: number;
   /** The widest the pop-up may be. */
   readonly pop: number;
+  /** The right card, which is smaller when the left one holds the whole task. */
+  readonly right: { readonly size: number; readonly tall: number };
+  /** Where the middle of the pop-up is. */
+  readonly middle: number;
   /** What the panels never cover. */
   readonly clear: Area;
 }
@@ -101,22 +114,34 @@ export const MOST_COVERED = 0.3;
 export const POP = { cards: [420, 68], bar: [400, 64], phone: [350, 54], low: [330, 32] } as const;
 const between = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
+/** The pop-up of a guided lesson says what to do on its own, so its words are larger. */
+export const GUIDED_POP = [460, 78] as const;
+
 /** Which layout a lesson of this size gets, and what stays clear. Fixed for a size, so nothing jumps as words change. */
-export function frameFor(width: number, height: number): Frame {
+export function frameFor(width: number, height: number, guided = false): Frame {
   const kind = width >= 1100 && width / height > 1.4 ? 'cards' : height <= 480 ? 'low' : width < 700 ? 'phone' : 'bar';
   const pop = Math.min(POP[kind][0], width - 24);
   /** What is left for the cards or the bar, a little under the limit. */
   const room = width * height * (MOST_COVERED - 0.004) - pop * POP[kind][1];
+  if (kind === 'cards' && guided) {
+    const [size, side, margin] = [Math.round(between(width * 0.18, 232, 300)), Math.round(between(width * 0.125, 176, 210)), 12];
+    const [widest, highest] = GUIDED_POP;
+    const left = width * height * (MOST_COVERED - 0.004) - widest * highest;
+    const tall = Math.floor(Math.min(height - margin * 2, (left * 0.76) / size));
+    const clear = { left: size + margin * 2, right: width - side - margin * 2, top: margin + highest + 10, bottom: height - margin };
+    return { kind, size, margin, pop: widest, tall, right: { size: side, tall: Math.floor(Math.min(height - margin * 2, (left - tall * size) / side)) }, middle: (clear.left + clear.right) / 2, clear };
+  }
   if (kind === 'cards') {
     const [size, margin] = [Math.round(between(width * 0.142, 184, 236)), 12];
+    const tall = Math.floor(Math.min(height - margin * 2, room / (size * 2)));
     return {
-      kind, size, margin, pop, tall: Math.floor(Math.min(height - margin * 2, room / (size * 2))),
+      kind, size, margin, pop, tall, right: { size, tall }, middle: width / 2,
       clear: { left: size + margin * 2, right: width - size - margin * 2, top: margin + POP.cards[1] + 10, bottom: height - margin },
     };
   }
   const [most, margin] = ({ low: [116, 6], phone: [246, 8], bar: [160, 8] } as const)[kind];
   const size = Math.floor(Math.min(most, room / (width - margin * 2)));
-  return { kind, size, margin, pop, tall: size, clear: { left: margin, right: width - margin, top: margin * 2 + POP[kind][1], bottom: height - size - margin * 2 } };
+  return { kind, size, margin, pop, tall: size, right: { size, tall: size }, middle: width / 2, clear: { left: margin, right: width - margin, top: margin * 2 + POP[kind][1], bottom: height - size - margin * 2 } };
 }
 
 /** A place seen by a camera: how far right and up, for each metre ahead. */
@@ -161,6 +186,24 @@ export function notesSaid({ columns, rows }: LessonNotes): string {
   const small = (words: string) => (/^[A-Z][a-z]/.test(words) || /^A /.test(words) ? words[0]!.toLowerCase() + words.slice(1) : words);
   return rows.map(({ label, values }) => `${label}: ${values.length === 0 ? 'not yet' : values.map((value, i) => (columns?.[i] ? `${columns[i]!.name.toLowerCase()} ${value}` : small(value))).join(', ')}.`).join(' ');
 }
+/** What leads now in a guided lesson: the pop-up over the scene, the card (or bar) with the words, or the button that goes on. */
+export type Lead = 'pop' | 'card' | 'next';
+/** `read` once the child has had time to read the words of a reason. */
+export function leadOf({ kind, settled, next, plays }: Pick<LessonLayout, 'kind' | 'settled' | 'next' | 'plays'>, read: boolean): Lead {
+  if (!next || kind === 'end') return 'card';
+  if (settled || kind === 'done') return 'next';
+  if (kind === 'do') return 'pop';
+  return kind === 'watch' && read && !plays ? 'next' : 'card';
+}
+/** How long a child needs to read this, in milliseconds. */
+export const readingMs = (words: string) => Math.max(2500, words.split(/\s+/).length * 330);
+/** The pop-up is there to say what to do by hand. Once that is done it stays, quietly, to send the child to Go on. */
+export const popShown = ({ kind, guided }: Pick<LessonLayout, 'kind' | 'guided'>) => !guided || kind === 'do';
+/** The right side of a guided lesson is there only once it has something to look back at. */
+export const hasRecord = ({ notes, meter, markers }: Pick<LessonLayout, 'notes' | 'meter' | 'markers'>) => Boolean(meter) || markers.length > 0 || Boolean(notes?.rows.some(({ values }) => values.length > 0));
+/** The glow: a soft beat of this many seconds, a few times, and again when nothing has been done for a while. */
+export const GLOW = { beat: 1.5, beats: 3, idle: 8 } as const;
+
 /** The words on the bar. */
 export const barWords = ({ compare, notes, settled, barInstruction, instruction }: Pick<LessonLayout, 'compare' | 'notes' | 'settled' | 'barInstruction' | 'instruction'>): string =>
   (compare && notes && !settled ? `${notesSaid(notes)} ${compare}` : barInstruction ?? instruction);

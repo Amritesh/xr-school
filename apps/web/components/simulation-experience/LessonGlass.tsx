@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { barWords, frameFor, notesSaid, noteWords, shortly, unitOf, type Area, type LessonChoice, type LessonLayout, type LessonMarker, type LessonNotes } from '@/lib/lesson-layout/lessonLayout';
+import { barWords, frameFor, GLOW, hasRecord, leadOf, notesSaid, popShown, readingMs, type Lead, noteWords, shortly, unitOf, type Area, type LessonChoice, type LessonLayout, type LessonMarker, type LessonNotes } from '@/lib/lesson-layout/lessonLayout';
 import { setLessonAudioSettings } from '@/lib/lessonAudioSettings';
 import { useLessonAudioSettings } from '../simulations/shared/LessonNarrationControls';
 import { ACCEPTANCE_HOOKS } from './acceptanceHooks';
@@ -43,7 +43,12 @@ export default function LessonGlass(props: LessonGlassProps) {
   const [again, setAgain] = useState(false);
   /** Repeat makes the pop-up come in once more. */
   const [calls, setCalls] = useState(0);
-  const frame = size && frameFor(...size);
+  const guided = layout.guided === true;
+  const frame = size && frameFor(...size, guided);
+  const leads = useLead(layout);
+  // On a small screen what is behind More takes the place of Go on, so then the bar leads.
+  const lead = leads === 'next' && view !== 'lesson' && frame && frame.kind !== 'cards' ? 'card' : leads;
+  const pulse = usePulse(lead, `${layout.step} ${layout.guide.now} ${layout.instruction}`);
 
   useLayoutEffect(() => {
     const box = root.current!;
@@ -53,23 +58,24 @@ export default function LessonGlass(props: LessonGlassProps) {
     measure();
     return () => watch.disconnect();
   }, []);
-  useEffect(() => { if (size) onClearArea?.(frameFor(...size).clear, ...size); }, [size, onClearArea]);
+  useEffect(() => { if (size) onClearArea?.(frameFor(...size, guided).clear, ...size); }, [size, guided, onClearArea]);
 
   // Hands-on steps fold the cards; when there is something to read they open.
   const { step, kind, host } = layout;
+  const compares = Boolean(layout.compare);
   useLayoutEffect(() => {
-    setFolded({ left: kind === 'do', right: kind === 'do' });
+    setFolded(guided ? { left: true, right: !compares } : { left: kind === 'do', right: kind === 'do' });
     setView('lesson');
     setStopShown(null);
     setAsking(false);
-  }, [step, kind]);
+  }, [step, kind, guided, compares]);
   // A result must stay in view until the child goes on, so the notes open by themselves.
   const { settled } = layout;
   useLayoutEffect(() => { if (settled && kind === 'do') setFolded(now => ({ ...now, right: false })); }, [settled, step, kind]);
   useLayoutEffect(() => { setAgain(false); }, [step, host.words]);
 
   const cards = frame?.kind === 'cards';
-  const { note, noteRef, show, clear } = usePop(root, cards === true);
+  const { note, noteRef, show, clear } = usePop(root, cards === true, guided);
   const latest = layout.notes?.rows.filter(({ values }) => values.length > 0) ?? [];
   const noteKey = latest.map(row => noteWords(row, layout.notes?.columns));
   const before = useRef({ step: '', host: '', notes: [] as readonly string[] });
@@ -79,11 +85,13 @@ export default function LessonGlass(props: LessonGlassProps) {
     before.current = { step, host: host.words, notes: noteKey };
     // What was found, or a hint, passes over the pop-up and goes to its card; then the pop-up is back.
     if (was.step !== step) clear();
+    else if (guided && (kind !== 'do' || layout.settled)) clear(); // the words are in the card, beside what was pressed
     else if (host.said && was.host !== host.words) {
-      if (fresh && !layout.settled) show(fresh, 'notes');
+      if (guided) show(shortly(host.words), 'notes');
+      else if (fresh && !layout.settled) show(fresh, 'notes');
       else show(shortly(host.words), 'host');
     }
-  }, [step, host.words, host.said, layout.settled, noteKey, fresh, show, clear]);
+  }, [step, kind, guided, host.words, host.said, layout.settled, noteKey, fresh, show, clear]);
 
   useSnugFit(root);
 
@@ -105,10 +113,46 @@ export default function LessonGlass(props: LessonGlassProps) {
   const tucked = kind === 'done' && (frame?.kind === 'phone' || frame?.kind === 'low');
   // Numbers to compare must be in view while the words are about them.
   const numbers = layout.settled && kind === 'do' && layout.notes?.columns ? layout.notes : null;
-  const vars = frame ? { '--side': `${frame.size}px`, '--margin': `${frame.margin}px`, '--tall': `${frame.tall}px`, '--pop': `${frame.pop}px` } as CSSProperties : undefined;
+  const vars = frame ? { '--side': `${frame.size}px`, '--margin': `${frame.margin}px`, '--tall': `${frame.tall}px`, '--pop': `${frame.pop}px`, '--right': `${frame.right.size}px`, '--right-tall': `${frame.right.tall}px`, '--middle': `${frame.middle}px`, '--beat': `${GLOW.beat}s`, '--beats': GLOW.beats } as CSSProperties : undefined;
   return (
-    <div ref={root} className={styles.lesson} data-testid="lesson-glass" data-kind={frame?.kind} data-step={kind} data-tint={layout.tint} style={vars}>
-      {frame && cards && (
+    <div ref={root} className={styles.lesson} data-testid="lesson-glass" data-kind={frame?.kind} data-step={kind} data-tint={layout.tint} data-guided={guided || undefined} data-leads={lead ?? undefined} data-pulse={lead ? pulse : undefined} style={vars}>
+      {frame && cards && guided && (
+        <>
+          <aside className={`${styles.glass} ${styles.card} ${styles.left}`} aria-label="Your task" data-panel data-more={!folded.left || undefined} data-lead={lead === 'card' || undefined} data-quiet={lead === 'pop' || undefined}>
+            <div className={styles.fill} data-fit>
+              {view === 'stops' ? <><div className={styles.chapter}><b>{layout.chapter}</b>{stopsButton}</div>{stops}</> : (
+                <>
+                  {!folded.left && <div className={styles.chapter}><b>{layout.chapter}</b>{stopsButton}</div>}
+                  {/* By hand the card asks what to find out, and the pop-up alone says what to do. */}
+                  {kind === 'do' ? <h1 className={styles.ask}>{layout.aim ?? layout.question}</h1> : <><h1 className={styles.about}>{layout.question}</h1><Steps layout={layout} /></>}
+                  {(kind !== 'do' || !folded.left || again) && <p className={styles.now} aria-live="polite" data-testid={ACCEPTANCE_HOOKS.stageCue}>{kind === 'do' && layout.settled ? layout.question : layout.instruction}</p>}
+                  <Beats layout={layout} />
+                  {acts && <Choices layout={layout} onChoice={props.onChoice} noted={hasRecord(layout)} />}
+                  {says ?? ((host.said && (kind !== 'do' || layout.settled)) || !folded.left ? <Host layout={layout} /> : null)}
+                </>
+              )}
+            </div>
+            <Nav {...props} lead={lead} />
+            {!folded.left && tools}
+            <div className={styles.foot}>
+              {folded.left && <button type="button" onClick={repeat} data-testid={ACCEPTANCE_HOOKS.narrationReplay}>Repeat</button>}
+              {folded.left && props.onEnterVr && <button type="button" onClick={props.onEnterVr}>Enter VR</button>}
+              <button type="button" aria-expanded={!folded.left} onClick={() => { setView('lesson'); setFolded({ ...folded, left: !folded.left }); }}>{folded.left ? 'Show more' : 'Show less'}</button>
+            </div>
+          </aside>
+          {hasRecord(layout) && (
+            <aside className={`${styles.glass} ${styles.card} ${styles.right}`} aria-label="Look back" data-panel data-quiet>
+              {(layout.meter || !folded.right) && <div className={styles.fill} data-fit><Meter layout={layout} />{!folded.right && <><Notes layout={layout} titled /><Markers markers={layout.markers} titled /></>}</div>}
+              {(latest.length > 0 || layout.markers.length > 0) && (
+                <button type="button" className={styles.fold} aria-expanded={!folded.right} data-spot={folded.right ? 'notes' : undefined} onClick={() => setFolded({ ...folded, right: !folded.right })}>
+                  {!folded.right ? 'Fold' : latest.length > 0 ? `My notes (${latest.length} of ${layout.notes!.rows.length})` : 'Show more'}
+                </button>
+              )}
+            </aside>
+          )}
+        </>
+      )}
+      {frame && cards && !guided && (
         <>
           <aside className={`${styles.glass} ${styles.card} ${styles.left}`} aria-label="What to do" data-panel data-folded={folded.left || undefined}>
             <div className={styles.fill} data-fit>
@@ -142,16 +186,16 @@ export default function LessonGlass(props: LessonGlassProps) {
           </aside>
         </>
       )}
-      {/* One short pop-up is always there: what to do now, and how to go on. */}
-      {frame && (note
-        ? <button ref={noteRef} type="button" data-panel className={`${styles.glass} ${styles.note}`}>{note}</button>
+      {/* One short pop-up is always there: what to do now, and how to go on. A guided lesson shows it only for work by hand. */}
+      {frame && popShown(layout) && (note
+        ? <button ref={noteRef} type="button" data-panel data-lead={lead === 'pop' || undefined} data-testid="lesson-note" className={`${styles.glass} ${styles.note}`}>{note}</button>
         : (
-          <div key={`${layout.guide.now} ${calls}`} className={`${styles.glass} ${styles.note} ${styles.guide}`} data-panel data-testid="lesson-guide" role="status">
+          <div key={`${layout.guide.now} ${calls}`} className={`${styles.glass} ${styles.note} ${styles.guide}`} data-panel data-lead={lead === 'pop' || undefined} data-quiet={lead === 'next' || undefined} data-testid="lesson-guide" role="status">
             <b>{layout.guide.now}</b>{layout.guide.how && <span>{layout.guide.how}</span>}
           </div>
         ))}
       {frame && !cards && (
-        <section className={`${styles.glass} ${styles.bar}`} aria-label="Lesson" data-panel data-view={view} data-acts={numbers ? 'numbers' : acts && !tucked ? Math.min(2, layout.choices.length) : 0} data-many={layout.choices.length > 4 || undefined}>
+        <section className={`${styles.glass} ${styles.bar}`} aria-label="Lesson" data-panel data-lead={lead === 'card' || undefined} data-quiet={lead === 'pop' || undefined} data-view={view} data-acts={numbers ? 'numbers' : acts && !tucked ? Math.min(2, layout.choices.length) : 0} data-many={layout.choices.length > 4 || undefined}>
           {view === 'lesson' ? (
             <>
               <div className={styles.head}>
@@ -161,13 +205,13 @@ export default function LessonGlass(props: LessonGlassProps) {
               </div>
               <div className={styles.voice} data-fit aria-live="polite">
                 {says ?? (host.said && !again ? replying && frame.kind === 'low' ? <p data-testid={ACCEPTANCE_HOOKS.feedback}>{shortly(host.words, 0)} {notesSaid(layout.notes!)}</p> : <Host layout={replying && frame.kind !== 'bar' ? { ...layout, host: { ...host, words: shortly(host.words, 0) } } : layout} /> : null)}
-                {!alert && (!host.said || again || kind === 'done' || kind === 'end') && <p data-testid={ACCEPTANCE_HOOKS.stageCue}>{barWords(layout)}</p>}
+                {!alert && (!host.said || again || kind === 'done' || kind === 'end') && <p data-testid={ACCEPTANCE_HOOKS.stageCue}>{guided && kind === 'do' && !again ? layout.aim ?? layout.question : barWords(layout)}</p>}
                 {/* A reply to a wrong answer sends the child back to the notes, so they stay in view. A small screen has room for the first sentence of it. */}
                 {!alert && !again && replying && frame.kind !== 'low' && <p>{notesSaid(layout.notes!)}</p>}
               </div>
               {acts && !tucked && <Choices layout={layout} onChoice={props.onChoice} />}
               {numbers && <Numbers notes={numbers} />}
-              <Nav {...props} />
+              <Nav {...props} lead={lead} />
             </>
           ) : (
             <>
@@ -213,7 +257,7 @@ function Steps({ layout: { phases, phase, unit } }: { layout: LessonLayout }) {
   if (phases.length === 0) return null;
   return (
     <ol className={styles.steps} style={{ '--parts': phases.length } as CSSProperties} aria-label={`The parts of this ${unitOf({ unit }).toLowerCase()}`}>
-      {phases.map((name, i) => <li key={name} data-s={i < phase ? 'done' : i === phase ? 'now' : 'next'} aria-current={i === phase ? 'step' : undefined}><i role="img" aria-label={`${name}${i < phase ? ', done' : ''}`} /></li>)}
+      {phases.map((name, i) => <li key={i} data-s={i < phase ? 'done' : i === phase ? 'now' : 'next'} aria-current={i === phase ? 'step' : undefined}><i role="img" aria-label={`${name}${i < phase ? ', done' : ''}`} /></li>)}
       <li className={styles.name}>{phases[phase] ? `${phase + 1}. ${phases[phase]}` : 'Finished'}</li>
     </ol>
   );
@@ -297,11 +341,14 @@ function Markers({ markers, titled = false }: { markers: readonly LessonMarker[]
   );
 }
 
-function Nav({ layout: { back, next }, onBack, onNext, onHelp }: LessonGlassProps) {
+/** `lead` in a guided lesson, where the button glows only while it is the one thing to do. */
+function Nav({ layout: { back, next }, onBack, onNext, onHelp, lead = null }: LessonGlassProps & { lead?: Lead | null }) {
   return (
     <div className={styles.nav}>
       <button type="button" disabled={!back} onClick={onBack}>Back</button>
-      {next && <button type="button" className={next.help ? styles.help : styles.go} disabled={!next.on} data-call={next.on || undefined} onClick={next.help ? onHelp : onNext}>{next.label}</button>}
+      {next && <button type="button" className={next.help ? styles.help : styles.go} disabled={!next.on} data-call={(lead === null && next.on) || undefined} data-lead={lead === 'next' || undefined} onClick={next.help ? onHelp : onNext}>
+        {next.label}{lead === 'next' && <svg viewBox="0 0 16 14" aria-hidden="true"><path d="M1 7h12M8 2l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+      </button>}
     </div>
   );
 }
@@ -384,8 +431,35 @@ function useSnugFit(root: RefObject<HTMLDivElement | null>) {
   });
 }
 
+/** What leads in a guided lesson, or null. A reason leads until there was time to read it; then the button to go on does. */
+function useLead(layout: LessonLayout): Lead | null {
+  const words = `${layout.step} ${layout.instruction}`;
+  const [readWords, setRead] = useState('');
+  const reading = layout.guided === true && layout.kind === 'watch';
+  useEffect(() => {
+    if (!reading) return;
+    const timer = setTimeout(() => setRead(words), readingMs(words));
+    return () => clearTimeout(timer);
+  }, [reading, words]);
+  return layout.guided ? leadOf(layout, readWords === words) : null;
+}
+/** Which of two equal animations runs. A change starts the beat again: after a while with nothing pressed. */
+function usePulse(lead: Lead | null, what: string): 'a' | 'b' {
+  const [odd, setOdd] = useState(false);
+  useEffect(() => {
+    if (!lead) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = (seconds: number) => { clearTimeout(timer); timer = setTimeout(() => { setOdd(now => !now); wait(GLOW.idle + GLOW.beat * GLOW.beats); }, seconds * 1000); };
+    const acted = () => wait(GLOW.idle);
+    acted();
+    for (const event of ['pointerdown', 'pointerup', 'keydown', 'wheel']) window.addEventListener(event, acted, { passive: true });
+    return () => { clearTimeout(timer); for (const event of ['pointerdown', 'pointerup', 'keydown', 'wheel']) window.removeEventListener(event, acted); };
+  }, [lead, what]);
+  return odd ? 'b' : 'a';
+}
+
 /** One short note at a time over the top of the scene. It stays long enough to read, then goes home to its card. */
-function usePop(root: RefObject<HTMLDivElement | null>, cards: boolean) {
+function usePop(root: RefObject<HTMLDivElement | null>, cards: boolean, guided = false) {
   const [note, setNote] = useState<string | null>(null);
   const noteRef = useRef<HTMLButtonElement>(null);
   const target = useRef<Spot>('host');
@@ -396,11 +470,15 @@ function usePop(root: RefObject<HTMLDivElement | null>, cards: boolean) {
     const home = root.current?.querySelector<HTMLElement>(`[data-spot="${target.current}"]`);
     const land = () => {
       setNote(null);
-      if (!cards) return; // on the bar everything is in one place already
+      if (!cards || guided) return; // on the bar everything is in one place already, and in a guided lesson only one thing glows
       home?.animate([{ boxShadow: '0 0 0 3px #ffc300' }, { boxShadow: '0 0 0 3px #ffc300', offset: 0.45 }, { boxShadow: '0 0 0 3px transparent' }], 1100);
     };
     const button = noteRef.current;
-    if (!cards || !button || matchMedia('(prefers-reduced-motion: reduce)').matches) { land(); return; }
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Nowhere else says this in a guided lesson, so it stays long enough to read, and slow readers get longer.
+    const reading = guided ? 2000 + note.length * 42 : 1500 + note.length * 28;
+    if (guided && cards && button && still) { const timer = setTimeout(land, reading); return () => clearTimeout(timer); }
+    if (!cards || !button || still) { land(); return; }
     button.getAnimations().forEach(one => one.cancel());
     button.animate([{ opacity: 0, transform: 'translate(-50%, -14px)' }, { opacity: 1, transform: 'translate(-50%, 0)' }], { duration: 220, easing: 'ease-out' });
     let gone = false;
@@ -416,10 +494,10 @@ function usePop(root: RefObject<HTMLDivElement | null>, cards: boolean) {
       ], { duration: 480, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
       fly.onfinish = land;
     };
-    const timer = setTimeout(leave, 1500 + note.length * 28);
+    const timer = setTimeout(leave, reading);
     button.addEventListener('click', leave);
     return () => { gone = true; clearTimeout(timer); button.removeEventListener('click', leave); };
-  }, [note, turn, cards, root]);
+  }, [note, turn, cards, guided, root]);
   const clear = useCallback(() => setNote(null), []);
   return { note: cards ? note : null, noteRef, show, clear };
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { unitOf, type LessonLayout } from '../lesson-layout/lessonLayout';
+import { GLOW, hasRecord, leadOf, popShown, readingMs, unitOf, type Lead, type LessonLayout } from '../lesson-layout/lessonLayout';
 import { drawFittedText } from './screenSafeTextPanel';
 
 /**
@@ -26,6 +26,9 @@ export interface BoardPlace {
   /** The pop-up over the work: degrees up from the eyes, and to the right. */
   readonly note?: { readonly up: number; readonly aside?: number; readonly far?: number; /** Degrees higher for the lowest eyes. */ readonly rise?: number };
 }
+/** Where the parts of a guided left board are: the task from the top, then the answers, what came of them, and how to go on. */
+const TASK = { quiet: 470, answers: 404, result: 728, nav: 872, tools: 996 } as const;
+type Rect = readonly [x: number, y: number, w: number, h: number];
 /** The pop-up is a strip of its own. */
 const NOTE_H = 210;
 const NOTE_FAR = 1.5;
@@ -41,7 +44,8 @@ function createBoard(scene: THREE.Scene, name: string, tall = H) {
   mesh.renderOrder = 70;
   mesh.visible = false;
   scene.add(mesh);
-  return { mesh, texture, pen: canvas.getContext('2d'), areas: [] as Area[], heading: 0 };
+  /** `from` and `to`: the part of the board there is glass on. */
+  return { mesh, texture, pen: canvas.getContext('2d'), areas: [] as Area[], heading: 0, from: 0, to: tall };
 }
 type Board = ReturnType<typeof createBoard>;
 
@@ -55,6 +59,17 @@ export function createLessonBoards(scene: THREE.Scene) {
   let drawn = '';
   let over = '';
   let now: { layout: LessonLayout; asking: Asking } | null = null;
+  let on = false;
+  // ---- a guided lesson: what leads now has a bright edge that beats softly. One mesh, so one more draw call.
+  const glow = new THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: INK.yellow, transparent: true, depthWrite: false }));
+  glow.name = 'board-glow';
+  glow.visible = false;
+  glow.raycast = () => undefined;
+  let lead: Lead | null = null;
+  let glowing = '';
+  /** When the words now shown came up, and when the child last did something: for reading time and for the beat. */
+  let [wordsAt, actedAt] = [0, 0];
+  let words = '';
   const caster = new THREE.Raycaster();
 
   const box = (pen: Pen, x: number, y: number, w: number, h: number, r: number, fill: string, edge?: string, wide = 4) => {
@@ -90,7 +105,136 @@ export function createLessonBoards(scene: THREE.Scene) {
     if (note) text(pen, note, y + h * 0.56, h * 0.4, 34, { color: ink, lines: 1, x: x + 26, width: w - 52, middle: true });
   }
 
+  /** The whole task on one board, in the order it is done: question, answers, what came of it, Go on. */
+  function drawTask({ layout, asking }: NonNullable<typeof now>) {
+    const { pen } = left;
+    left.areas = [];
+    if (!pen) return;
+    pen.clearRect(0, 0, W, H);
+    const { kind, settled, host, next } = layout;
+    const byHand = kind === 'do' && (!layout.pressInVr || settled);
+    // With the work in hand the board is only as tall as its question, and quieter than the pop-up.
+    left.from = byHand ? TASK.quiet : 0;
+    const quiet = lead === 'pop';
+    box(pen, 3, left.from + 3, W - 6, H - left.from - 6, 48, quiet ? 'rgba(20, 34, 36, 0.74)' : `rgba(${TINTS[layout.tint]}, 0.88)`, quiet ? 'rgba(255, 255, 255, 0.28)' : 'rgba(255, 255, 255, 0.5)');
+    const ask = layout.aim ?? layout.question;
+    if (byHand) text(pen, ask, TASK.quiet + 34, settled && host.said ? 104 : 200, 52, { weight: 900, lines: 3, middle: true });
+    else {
+      text(pen, `${unitOf(layout)} ${layout.stop + 1} of ${layout.stops.length}  ·  ${kind === 'do' ? layout.chapter : layout.question}`, 26, 76, 36, { lines: 2, middle: true });
+      const parts = layout.phases.length;
+      const wide = (W - 80 - (parts - 1) * 10) / parts;
+      layout.phases.forEach((_, i) => box(pen, 40 + i * (wide + 10), 112, wide, 12, 6, i < layout.phase ? INK.text : i === layout.phase ? INK.yellow : INK.line));
+      // Without answers to pick, the words have their room as well.
+      text(pen, kind === 'do' ? ask : layout.instruction, 142, (layout.choices.length > 0 && kind !== 'done' ? TASK.answers : TASK.result - 40) - 160, 54, { weight: 900, lines: 7, middle: kind === 'choice' });
+      if (layout.beat && layout.beat.of > 1) {
+        const long = (W - 80 - (layout.beat.of - 1) * 12) / layout.beat.of;
+        for (let i = 0; i < layout.beat.of; i += 1) box(pen, 40 + i * (long + 12), TASK.result - 26, long, 14, 7, i <= layout.beat.now ? INK.yellow : INK.line);
+      }
+    }
+    if (!byHand && !(kind === 'do' && settled)) {
+      const { choices } = layout;
+      // Four and more stand two by two.
+      const across = choices.length > 3 ? 2 : 1;
+      const [wide, tall] = [(W - 80 - (across - 1) * 14) / across, choices.length > 4 ? 92 : 94];
+      const top = kind === 'done' ? TASK.result - tall - 24 : TASK.answers;
+      choices.forEach(({ id, label, short, state, disabled }, i) => {
+        const at: Rect = [40 + (i % across) * (wide + 14), top + Math.floor(i / across) * (tall + 12), wide, tall];
+        const tone = state === 'good' || state === 'bad' ? TONES[state] : null;
+        const say = (tone?.[2] ?? '') + (across > 1 ? short ?? label : label);
+        if (disabled && state) {
+          box(pen, ...at, 24, tone?.[0] ?? INK.soft, tone?.[1] ?? INK.yellow);
+          text(pen, say, at[1] + 6, tall - 12, 42, { color: tone?.[1] ?? INK.text, weight: 900, lines: 2, x: at[0] + 26, width: wide - 52, middle: true });
+        } else button(left, pen, id === 'again' ? 'again' : `answer:${id}`, say, at, { on: !disabled && !asking, left: true, big: 42, ...(tone && { fill: tone[0], edge: tone[1], color: tone[1] }) });
+      });
+    }
+    if (host.said && (kind !== 'do' || settled || layout.pressInVr)) {
+      const [fill, ink, mark] = TONES[host.tone];
+      const top = byHand ? TASK.quiet + 146 : TASK.result;
+      box(pen, 26, top, W - 52, TASK.nav - 16 - top, 28, fill, ink);
+      text(pen, mark + host.words, top + 8, TASK.nav - 32 - top, 44, { color: ink, lines: 4, x: 54, width: W - 108, middle: true });
+    }
+    button(left, pen, 'nav:back', 'Back', [40, TASK.nav, 270, 108], { on: layout.back && !asking });
+    if (next) button(left, pen, next.help ? 'nav:help' : 'nav:next', lead === 'next' ? `${next.label}  →` : next.label, [330, TASK.nav, 530, 108], { on: next.on && !asking, fill: next.help ? INK.yellow : INK.purple, edge: '#FFFFFF', color: next.help ? INK.night : '#FFFFFF', big: 48 });
+    button(left, pen, 'nav:restart', 'Restart', [40, TASK.tools, 396, 66], { big: 34, wide: 2 });
+    button(left, pen, 'nav:exit', 'Leave VR', [464, TASK.tools, 396, 66], { big: 34, wide: 2 });
+  }
+  /** What there is to look back at, on a board no taller than that. */
+  function drawRecord({ layout }: NonNullable<typeof now>) {
+    const { pen } = right;
+    right.areas = [];
+    if (!pen) return;
+    pen.clearRect(0, 0, W, H);
+    if (!hasRecord(layout)) return;
+    const { notes, meter, markers } = layout;
+    const row = 96;
+    const high = 40 + (meter ? 100 : 0) + (notes ? 70 + notes.rows.length * row : 0) + markers.length * 60 + 20;
+    right.from = Math.max(0, (H - high) / 2);
+    right.to = right.from + high;
+    box(pen, 3, right.from + 3, W - 6, high - 6, 48, 'rgba(20, 34, 36, 0.74)', 'rgba(255, 255, 255, 0.28)');
+    let y = right.from + 32;
+    if (meter) {
+      text(pen, meter.label, y, 44, 34, { lines: 1, width: 420, middle: true });
+      text(pen, meter.value, y, 44, 38, { weight: 900, lines: 1, x: 460, width: W - 500, align: 'right', middle: true });
+      box(pen, 40, y + 52, W - 80, 18, 9, INK.line);
+      let x = 40;
+      for (const { share, colour } of meter.parts) { const long = Math.min(W - 40 - x, share * (W - 80)); if (long > 1) box(pen, x, y + 52, long, 18, Math.min(9, long / 2), colour); x += long; }
+      y += 100;
+    }
+    if (notes) {
+      text(pen, 'My notes', y, 54, 44, { weight: 900, lines: 1 });
+      notes.columns?.forEach(({ name, colour }, i) => { box(pen, 560 + i * 160, y + 14, 22, 22, 11, colour); text(pen, name, y, 52, 36, { weight: 900, lines: 1, x: 592 + i * 160, width: 118 }); });
+      y += 66;
+      for (const { label, values } of notes.rows) {
+        box(pen, 40, y, W - 80, 2, 1, INK.line);
+        text(pen, label, y + 6, row - 10, 40, { lines: 2, width: notes.columns ? 500 : 370, middle: true });
+        if (notes.columns && values.length > 0) values.forEach((value, i) => text(pen, value, y + 6, row - 10, 44, { weight: 900, lines: 1, x: 560 + i * 160, width: 150, middle: true }));
+        else text(pen, values.join(', ') || 'Not yet', y + 6, row - 10, 40, { weight: values.length > 0 ? 900 : 700, lines: 2, x: notes.columns ? 560 : 426, width: W - (notes.columns ? 600 : 466), middle: true });
+        y += row;
+      }
+    }
+    for (const { colour, label } of markers) { box(pen, 48, y + 14, 28, 28, 14, colour); text(pen, label, y, 56, 36, { lines: 1, x: 112, width: W - 160, middle: true }); y += 60; }
+  }
+  /** Lays the bright edge round what leads now. */
+  function placeGlow() {
+    const { layout, asking } = now!;
+    const board = lead === 'pop' ? note : left;
+    const rect: Rect | null = !lead || asking ? null : lead === 'pop' ? [5, 5, W - 10, NOTE_H - 10] : lead === 'card' ? [3, left.from + 3, W - 6, H - left.from - 6] : [330, TASK.nav, 530, 108];
+    const key = JSON.stringify([rect, lead, layout.guided]);
+    if (key === glowing) return;
+    glowing = key;
+    glow.removeFromParent();
+    if (!rect) return;
+    const metres = WIDTH / W;
+    const tall = lead === 'pop' ? NOTE_H : H;
+    const [x, y, w, h] = [(rect[0] - W / 2) * metres, (tall / 2 - rect[1] - rect[3]) * metres, rect[2] * metres, rect[3] * metres];
+    const round = (path: THREE.Path, out: number, r: number) => {
+      const [a, b, c, d] = [x - out, y - out, x + w + out, y + h + out];
+      path.moveTo(a + r, b).lineTo(c - r, b).quadraticCurveTo(c, b, c, b + r).lineTo(c, d - r).quadraticCurveTo(c, d, c - r, d).lineTo(a + r, d).quadraticCurveTo(a, d, a, d - r).lineTo(a, b + r).quadraticCurveTo(a, b, a + r, b);
+    };
+    const [edge, corner] = [14 * metres, (lead === 'next' ? 26 : 48) * metres];
+    const shape = new THREE.Shape();
+    round(shape, edge, corner + edge);
+    const hole = new THREE.Path();
+    round(hole, 0, corner);
+    shape.holes.push(hole);
+    glow.geometry.dispose();
+    glow.geometry = new THREE.ShapeGeometry(shape, 6);
+    glow.position.z = 0.001;
+    glow.material.depthTest = board !== note;
+    glow.renderOrder = board.mesh.renderOrder + 1;
+    board.mesh.add(glow);
+  }
+  /** Which boards are there now: a guided lesson shows only those with something to say. */
+  function showBoards() {
+    const guided = now?.layout.guided === true;
+    left.mesh.visible = on;
+    right.mesh.visible = on && (!guided || (hasRecord(now!.layout) && !now!.asking));
+    note.mesh.visible = on && (!guided || (popShown(now!.layout) && !now!.asking));
+    glow.visible = on && guided;
+  }
   function drawLeft({ layout, asking }: NonNullable<typeof now>) {
+    left.from = 0;
+    if (layout.guided && !asking) { drawTask({ layout, asking }); return; }
     const pen = glass(left, layout.tint);
     if (!pen) return;
     text(pen, `${layout.chapter}  ·  ${unitOf(layout)} ${layout.stop + 1} of ${layout.stops.length}`, 34, 44, 34, { lines: 1 });
@@ -121,6 +265,8 @@ export function createLessonBoards(scene: THREE.Scene) {
   }
 
   function drawRight({ layout, asking }: NonNullable<typeof now>) {
+    [right.from, right.to] = [0, H];
+    if (layout.guided) { drawRecord({ layout, asking }); return; }
     const pen = glass(right, layout.tint);
     if (!pen) return;
     text(pen, layout.turn, 36, 116, 52, { weight: 900, lines: 2, middle: true });
@@ -202,7 +348,9 @@ export function createLessonBoards(scene: THREE.Scene) {
     if (!pen) return;
     pen.clearRect(0, 0, W, NOTE_H);
     if (asking) return;
-    box(pen, 5, 5, W - 10, NOTE_H - 10, 44, `rgba(${TINTS[tint]}, 0.86)`, INK.yellow, 8);
+    const quiet = lead !== null && lead !== 'pop';
+    box(pen, 5, 5, W - 10, NOTE_H - 10, 44, quiet ? 'rgba(20, 34, 36, 0.74)' : `rgba(${TINTS[tint]}, 0.86)`, quiet ? 'rgba(255, 255, 255, 0.28)' : INK.yellow, quiet ? 4 : 8);
+    if (quiet) { text(pen, guide.now, 22, NOTE_H - 44, 56, { weight: 900, lines: 1, align: 'center', middle: true }); return; }
     text(pen, guide.now, 22, guide.how ? 92 : NOTE_H - 44, 64, { weight: 900, lines: 1, align: 'center', middle: true });
     if (guide.how) text(pen, guide.how, 122, 62, 44, { lines: 1, align: 'center', middle: true });
   }
@@ -211,6 +359,8 @@ export function createLessonBoards(scene: THREE.Scene) {
     drawLeft(now);
     drawRight(now);
     drawNote(now);
+    if (now.layout.guided) placeGlow();
+    showBoards();
     for (const { texture } of [...boards, note]) texture.needsUpdate = true;
   }
 
@@ -218,11 +368,12 @@ export function createLessonBoards(scene: THREE.Scene) {
   function hit(ray: THREE.Ray): { distance: number; button: string | null } | null {
     caster.ray.copy(ray);
     let best: { distance: number; button: string | null } | null = null;
-    for (const { mesh, areas } of boards) {
+    for (const { mesh, areas, from, to } of boards) {
       if (!mesh.visible) continue;
       const [found] = caster.intersectObject(mesh, false);
       if (!found?.uv || (best && best.distance < found.distance)) continue;
       const [x, y] = [found.uv.x * W, (1 - found.uv.y) * H];
+      if (y < from || y > to) continue; // there is no glass here
       best = { distance: found.distance, button: areas.find(a => x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h)?.id ?? null };
     }
     return best;
@@ -230,20 +381,38 @@ export function createLessonBoards(scene: THREE.Scene) {
 
   return {
     hit,
-    show(on: boolean) { for (const { mesh } of [...boards, note]) mesh.visible = on; },
+    show(shown: boolean) { on = shown; showBoards(); },
     /** Which way each board stands, in degrees clockwise from north. */
     headings: () => boards.map(({ heading }) => heading),
-    setContent(layout: LessonLayout, asking: Asking) {
-      const key = JSON.stringify([layout, asking]);
+    /** Call it every frame in a guided lesson, so that the glow can beat. `still` for reduced motion. */
+    setContent(layout: LessonLayout, asking: Asking, still = false) {
+      const time = performance.now();
+      const saying = `${layout.step} ${layout.instruction} ${layout.guide.now}`;
+      if (saying !== words) { words = saying; wordsAt = actedAt = time; }
+      const leads = layout.guided ? leadOf(layout, time - wordsAt > readingMs(`${layout.step} ${layout.instruction}`)) : null;
+      if (leads !== lead) actedAt = time;
+      lead = leads;
+      if (lead) {
+        const since = (time - actedAt) / 1000;
+        const long = GLOW.beat * GLOW.beats;
+        // A few beats, then steady; the same again after a while with nothing done.
+        const at = since < long ? since : (since - GLOW.idle) % (GLOW.idle + long);
+        const beats = !still && at >= 0 && at < long;
+        glow.material.opacity = beats ? 0.72 + 0.28 * Math.cos((at / GLOW.beat) * Math.PI * 2) : 1;
+      }
+      const key = JSON.stringify([layout, asking, lead]);
       if (key === drawn) return;
       drawn = key;
       now = { layout, asking };
       draw();
     },
+    /** What leads now, for tests; null in a chapter that is not guided. */
+    lead: () => (glow.visible && glow.parent ? lead : null),
     /** True when the pointer has come onto another button. */
     hover(id: string | null): boolean {
       if ((id ?? '') === over) return false;
       over = id ?? '';
+      actedAt = performance.now();
       draw();
       return over !== '';
     },
@@ -281,7 +450,7 @@ export function createLessonBoards(scene: THREE.Scene) {
     noteHeading: () => note.heading,
     note: note.mesh,
     meshes: boards.map(({ mesh }) => mesh),
-    dispose() { for (const { mesh, texture } of [...boards, note]) { mesh.removeFromParent(); mesh.geometry.dispose(); mesh.material.dispose(); texture.dispose(); } },
+    dispose() { glow.removeFromParent(); glow.geometry.dispose(); glow.material.dispose(); for (const { mesh, texture } of [...boards, note]) { mesh.removeFromParent(); mesh.geometry.dispose(); mesh.material.dispose(); texture.dispose(); } },
   };
 }
 export type LessonBoards = ReturnType<typeof createLessonBoards>;

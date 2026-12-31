@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  chooseVoice,
   narrationKey,
   playNarration,
   stopNarration,
@@ -105,5 +106,16 @@ describe("Recorded Quest narration", () => {
       expect(played).toEqual(["One.", "Two.", "Four."].map(narrationKey));
       audio.stopNarration();
     });
+  });
+});
+
+describe("The device's own voice", () => {
+  const voice = (name: string, lang: string) => ({ name, lang });
+  it("is an Indian woman when there is one, and never a man when there is a woman", () => {
+    const [ravi, heera, zira, david] = [voice("Microsoft Ravi - English (India)", "en-IN"), voice("Microsoft Heera - English (India)", "en-IN"), voice("Microsoft Zira - English (United States)", "en-US"), voice("Microsoft David - English (United States)", "en-US")];
+    expect(chooseVoice([david, ravi, zira, heera])).toBe(heera);
+    expect(chooseVoice([david, ravi, zira])).toBe(zira);
+    expect(chooseVoice([david, ravi])).toBe(ravi);
+    expect(chooseVoice([voice("Hedda", "de-DE")])).toBeNull();
   });
 });
