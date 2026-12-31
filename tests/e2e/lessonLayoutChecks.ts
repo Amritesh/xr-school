@@ -8,6 +8,7 @@ import sharp from 'sharp';
  *   work(): number[][]          everything the camera must keep clear, in pixels on the page
  *   pixi(): number[] | null     left, top, right and bottom of Pixi on the page, or null when Pixi is out of view
  *   arrow(): number[] | null    where the arrow is on the page, or null when it is hidden
+ * A chapter that opts in to "one side, one glow" (`guided`) is also held to those two rules.
  *   settled(): boolean          the camera is still and any fade is over
  */
 export const SIZES = [[858, 877], [1440, 860], [1280, 720], [1024, 768], [820, 1180], [390, 844], [844, 390]] as const;
@@ -52,14 +53,31 @@ export const measure = (page: Page, work = true) => page.evaluate(checkWork => {
     }
   }
   // Pixi may be out of view, but never half behind a panel.
+  const { pixi: pixiNow, work: workNow, arrow: arrowNow } = (window as never as { lessonTest: { pixi(): number[] | null; work(): number[][]; arrow(): number[] | null } }).lessonTest;
+  const face = root.dataset.guided === undefined ? null : pixiNow();
+  // Pixi never stands between the child and the work.
+  if (face) for (const at of [...workNow(), arrowNow()]) if (at && at[0]! > face[0]! && at[0]! < face[2]! && at[1]! > face[1]! && at[1]! < face[3]!) wrong.push('Pixi stands in front of the work');
   const pixi = (window as never as { lessonTest: { pixi(): number[] | null } }).lessonTest.pixi();
   if (pixi) for (const box of boxes) {
     const [wide, high] = [Math.min(pixi[2]!, box.right) - Math.max(pixi[0]!, box.left), Math.min(pixi[3]!, box.bottom) - Math.max(pixi[1]!, box.top)];
     if (wide > 3 && high > 3) wrong.push(`Pixi is behind a panel by ${Math.round(100 * wide * high / ((pixi[2]! - pixi[0]!) * (pixi[3]! - pixi[1]!)))}%`);
   }
-  // The pop-up is always there. With something to do by hand, the arrow is in view as well.
-  const guide = root.querySelector('[data-testid=lesson-guide]');
-  if (!guide?.textContent?.trim()) wrong.push('there is no pop-up');
+  // The pop-up is always there; in a guided lesson only for work by hand. Then the arrow is in view as well.
+  const guided = root.dataset.guided !== undefined;
+  const guide = root.querySelector('[data-testid=lesson-guide], [data-testid=lesson-note]');
+  if (guided && root.dataset.step !== 'do') { if (guide) wrong.push('a pop-up stands beside the question'); }
+  else if (!guide?.textContent?.trim()) wrong.push('there is no pop-up');
+  if (guided) {
+    // One thing leads, and nothing else has the bright border.
+    const leads = [...root.querySelectorAll<HTMLElement>('[data-lead]')];
+    if (leads.length !== 1) wrong.push(`${leads.length} things lead`);
+    const bright = (node: Element) => { const { boxShadow, outlineStyle, outlineColor } = getComputedStyle(node); return boxShadow.includes('rgb(255, 195, 0)') || (outlineStyle !== 'none' && outlineColor === 'rgb(255, 195, 0)'); };
+    const glowing = [...root.querySelectorAll('*')].filter(node => bright(node) && !node.matches(':focus-visible'));
+    if (glowing.length !== 1 || glowing[0] !== leads[0]) wrong.push(`${glowing.length} things glow`);
+    const box = leads[0]?.getBoundingClientRect();
+    if (!box || box.width < 20 || box.height < 20) wrong.push('what leads is not in view');
+    if (root.querySelector('[aria-label="Look back"] :is([class*=acts], [class*=nav])')) wrong.push('the right card has something to press for the task');
+  }
   const arrow = (window as never as { lessonTest: { arrow(): number[] | null } }).lessonTest.arrow();
   if (arrow) {
     const [x, y] = arrow as [number, number];

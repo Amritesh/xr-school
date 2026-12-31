@@ -6,6 +6,38 @@ This standard turns a simulation contribution into a released XR School class. I
 
 How every class looks (the host Pixi, the signature marker, brand and science colours, type, shape language, the material library, lighting, the lesson HUD and thumbnails) is set by the [XR School Design Language](xr-school-design-language.md), which is equally binding.
 
+## Chapter shape: four parts in 4 to 6 minutes
+
+Set by the owner on 2026-12-31 for every chapter. Where another line in this standard or in the design language disagrees, this section wins.
+
+A chapter takes **4 to 6 minutes** from Start to the end, counting the narration, the activity and the questions. It has four parts, in this order:
+
+| Part | What happens | About |
+| --- | --- | --- |
+| 1. Intro | It plays by itself, with nothing to tap. Pixi says hello and the chapter's name, shows the whole idea once (a cycle, if there is one), gives two or three main points, and says what the child will do and learn. Pause, Back and Next are always there. | About 1 minute |
+| 2. Explain | Pixi shows the idea with moving pictures, one small idea at a time, with an arrow and a name tag on the thing being named. | 1½ to 2 minutes |
+| 3. XR activity | The child does by hand what Pixi just showed. Then two or three easy questions about it. | 1½ to 2½ minutes |
+| 4. Quick notes | Three to five short lines to remember, each with its picture, read out by Pixi. | 20 to 30 seconds |
+
+- **Show first, then do, then ask.** No question, guess or activity comes before the idea has been shown. A question Pixi asks and answers in the story is fine.
+- **One main activity**, joined to the explanation. It uses only words and ideas already shown.
+- **Too much for 6 minutes? Teach less, or make a second chapter.** Never speak faster to fit.
+- **Word budget:** about 380 spoken words on the path a child normally takes, counted without the replies to mistakes. A unit test checks it. Time one full play as well: a slow child may take longer, but the words and animations must not.
+
+### Simple English
+
+The children do not know much English.
+
+- One idea in a sentence, at most 10 words. At most three sentences before something moves or the child goes on.
+- Everyday words. No idioms, jokes that need English, or "if... then... unless" sentences.
+- A science word only when the chapter is about it. Show the thing, say its name, then say what it does in plain words. At most six new words in a chapter, always the same word for the same thing.
+- Buttons are one to three words.
+- The picture carries the meaning: with the sound off and the words covered, a child should still see what is happening.
+
+### Voice
+
+Every line is spoken in a clear Indian English voice, female or male, recorded and packaged with the chapter. The school's voice is the one in `narration/voice.json`. Record when the script is final, and check that each clip matches its line. A chapter is not finished while a line has no recording. A voice is never copied or trained from a person's recordings without that person's written permission or a licence that allows it.
+
 ## Canonical module template
 
 `ImplementedSimulationDefinition` is the unit of contribution. It contains `module`, `kind`, `experience`, `assessment`, `narration`, `assets`, `legacyPaths`, and `contribution`. The canonical registry is the only release inventory. A route, API, classroom picker, search index, report, or viewer registry must derive its identity from that record rather than maintain another list.
@@ -25,8 +57,8 @@ export const ancientFortClass: ImplementedSimulationDefinition = {
     gradeBands: ['class3To5'],
     subjects: ['environmentalScience', 'history'],
     simulationFormat: 'virtualFieldVisit',
-    expectedDurationMinutes: 10,
-    stages: 8,
+    expectedDurationMinutes: 5,
+    stages: 4,
     publicationStatus: 'released',
     evidenceMaturity: 'internalQA',
     legacyAliases: ['walls-tell-stories-ancient-fort-visit'],
@@ -62,6 +94,8 @@ A scene adapter projects domain and lesson state into visual state. It may creat
 The shared runtime owns renderer and WebXR lifecycle, frame timing, normalized input, presentation quality, pause/resume, audio, asset fallback, rollback, and resource disposal. The shared lesson controller owns stage gating. The shared shell owns launch, captions, help, feedback, assessment, replay, restart, and completion presentation.
 
 ## Predict-test-observe-explain and misconceptions
+
+This loop belongs to part 3, the XR activity, after the idea has been explained. The prediction is optional there, and is never the way a chapter opens.
 
 Every investigation uses a complete learning loop:
 
@@ -219,10 +253,12 @@ These came from the learner test of the Rainwater chapter (2026-12-15):
 
 This came from the owner's review of the Light chapter (2026-12-29):
 
-16. **Activity first, and always a next move.** A stop opens with something to do, never with a quiz. At every moment one short pop-up says what to do now and how to go on, and an arrow points at the thing or the place (design language 9.2). A child who reads nothing else must still know the next move. A guess is asked for only after the child has handled the things it is about.
+16. **Never a quiz first, and always a next move.** Pixi shows, then the child does, then come the questions (see "Chapter shape"; this replaced "activity first" on 2026-12-31). At every moment one short pop-up says what to do now and how to go on, and an arrow points at the thing or the place (design language 9.2). A child who reads nothing else must still know the next move. A guess is asked for only after the child has handled the things it is about.
 
 ## Review and release checklist
 
+- [ ] The chapter has the four parts in order (intro, explain, XR activity, quick notes), asks nothing before it has shown it, and plays in 4 to 6 minutes. The time was measured.
+- [ ] The words follow "Simple English", and every line has a recording in the school's voice.
 - [ ] The canonical record contains module, kind, experience, assessment, narration, assets, legacy paths, and contribution provenance.
 - [ ] Registry IDs, slugs, viewer keys, routes, API records, classroom launches, catalog rows, search documents, and report inputs agree exactly.
 - [ ] The class implements action and evidence gates; unknown actions and controller shortcuts cannot advance it.

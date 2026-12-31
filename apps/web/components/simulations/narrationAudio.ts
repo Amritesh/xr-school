@@ -65,6 +65,14 @@ export function unlockNarration() {
   if (context?.state === "suspended") void context.resume();
 }
 
+const FEMALE_VOICE = /neerja|heera|veena|isha|sangeeta|female|zira|aria|jenny|samantha|hazel|susan|sonia|libby/i;
+const MALE_VOICE = /\bmale\b|ravi|prabhat|rishi|david|mark|george|guy|ryan|daniel|james/i;
+/** The recorded guide is an Indian woman, so a line without a clip is said by the nearest voice the device has. */
+export function chooseVoice<Voice extends { readonly name?: string; readonly lang: string }>(voices: readonly Voice[]): Voice | null {
+  const score = ({ name = "", lang }: Voice) => (/^en[-_]IN/i.test(lang) ? 2 : 0) + (FEMALE_VOICE.test(name) ? 3 : MALE_VOICE.test(name) ? 0 : 1);
+  return voices.filter(({ lang }) => /^en/i.test(lang)).reduce<Voice | null>((best, voice) => (best && score(best) >= score(voice) ? best : voice), null);
+}
+
 function speechFallback(text: string, onEnd?: () => void) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   // Windows speaks through the OS speech engine, which Chrome's --mute-audio cannot silence.
@@ -77,8 +85,9 @@ function speechFallback(text: string, onEnd?: () => void) {
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.rate = 0.88;
   utterance.volume = volume;
-  const voices = speech.getVoices();
-  utterance.voice = voices.find((voice) => voice.lang.startsWith("en-IN")) ?? voices.find((voice) => voice.lang.startsWith("en")) ?? null;
+  utterance.voice = chooseVoice(speech.getVoices());
+  // Voices can load late: the browser is still asked for an Indian accent.
+  utterance.lang = utterance.voice?.lang ?? "en-IN";
   if (onEnd) utterance.onend = onEnd;
   speech.speak(utterance);
 }

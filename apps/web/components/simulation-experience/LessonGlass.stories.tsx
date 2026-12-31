@@ -65,3 +65,25 @@ export const LiveMeter = {
     ...actions,
   },
 };
+
+/** One side, one glow: hands-on work, where the card asks what to find out and only the pop-up says what to do. */
+export const Guided = {
+  args: {
+    layout: {
+      ...LESSON, guided: true, unit: 'Step', phases: [], phase: 0, kind: 'do', step: 'touch', aim: 'Where does the pollen go?', instruction: 'Touch the anther.',
+      guide: { now: 'Touch the yellow anther', how: 'Reach out or point' }, turn: 'Your turn', choices: [],
+    } satisfies LessonLayout,
+    ...actions,
+  },
+};
+
+/** An explanation that goes on by itself: nothing asks to be pressed, and it can be paused. */
+export const GuidedPlaying = {
+  args: {
+    layout: {
+      ...LESSON, guided: true, plays: true, unit: 'Step', phases: [], phase: 0, kind: 'watch', step: 'hello', question: 'Welcome', instruction: 'This is our school garden.',
+      choices: [{ id: 'pause', label: 'Pause' }], markers: [], next: { label: 'Next', on: true },
+    } satisfies LessonLayout,
+    ...actions,
+  },
+};

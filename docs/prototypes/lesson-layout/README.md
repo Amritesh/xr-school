@@ -23,6 +23,33 @@ Status: approved by the owner on 2026-12-29, with the "Clear blur" glass, and bu
 - **When the bar is used:** windows under 1100 px wide, or squarer than 14:10.
 - **Headset:** a plain see-through tint, without blur. Live blur is likely to be costly on a Quest and has not been tested there.
 
+## One side, one glow (opt-in, waiting for the owner)
+
+Asked for by the owner on 2026-12-31, and built into Plant Pollination first. Other chapters look as before until the owner has approved it. Where these two rules differ from the rules above, they win in a chapter that is `guided`.
+
+1. **One side.** The left card holds the whole task, from top to bottom: question, step dashes, what to do, choices, feedback, Back and Go on. The right card holds only things to look back at: My notes, a meter, a key to the markers. It is absent until it has something to show, and then stays small.
+2. **One glow.** At any moment one thing leads, and it alone has the bright, softly beating border.
+
+| Kind of step | What leads | What the rest does |
+| --- | --- | --- |
+| By hand | The pop-up. Only it says what to do | The left card shrinks to a question to find out (`aim`), the choice buttons and Back / Go on, in a calmer tint. The buttons still work |
+| Question | The left card | No pop-up, no arrow |
+| Finished | Go on, with an arrow, and the result just above it | After work by hand, a small quiet pop-up points to Go on |
+| Reason | The left card, until there was time to read it; then Go on | No pop-up |
+
+The beat is one every 1.5 seconds, three times when the lead changes, then a steady border; again after 8 seconds with nothing done. With reduced motion the border is steady. The lead also has a thicker border and a denser card, so it does not depend on colour alone. Quiet panels keep a text contrast of at least 4.5.
+
+On a small window the bar already has question, choices and Go on together; there the glow moves between pop-up, bar and Go on. In a headset the left board carries the whole task, the right board appears only with notes, and the glow is one extra mesh.
+
+**To switch a chapter on:**
+
+- Return `guided: true` from its layout function, and an `aim` for each step by hand: a short question to find out, never the instruction again.
+- Leave out `markers` that the pop-up already names. Then the right card can stay away.
+- Pass `true` as the third argument wherever the chapter calls `frameFor(width, height, true)` itself. The cards are 18% and 12.5% of the window wide, so the clear part is not in the middle.
+- Call `boards.setContent(layout, asking, reducedMotion)` every frame in a headset, so that the glow can beat.
+- Put `lessonTest.arrow()` to use: it must be null in questions. Keep Pixi off the work and the arrow (`pixiPlace` in `PlantPollinationViewer.tsx`).
+- `checkMoment` then also checks for exactly one glow, no pop-up beside a question, and Pixi clear of the work. Add `[1671, 467]`, a wide but very short window, to the sizes.
+
 ## Notes
 
 - Scene pictures come from the running chapters, with a wider camera. The Compare question in Light, and the guess and notes in Electric Current, are samples written for this example.

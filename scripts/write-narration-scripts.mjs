@@ -1,12 +1,14 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { lightScript } from "../apps/web/lib/lightNarration.ts";
+import { pollenScript } from "../apps/web/lib/pollen/pollenNarration.ts";
 import { toSrt } from "../apps/web/lib/narrationScript.ts";
 
 // Writes narration/<chapter>.srt from the words in each lesson: npm run narration:scripts
 // A new chapter adds its own line here. Nothing is recorded or sent anywhere.
 const CHAPTERS = {
   "light-and-mirrors": lightScript,
+  "plant-pollination": pollenScript,
 };
 
 await mkdir(resolve("narration"), { recursive: true });

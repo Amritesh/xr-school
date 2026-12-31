@@ -1,0 +1,94 @@
+[
+  {
+    "file": "close-ups-bumps.webp",
+    "source": "scripts/make-pollination-closeups.mjs",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Painted from sums; no photographs",
+    "bytes": 330334,
+    "sha256": "b627c6265c921370c11fc9fabbe1cb901fe6e037d510da9fbe16dff4533e007c"
+  },
+  {
+    "file": "close-ups-small.webp",
+    "source": "scripts/make-pollination-closeups.mjs",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Painted from sums; no photographs",
+    "bytes": 64766,
+    "sha256": "e405e022254257f67713142ef459fd0c7002e037cb15ea43d3e46998d57ccd67"
+  },
+  {
+    "file": "close-ups.glb",
+    "source": "scripts/blender/export_pollination_closeups.py",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Original procedural close-up models; meshopt compression",
+    "bytes": 1057372,
+    "sha256": "f4d2c0ffa3f1eb99635cd93ef2e52e498d1d36684f0b21f47c47cc76f778dc70",
+    "triangles": 114762
+  },
+  {
+    "file": "close-ups.webp",
+    "source": "scripts/make-pollination-closeups.mjs",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Painted from sums; no photographs",
+    "bytes": 192626,
+    "sha256": "aa1ceb860f1249d2e7e3b6fdd1fd46326c16c270724b1c92f72e66b1822dfeb7"
+  },
+  {
+    "file": "ground-grain.webp",
+    "source": "scripts/make-pollination-closeups.mjs",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Painted from sums; no photographs",
+    "bytes": 27476,
+    "sha256": "cc665c228f474ac351e064f63d39b4d8378e177664e50eb6c8c51b9c3b2baea8"
+  },
+  {
+    "file": "pollination-garden.glb",
+    "source": "scripts/blender/build_pollination_garden.py + export_pollination_kit.py",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Original procedural model; morning light baked into vertex colours and one ground picture; meshopt compression",
+    "bytes": 2099400,
+    "sha256": "0fbe5d98b4cfef4b86918165e012960a18af223799ceb237020f18735fc0a709",
+    "triangles": 218827
+  },
+  {
+    "file": "note-pollination.jpg",
+    "source": "scripts/make-pollination-notes.mjs",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Picture of the chapter's own scene",
+    "bytes": 66620,
+    "sha256": "fdf17c8267417103808c935d5ca19b2d9866ab494fa010720aa6d1709823fa89"
+  },
+  {
+    "file": "note-fertilisation.jpg",
+    "source": "scripts/make-pollination-notes.mjs",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Picture of the chapter's own scene",
+    "bytes": 70002,
+    "sha256": "7392f289823078346b888a4606a73412bf4e5a83a99570c9d6e1e9d8917ae333"
+  },
+  {
+    "file": "note-fruit.jpg",
+    "source": "scripts/make-pollination-notes.mjs",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Picture of the chapter's own scene",
+    "bytes": 66453,
+    "sha256": "e26e6317ff5e146bdb857db3f6307c7cb93382da3feda407657232927ce67980"
+  },
+  {
+    "file": "note-plants.jpg",
+    "source": "scripts/make-pollination-notes.mjs",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Picture of the chapter's own scene",
+    "bytes": 89691,
+    "sha256": "99fd2798a606a655c2c03a41b0559eeea7788c3ad55513ce2944884eeb25d64a"
+  }
+]
