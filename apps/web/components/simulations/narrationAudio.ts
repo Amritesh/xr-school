@@ -92,6 +92,20 @@ function speechFallback(text: string, onEnd?: () => void) {
   speech.speak(utterance);
 }
 
+/** Lines fetched before they are needed, so that no line starts late on a slow connection. */
+const ready = new Map<string, Promise<ArrayBuffer>>();
+export function prepareNarration(lines: readonly string[]) {
+  if (isAutomatedBrowser() || effectiveLessonVolume() === 0) return;
+  for (const line of lines) {
+    const url = narrationUrl(line);
+    if (ready.has(url)) continue;
+    const clip = fetch(url).then(response => { if (!response.ok) throw new Error(`Narration audio ${response.status}`); return response.arrayBuffer(); });
+    clip.catch(() => ready.delete(url));
+    ready.set(url, clip);
+    if (ready.size > 6) ready.delete(ready.keys().next().value!);
+  }
+}
+
 /** `onEnd` runs when the line has been said to its end, not when another line or a stop cuts it off. */
 export function playNarration(text: string, onEnd?: () => void) {
   const sequence = ++playSequence;
@@ -104,9 +118,17 @@ export function playNarration(text: string, onEnd?: () => void) {
     narrationSource?.stop();
     narrationSource = null;
     void context.resume().then(async () => {
-      const response = await fetch(narrationUrl(text));
-      if (!response.ok) throw new Error(`Narration audio ${response.status}`);
-      const buffer = await context.decodeAudioData(await response.arrayBuffer());
+      prepareNarration([text]);
+      const url = narrationUrl(text);
+      const clip = ready.get(url);
+      let sound: ArrayBuffer;
+      if (clip) sound = (await clip).slice(0);
+      else {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Narration audio ${response.status}`);
+        sound = await response.arrayBuffer();
+      }
+      const buffer = await context.decodeAudioData(sound);
       if (sequence !== playSequence) return;
       const source = context.createBufferSource();
       source.buffer = buffer;

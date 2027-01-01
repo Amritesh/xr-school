@@ -162,8 +162,8 @@ const VIEWER_INPUTS = {
     load: () => import('../../components/simulations/PrepositionAdventureViewer'),
   },
   'solar-system-mission': {
-    sourcePath: 'apps/web/components/simulations/SolarSystemMissionViewer.tsx',
-    load: () => import('../../components/simulations/SolarSystemMissionViewer'),
+    sourcePath: 'apps/web/components/simulations/SolarSystemViewer.tsx',
+    load: () => import('../../components/simulations/SolarSystemViewer'),
   },
   'interactive-float-or-sink': interactiveViewerInput(
     'interactive-float-or-sink',

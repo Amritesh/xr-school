@@ -122,7 +122,8 @@ export async function createPixi(
       const spotFace = spot.userData?.face;
       setFace(nextFace ?? (isFace(spotFace) ? spotFace : face));
       const to = localPositionOf(spot);
-      if (!placed) {
+      // Across a very large place, such as space, Pixi is simply there and does not shoot across it.
+      if (!placed || root.position.distanceTo(to) > 12) {
         placed = true;
         move = null;
         root.position.copy(to);

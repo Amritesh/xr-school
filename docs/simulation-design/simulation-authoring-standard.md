@@ -22,7 +22,9 @@ A chapter takes **4 to 6 minutes** from Start to the end, counting the narration
 - **Show first, then do, then ask.** No question, guess or activity comes before the idea has been shown. A question Pixi asks and answers in the story is fine.
 - **One main activity**, joined to the explanation. It uses only words and ideas already shown.
 - **Too much for 6 minutes? Teach less, or make a second chapter.** Never speak faster to fit.
-- **Word budget:** about 380 spoken words on the path a child normally takes, counted without the replies to mistakes. A unit test checks it. Time one full play as well: a slow child may take longer, but the words and animations must not.
+- **Time budget:** at most six minutes of talking, pauses included, on the path a child normally takes, counted without the replies to mistakes. A unit test checks it. (Chapters made before 2027 hold to about 380 words.)
+- **Explain, do not label.** Each part is one whole idea with its reason, about 11 to 17 easy words, and never more than 15 in a sentence.
+- **An even pace.** What is only watched plays on by itself, with the same pause of about one second after every line. It stops only where the child has something to do. Time one full play as well: a slow child may take longer, but the words and animations must not.
 
 ### Simple English
 

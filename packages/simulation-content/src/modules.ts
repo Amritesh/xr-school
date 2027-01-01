@@ -145,16 +145,16 @@ REVISION TRIGGER
 One week later, show three position pictures and ask students to choose the matching preposition and say a complete sentence.`;
 
 const solarSystemMissionScript = `SETUP
-Pose the central question: what keeps eight worlds circling one star, and why don't they all move alike? Collect predictions for the hottest planet and the fastest orbit. Non-headset students prepare a planet-order strip and write their two predictions on it.
+Ask: what keeps eight planets going around one Sun? Take a few guesses. Students without a headset draw the Sun and the eight planets in order.
 
 DURING HEADSET BATCH
-Students explore a live orbiting solar system: they switch on the gravity lens, race Mercury against Earth and Mars, probe Mercury and Venus with the infrared thermometer, tour the four giants, pull the true-scale lever, and ride a comet through perihelion. Narrate each prediction moment aloud and ask students to say their guess before acting.
+The lesson plays by itself at first. Students fly to the Sun and every planet, then see gravity, an orbit, rotation and revolution. In the activity they push Earth slowly, fast and at the right speed, and turn gravity off. Ask them to guess before each push.
 
 DEBRIEF
-Confront the predictions with the recorded evidence: Venus beat Mercury on the thermometer, Mercury won the orbit race, the true-scale lever showed mostly empty space, and the comet tail pointed away from the Sun. Ask students to explain each surprise using the Sun's gravity or the greenhouse effect.
+Ask what happened to Earth each time: a slow push falls into the Sun, a fast push flies away, and the right speed makes an orbit. Without gravity Earth goes straight. Remind students that the sizes and distances were a model: real planets are much farther apart.
 
 REVISION TRIGGER
-One week later, ask: a new probe orbits at twice Earth's distance — is its year longer or shorter, and why? Then have students sketch a comet's tail on both sides of its orbit.`;
+One week later, ask: what is the difference between rotation and revolution, and which one makes a year?`;
 
 export const POLLINATION_MODULE: SimulationModuleRecord = {
   id: 'sim-pollination-001',
@@ -793,7 +793,7 @@ export const SOLAR_SYSTEM_MISSION_MODULE: SimulationModuleRecord = {
   viewerKey: 'solar-system-mission',
   legacyAliases: [],
   title: 'Solar System: Gravity’s Orchestra',
-  summary: 'Explore a live orbiting solar system: make the Sun’s gravity visible, race the planets, probe the hottest world, stretch space to true scale, and ride a comet.',
+  summary: 'Fly to the burning Sun and all eight planets, see how gravity holds them, then send Earth around the Sun yourself: too slow, too fast, and just right.',
   gradeBands: ['class6To8', 'class9To10'],
   subjects: ['science', 'physics', 'geography'],
   applicableBoards: ['cbse', 'icse', 'stateBoard'],
@@ -805,37 +805,36 @@ export const SOLAR_SYSTEM_MISSION_MODULE: SimulationModuleRecord = {
   publicationStatus: 'released',
   evidenceMaturity: 'internalQA',
   xrFitType: 'strongVrFit',
-  xrFitJustification: 'The solar system is too large, distant, and dynamic to experience in a classroom. VR lets students watch real orbital motion, test predictions against measurements, and feel the emptiness of true scale.',
-  learningObjective: 'Students will explain how the Sun’s gravity sets each planet’s speed and year, why Venus outheats Mercury, how empty true-scale space is, and why a comet’s tail points away from the Sun.',
-  scientificConceptExplanation: 'The Sun’s gravity weakens with distance, so closer planets orbit faster (Kepler’s laws). Venus’s CO₂ atmosphere traps heat, making it hotter than Mercury. Distances between planets dwarf the planets themselves, and radiation pressure with solar wind pushes comet tails away from the Sun.',
+  xrFitJustification: 'The solar system is too large and too far away to visit. In VR a child stands beside a burning Sun, a stormy Jupiter and a spinning Earth, each as large as a mountain, and sees orbits from outside.',
+  learningObjective: 'Students will name the Sun and the eight planets in order, explain that the Sun’s gravity and a planet’s speed together make an orbit, and tell rotation (a day) from revolution (a year).',
+  scientificConceptExplanation: 'The Sun’s gravity pulls every planet. A planet that is still falls in; one that moves too fast leaves; at the right speed its path bends into an orbit. Spinning is rotation and makes day and night. Going around the Sun is revolution, and one trip is one year.',
   misconceptionsAddressed: [
-    'All planets take about the same time to orbit the Sun.',
-    'Mercury must be the hottest planet because it is closest to the Sun.',
-    'The planets are spaced as closely as textbook diagrams show.',
-    'A comet’s tail trails behind it like smoke from a train.',
+    'Planets stay up because there is no gravity in space.',
+    'Rotation and revolution are the same thing.',
+    'The planets are as large and as close together as pictures show.',
+    'The nearest planet to the Sun must be the hottest.',
   ],
-  visualizationStrategy: 'One persistent orbiting solar system driven by real periods: a gravity-lens arrow field makes the Sun’s pull visible, lap boards score the orbit race, infrared readouts confront the heat prediction, and a lever blends the world to honest distances.',
-  interactionStrategy: 'Students predict before every observation: lock a race winner then confirm from the lap board, probe Mercury and Venus, inspect each giant’s signature feature, find Earth at true scale, predict a comet tail then ride the pass, and transfer Kepler’s law to a new probe.',
-  imaginationHelperStrategy: 'Invisible gravity becomes an arrow field that weakens with distance, orbital speed becomes visible velocity vectors and lap counters, and declared scale compression is confronted head-on by the true-scale lever.',
+  visualizationStrategy: 'One large model of the solar system. Every world is alive when the child comes near: fire and loops on the Sun, heat on Mercury, thick clouds on Venus, weather on Earth, dust storms on Mars, bands and a giant storm on Jupiter, rings of ice at Saturn, and fast winds on Neptune.',
+  interactionStrategy: 'Students look around, zoom in and fly from world to world. They pull a handle to push Earth at three speeds and see where real orbit sums take it, turn gravity off with a switch, then answer three short questions.',
+  imaginationHelperStrategy: 'Gravity is a pink arrow towards the Sun, speed is a white arrow along the path, and each push leaves its own coloured trail. A note on the screen says that sizes and distances are a model.',
   practicalUseCase: 'Connects astronomy lessons to night-sky observation, seasons, space missions, satellites, and scientific modelling.',
   cueCardIds: ['cue-solar-sun-001', 'cue-solar-rocky-002', 'cue-solar-gas-giants-003', 'cue-solar-orbits-004'],
   revisionCardIds: ['rev-solar-planet-order-001'],
   assessmentHookIds: ['assess-solar-pre-001', 'assess-solar-post-001', 'assess-solar-misconception-001'],
   instructorScript: solarSystemMissionScript,
-  batchActivityPrompt: 'Write predictions for the hottest planet and the race winner on a planet-order strip, then record the headset students’ evidence and whether each prediction survived.',
-  expectedDurationMinutes: 10,
+  batchActivityPrompt: 'Draw Earth’s path for a slow push, a fast push and the right push. Write one word under each: falls, leaves, orbits.',
+  expectedDurationMinutes: 6,
   maxSessionDurationMinutes: 12,
   comfortRiskLevel: 'medium',
   safetyNotes: [
-    'Space topic: brief students on the camera flythroughs before headsets go on.',
-    'Eased, learner-triggered transitions only; comfort stop is the Back action at any time.',
-    'The true-scale stretch and comet ride are the two motion-heavy beats — remind students they can simply look away or press Back.',
+    'Space topic: tell students that in a headset the view fades, and never flies, from one place to the next.',
+    'Use seated or standing play in one place. Students may leave VR at any time from the card.',
   ],
   offlineContentPackId: 'pack-science-solar-system-v1',
-  estimatedPackageSizeMb: 280,
+  estimatedPackageSizeMb: 4,
   targetFrameRateFps: 72,
   minQuestStorageGb: 1,
-  stages: 8,
+  stages: 4,
   status: 'released',
 };
 

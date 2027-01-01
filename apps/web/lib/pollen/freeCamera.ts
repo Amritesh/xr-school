@@ -14,9 +14,25 @@ const FARTHEST = 9;
 const TILT: Range = [-1.45, 0.6];
 const WALK = 1.7;
 
+/** How far the child may go. A chapter that is not a garden gives its own, and may change it with every place. */
+export interface CameraLimits {
+  readonly room: { readonly x: Range; readonly y: Range; readonly z: Range };
+  readonly nearest: number; readonly farthest: number;
+  /** Metres a second. */
+  readonly walk: number;
+  /** For a trip of some metres: how high the camera rises on the way, and how many seconds it takes. */
+  trip(metres: number): { readonly high: number; readonly seconds: number };
+  /** Last word on where the camera may be. */
+  keepOut?(at: THREE.Vector3): void;
+}
+const IN_THE_GARDEN: CameraLimits = {
+  room: GARDEN, nearest: NEAREST, farthest: FARTHEST, walk: WALK,
+  trip: metres => ({ high: Math.min(0.9, metres * 0.1), seconds: THREE.MathUtils.clamp(0.7 + metres * 0.16, 0.7, 2) }),
+};
+
 interface Shot { readonly at: THREE.Vector3; readonly turn: THREE.Quaternion; readonly scale: number; readonly x: number; readonly y: number }
 
-export function createFreeCamera(camera: THREE.PerspectiveCamera, base: THREE.Euler, { reducedMotion = false } = {}) {
+export function createFreeCamera(camera: THREE.PerspectiveCamera, base: THREE.Euler, { reducedMotion = false, limits = () => IN_THE_GARDEN }: { readonly reducedMotion?: boolean; readonly limits?: () => CameraLimits } = {}) {
   const pivot = new THREE.Vector3();
   const still = () => ({ move: new THREE.Vector3(), round: 0, tilt: 0, zoom: 1 });
   let [want, now] = [still(), still()];
@@ -56,7 +72,7 @@ export function createFreeCamera(camera: THREE.PerspectiveCamera, base: THREE.Eu
       own = read();
       own.turn.setFromEuler(base);
       const way = before?.at.distanceTo(own.at) ?? 0;
-      trip = before && !reducedMotion ? { from: before, t: 0, high: Math.min(0.9, way * 0.1), seconds: clamp(0.7 + way * 0.16, 0.7, 2) } : null;
+      trip = before && !reducedMotion ? { from: before, t: 0, ...limits().trip(way) } : null;
     },
     shot: read,
     /** Forgets everything, as when a headset takes over. */
@@ -72,7 +88,8 @@ export function createFreeCamera(camera: THREE.PerspectiveCamera, base: THREE.Eu
     /** More than 1 goes farther away, less than 1 comes nearer. */
     zoom(by: number) {
       const metres = Math.max(reach(), 0.01);
-      want.zoom = clamp(want.zoom * by, NEAREST / metres, Math.max(FARTHEST / metres, 1));
+      const { nearest, farthest } = limits();
+      want.zoom = clamp(want.zoom * by, Math.min(nearest / metres, 1), Math.max(farthest / metres, 1));
       touched();
     },
     /** Slides the picture by pixels, as if the garden were held by the hand. */
@@ -87,16 +104,17 @@ export function createFreeCamera(camera: THREE.PerspectiveCamera, base: THREE.Eu
     /** Walks over the ground: right and ahead, each from -1 to 1. */
     walk(right: number, ahead: number, dt: number) {
       const facing = base.y + want.round;
-      want.move.x += (Math.cos(facing) * right - Math.sin(facing) * ahead) * WALK * dt;
-      want.move.z += (-Math.sin(facing) * right - Math.cos(facing) * ahead) * WALK * dt;
+      want.move.x += (Math.cos(facing) * right - Math.sin(facing) * ahead) * limits().walk * dt;
+      want.move.z += (-Math.sin(facing) * right - Math.cos(facing) * ahead) * limits().walk * dt;
       touched();
     },
     /** Call after the lesson's camera has been worked out. */
     update(dt: number) {
       camera.rotation.copy(base);
       own = read();
+      const { room, keepOut } = limits();
       // What is looked at stays in the garden.
-      for (const axis of ['x', 'y', 'z'] as const) want.move[axis] = clamp(want.move[axis], GARDEN[axis][0] - pivot[axis], GARDEN[axis][1] - pivot[axis]);
+      for (const axis of ['x', 'y', 'z'] as const) want.move[axis] = clamp(want.move[axis], room[axis][0] - pivot[axis], room[axis][1] - pivot[axis]);
       const share = reducedMotion ? 1 : 1 - Math.exp(-dt * 13);
       now.move.lerp(want.move, share);
       for (const key of ['round', 'tilt', 'zoom'] as const) now[key] += (want[key] - now[key]) * share;
@@ -104,7 +122,8 @@ export function createFreeCamera(camera: THREE.PerspectiveCamera, base: THREE.Eu
         side.set(1, 0, 0).applyAxisAngle(up, base.y);
         far.copy(own.at).sub(pivot).multiplyScalar(now.zoom).applyAxisAngle(side, -now.tilt).applyAxisAngle(up, now.round);
         camera.position.copy(pivot).add(now.move).add(far);
-        for (const axis of ['x', 'y', 'z'] as const) camera.position[axis] = clamp(camera.position[axis], ...GARDEN[axis]);
+        for (const axis of ['x', 'y', 'z'] as const) camera.position[axis] = clamp(camera.position[axis], ...room[axis]);
+        keepOut?.(camera.position);
         camera.rotation.set(base.x - now.tilt, base.y + now.round, 0, 'YXZ');
       }
       if (!trip) return;
@@ -113,6 +132,7 @@ export function createFreeCamera(camera: THREE.PerspectiveCamera, base: THREE.Eu
       const [a, b] = [trip.from, read()];
       const at = a.at.clone().lerp(b.at, s);
       at.y += trip.high * Math.sin(Math.PI * s);
+      if (s < 1) keepOut?.(at);
       write({ at, turn: a.turn.clone().slerp(b.turn, s), scale: THREE.MathUtils.lerp(a.scale, b.scale, s), x: THREE.MathUtils.lerp(a.x, b.x, s), y: THREE.MathUtils.lerp(a.y, b.y, s) });
       if (trip.t === 1) trip = null;
     },

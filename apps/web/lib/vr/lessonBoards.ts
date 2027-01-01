@@ -9,7 +9,7 @@ import { drawFittedText } from './screenSafeTextPanel';
  */
 const [W, H] = [900, 1080];
 const [WIDTH, HEIGHT] = [0.66, 0.792];
-const TINTS = { outdoors: '12, 58, 54', classroom: '44, 26, 88' } as const;
+const TINTS = { outdoors: '12, 58, 54', classroom: '44, 26, 88', space: '8, 20, 54' } as const;
 const INK = { text: '#F6FFF2', night: '#160A33', yellow: '#FFC300', purple: '#7A2CFF', line: 'rgba(255, 255, 255, 0.4)', soft: 'rgba(255, 255, 255, 0.08)' } as const;
 const TONES = { good: ['rgba(15, 74, 53, 0.9)', '#A6FFCF', '✓ '], bad: ['rgba(90, 18, 48, 0.9)', '#FFD0D4', '✕ '], info: ['rgba(0, 0, 0, 0.28)', '#F6FFF2', ''] } as const;
 

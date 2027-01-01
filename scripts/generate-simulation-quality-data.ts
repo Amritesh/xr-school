@@ -62,6 +62,10 @@ const CODE_NATIVE_VISUAL_EVIDENCE: Readonly<
   'c2-english-ch01-prepositions': {
     sourcePath: 'apps/web/components/simulations/PrepositionAdventureViewer.tsx',
   },
+  'c8-10-science-solar-system': {
+    sourcePath: 'apps/web/lib/solar/solarScene.ts',
+    behaviorTestPath: 'tests/unit/solar-scene.test.ts',
+  },
   'c8-ch02-a03-fungi-and-its-development': {
     sourcePath: 'apps/web/lib/world-builder/fungiWorld.ts',
     behaviorTestPath: 'tests/unit/fungi-world.test.ts',
@@ -121,7 +125,7 @@ const TITLE_SUMMARIES: Readonly<Record<string, string>> = Object.freeze({
   'c1-art-a01-learning-of-colours': 'An early-years recognition and memory journey with large targets, visible feedback, and a canonical release record.',
   'c1-math-ch01-introduction-to-money': 'An age-appropriate progression through Indian coins, notes, value comparison, simple shopping, and memory.',
   'c2-english-ch01-prepositions': 'A spatial language lesson in which object placement makes position words concrete and supports sentence practice.',
-  'c8-10-science-solar-system': 'A concept-rich mission addressing orbit, temperature, scale, comet behavior, and common astronomy misconceptions.',
+  'c8-10-science-solar-system': 'A four-part lesson that visits every planet, shows gravity, rotation and revolution, and lets students find the speed that makes an orbit.',
 });
 
 function writeJson(path: string, value: unknown): void {

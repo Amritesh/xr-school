@@ -47,7 +47,8 @@ export function createLessonCamera(camera: THREE.PerspectiveCamera, lesson: HTML
     const inverse = new THREE.Matrix4().compose(from, new THREE.Quaternion().setFromEuler(base), new THREE.Vector3(1, 1, 1)).invert();
     const places = work.map(place => new THREE.Vector3(...place).applyMatrix4(inverse));
     const scaleFor = (degrees: number) => h / 2 / Math.tan(THREE.MathUtils.degToRad(degrees / 2));
-    for (let back = 0; ; back += 0.05) {
+    // In a very large place, such as space, it steps back in larger steps.
+    for (let back = 0; ; back += most > 20 ? most / 80 : 0.05) {
       const shot = fitWork(places.map(({ x, y, z }): Seen => [x / (back - z), y / (back - z)]), clear ?? { left: 0, right: w, top: 0, bottom: h }, scaleFor(wide), scaleFor(WIDEST));
       if (shot.fits || back >= most) return { scale: shot.scale, x: shot.middle[0], y: shot.middle[1], back };
     }
