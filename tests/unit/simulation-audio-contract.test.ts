@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const VIEWERS = [
-  'PollinationViewer.tsx',
   'CircuitViewer.tsx',
   'StatesOfMatterViewer.tsx',
   'FoodSourcesSortingViewer.tsx',

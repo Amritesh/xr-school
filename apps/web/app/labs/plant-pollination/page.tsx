@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import PlantPollinationViewer from '@/components/simulations/PlantPollinationViewer';
 
-/** Preview for the owner's review, reached only by its address: not yet in the catalogue, search or curriculum. */
+/** The same chapter as /simulations/pollination, kept for the links and tests that use this address. Search engines are sent to the other one. */
 export const metadata: Metadata = {
-  title: 'Plant Pollination & Growth Cycle: preview',
+  title: 'Plant Pollination & Growth Cycle',
   robots: { index: false, follow: false },
 };
 

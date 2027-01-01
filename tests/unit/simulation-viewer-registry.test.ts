@@ -62,8 +62,8 @@ const EXPECTED_VIEWERS = {
     load: () => import("../../apps/web/components/simulations/MoneyTownViewer"),
   },
   pollination: {
-    fileName: "PollinationViewer.tsx",
-    load: () => import("../../apps/web/components/simulations/PollinationViewer"),
+    fileName: "PlantPollinationViewer.tsx",
+    load: () => import("../../apps/web/components/simulations/PlantPollinationViewer"),
   },
   "preposition-adventure": {
     fileName: "PrepositionAdventureViewer.tsx",
@@ -217,7 +217,7 @@ describe("released simulation viewer registry", () => {
         expect(source, viewerKey).toContain("createFungiViewerController");
         continue;
       }
-      if (viewerKey === "solar-system-mission") {
+      if (viewerKey === "solar-system-mission" || viewerKey === "pollination") {
         // Chapters on the shared lesson layout look round, zoom and move sideways with the free camera.
         expect(source, viewerKey).toContain("createFreeCamera");
         expect(freeCameraSource).toContain("walk(right: number, ahead: number");

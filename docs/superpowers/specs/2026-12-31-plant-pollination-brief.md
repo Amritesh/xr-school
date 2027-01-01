@@ -10,14 +10,15 @@ The owner's rule for every chapter: intro, explain, XR activity, quick notes. Pi
 | Part | What happens | What the child does |
 | --- | --- | --- |
 | 1. Hello (about a minute, plays by itself) | Pixi says what we learn, and shows the growth cycle. Then two pumpkin plants. One is open and has pumpkins. One has a net and has none: the bee cannot get in. | Watches |
-| 2. From flower to fruit | A big flower and its parts; pollen goes to the stigma; a bee carries it; so do a butterfly, a bird and the wind; inside the flower the tube grows, pollen and egg join, and the fruit swells; a seed grows into a new plant. | Watches |
+| 2. From flower to fruit | A big flower and its parts; pollen goes to the stigma; a bee carries it; so do a butterfly, a bird and the wind; on two potted plants, pollen stays on the same plant (self-pollination) or goes to another (cross-pollination); inside the flower the tube grows, pollen and egg join, and the fruit swells; behind glass a seed grows a root, then a shoot. | Watches |
 | 3. Be the bee | Pixi opens the net. Pollen goes from one flower to the next with a brush, the tube is pulled down to the egg, and a pumpkin grows. Then three easy questions. | Does it by hand or with buttons |
 | 4. Remember this | A garden board with four pictures from the chapter: pollination, fertilisation, fruit with seeds, new plants. | Watches; Pixi reads each line |
 
 - Every line has a clip in the school's one voice, and a unit test fails if one is missing.
-- At most 380 spoken words on the normal way through, 10 words in a sentence and six science words: anther, pollen, stigma, ovary, pollination, fertilisation. A unit test holds these limits.
+- At most 410 spoken words (raised on 2027-01-01 for the sprouting seed and the two kinds of pollination) on the normal way through, 10 words in a sentence and six science words: anther, pollen, stigma, ovary, pollination, fertilisation. A unit test holds these limits.
 - The flower that gives pollen and the flower that gets it are not named male and female in the lesson.
-- Left out, and a possible second chapter: self and cross pollination, shaking the maize, a step for each animal, the days wheel, putting cards in order, and growing a pumpkin by hand.
+- Since 2027-01-01 the chapter opens at `/simulations/pollination`, and the older lesson there is gone. Trees and bushes have painted sprays of leaves, and a flying bee hums softly: quieter under the voice, silent when muted.
+- Left out, and a possible second chapter: shaking the maize, a step for each animal, the days wheel, putting cards in order, and growing a pumpkin by hand.
 
 ## The first, long plan, in short
 

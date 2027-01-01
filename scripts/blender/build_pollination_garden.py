@@ -222,13 +222,17 @@ def glb(name, loc, yaw=0.0, s=1.0):
     top.location, top.scale, top.rotation_euler = loc, (s,) * 3, (0, 0, yaw)
 
 
+TREES = []  # each tree of the light copy and its round parts: the app hangs leafy sprays on them
+
+
 def tree(x, y, s, seed):
     rnd = random.Random(seed)
     blobs = [((0, 0, 4.6), 1.7)] + [((1.5 * math.cos(a + seed), 1.5 * math.sin(a + seed), 3.9 + rnd.uniform(-.3, .7)), rnd.uniform(.95, 1.3)) for a in (0, 1.25, 2.5, 3.75, 5)]
     m = P.Mesh()
     for (p, r) in blobs:
-        m.ball(p, r * .86, col("#256B33"), less(14, 8))
+        m.ball(p, r * less(.86, .66), col(less("#256B33", "#17481F")), less(14, 8))
     m.tube([(0, 0, -.3), (.05, 0, 1.5), (0, .05, 3.6)], .26, .14, col("#6B442A"), col("#7F5636"), 10)
+    wood, m = m, P.Mesh() if KIT else m
     for _ in range(less(3600, 420)):
         p, r = rnd.choices(blobs, [b[1] ** 2 for b in blobs])[0]
         n = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(.25, 1))).normalized()
@@ -240,7 +244,10 @@ def tree(x, y, s, seed):
         m.v += [q - d * L, q + sd * L * .5, q + d * L, q - sd * L * .5]
         m.c += [cc] * 4
         m.f.append((k, k + 1, k + 2, k + 3))
-    place(m.obj("Tree", C["Far"], M["leaf"], flat=True), (x, y, height(x, y)), s=s, spin=seed)
+    for name, part in ((("Tree", wood), ("Spray_Tree", m)) if KIT else (("Tree", m),)):
+        o = part.obj(name, C["Far"], M["leaf"], flat=True)
+        place(o, (x, y, height(x, y)), s=s, spin=seed)
+    TREES.append((o, blobs, s))
 
 
 def clouds():
@@ -409,7 +416,7 @@ def bush(ctr, R, H, seed, blooms, body, eye, rim, gaps=()):
         d = (n + Vector((rnd.gauss(0, .5), rnd.gauss(0, .5), rnd.gauss(-.35, .35)))).normalized()
         up = (n * .5 + Z).normalized()
         y = up.cross(d).normalized()
-        o = inst("HibiscusLeaf", HLEAF, C["Plants"], (0, 0, 0))
+        o = inst("Spray_Leaf", HLEAF, C["Plants"], (0, 0, 0))
         s = rnd.uniform(.8, 1.45) * less(1, 1.45)
         o.matrix_world = Matrix.Translation(p) @ Matrix((d, y, d.cross(y))).transposed().to_4x4() @ Matrix.Scale(s, 4)
     out = []

@@ -24,6 +24,8 @@ export const SPOTS = {
   table: { floor: [TABLE[0] + 0.07, GROUND, TABLE[2] + 0.58], facing: 0, screen: { from: [0.05, 1.52, -1.2], to: [0.06, 1.17, 0.58], wide: 36, back: 1 } },
   /** A wooden box of soil on the path, where a seed is grown. */
   grow: { floor: [0.1, GROUND, 0.75], facing: 0, screen: { from: [0.05, 1.5, -1.05], to: [0.02, 0.86, 0.62], wide: 38, back: 1 } },
+  /** The same path: two plants in pots, to see where pollen can go. */
+  kinds: { floor: [0.1, GROUND, 0.75], facing: 0, screen: { from: [0.02, 1.45, -0.95], to: [0.02, 1.0, 0.62], wide: 38, back: 1 } },
   activity: { floor: [-1.85, GROUND, -2.2], facing: 0, screen: { from: [0.1, 1.35, -0.65], to: [0.1, 0.84, 0.55], wide: 36, back: 1 } },
   /** A board with four pictures, on the same path. */
   notes: { floor: [0.1, GROUND, 0.75], facing: 0, screen: { from: [0, 1.4, -0.9], to: [0, 1.3, 1.45], wide: 38, back: 1 } },

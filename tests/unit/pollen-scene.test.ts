@@ -4,6 +4,7 @@ import { createHands } from '../../apps/web/lib/hands/handTools';
 import { POLLEN_STEPS, RULES, type PollenState } from '../../apps/web/lib/pollen/pollenLesson';
 import { beside, SPOTS, spotYaw, SUN, type SpotId } from '../../apps/web/lib/pollen/pollenPlaces';
 import { BOARDS_BESIDE, createPollenScene, EYE_HEIGHT, spotIdFor } from '../../apps/web/lib/pollen/pollenScene';
+import { lighter } from '../../apps/web/lib/pollen/stops/kinds';
 import type { GlbAssetLoader } from '../../apps/web/lib/world-builder/glbAssets';
 
 /** Every model fails to load, as on a lost connection. */
@@ -78,5 +79,16 @@ describe('pollination scene', () => {
       const blank = RULES.create();
       expect(SPOTS[spotIdFor({ ...blank, stage, progress: { ...blank.progress, [stage]: i } }, true)]).toBeDefined();
     }
+  });
+});
+
+describe('the small flowers', () => {
+  it('have far fewer corners than the giant one, and the same size', () => {
+    const full = new THREE.SphereGeometry(1, 80, 60);
+    const light = lighter(full, 20);
+    expect(light.index!.count).toBeLessThan(full.index!.count / 2);
+    expect(light.index!.count).toBeGreaterThan(300);
+    light.computeBoundingBox();
+    expect(light.boundingBox!.getSize(new THREE.Vector3()).x).toBeCloseTo(2, 1);
   });
 });

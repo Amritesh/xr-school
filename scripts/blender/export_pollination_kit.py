@@ -118,7 +118,7 @@ class Sheet:
     """Vertices, faces and colours of many objects, ready to be one mesh. Flat faces keep their own corners."""
 
     def __init__(self):
-        self.v, self.c, self.f, self.leafy, self.smooth = [], [], [], [], []
+        self.v, self.c, self.f, self.leafy, self.smooth, self.spray = [], [], [], [], [], []
         self.triangles_now = 0
 
     def take(self, o, dg, sun=None, frame=None):
@@ -170,6 +170,7 @@ class Sheet:
                 self.triangles_now += len(face) - 2
                 self.leafy.append(thin)
                 self.smooth.append(p.use_smooth)
+                self.spray.append(o.name.startswith("Spray_"))
         ev.to_mesh_clear()
 
     def mesh(self, name, mats=(), layer="Col"):
@@ -207,6 +208,7 @@ class Sheet:
                 self.f.append(one)
                 self.leafy.append(self.leafy[i])
                 self.smooth.append(False)
+                self.spray.append(self.spray[i])
 
     def fill_dark(self, lit):
         """Points buried inside something else get no light at all. They take the light of the points beside them."""
@@ -510,7 +512,9 @@ def export(g):
                 return "Garden_Bed" + name
         return "Garden_" + ("West" if p.x < -.2 else "Middle" if p.x < 3.7 else "East")
     parts = {}
-    for f, sm in zip(still.f, still.smooth):
+    for f, sm, spray in zip(still.f, still.smooth, still.spray):
+        if spray:  # these leaves give their shade to the picture; the app draws finer ones (lib/pollen/foliage.ts)
+            continue
         ctr = sum((still.v[i] for i in f), Vector()) / len(f)
         s, where = parts.setdefault(region(ctr), (Sheet(), {}))
         face = []
@@ -660,7 +664,9 @@ def export(g):
     rot = Matrix((bx, by, bx.cross(by))).transposed()
     stand["bird"] = (target - rot @ Vector((.0595, 0, .0345)), rot, 1.0)
     turn = Matrix(((1, 0, 0), (0, 0, 1), (0, -1, 0)))  # Blender's directions to the app's
-    out = {"places": {k: app(v) for k, v in sorted(A.items())}, "tube": [app(p) for p in tube],
+    out = {"places": {k: app(v) for k, v in sorted(A.items())},
+           "trees": [[[*app(o.matrix_world @ Vector(p)), round(r * s, 3)] for p, r in blobs] for o, blobs, s in g.TREES],
+           "bushes": [{"at": app(c), "wide": wide, "high": high} for c, wide, high in ((g.RED, .82, 1.62), (g.PINK, .78, 1.42))], "tube": [app(p) for p in tube],
            "lifted": {"tip": app(tip), "ovule": app(goal + Vector((0, -.012, 0)))}, "visitors": {}}
     for k, (p, m, s) in stand.items():
         q = (turn @ m @ turn.transposed()).to_quaternion()

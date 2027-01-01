@@ -72,104 +72,120 @@ A butterfly, a bird and the wind also carry pollen.
 
 19
 00:01:23,073 --> 00:01:27,618
-Now look inside a flower. Pollen is on the stigma.
+Pollen can stay on the same plant. This is self-pollination.
 
 20
-00:01:28,218 --> 00:01:32,309
-A thin tube grows down to a tiny egg.
+00:01:28,218 --> 00:01:33,218
+A bee can take pollen to another plant. This is cross-pollination.
 
 21
-00:01:32,909 --> 00:01:36,545
-Pollen and egg join. This is called fertilisation.
+00:01:33,818 --> 00:01:38,364
+Now look inside a flower. Pollen is on the stigma.
 
 22
-00:01:37,145 --> 00:01:41,691
-The egg becomes a seed. The ovary becomes a fruit.
+00:01:38,964 --> 00:01:43,055
+A thin tube grows down to a tiny egg.
 
 23
-00:01:42,291 --> 00:01:48,655
-Now you try! No bee can come in here. You will be the bee!
+00:01:43,655 --> 00:01:47,291
+Pollen and egg join. This is called fertilisation.
 
 24
-00:01:49,255 --> 00:01:53,800
-Take pollen from the anther. Put it on the stigma.
+00:01:47,891 --> 00:01:52,436
+The egg becomes a seed. The ovary becomes a fruit.
 
 25
-00:01:54,400 --> 00:01:57,127
-First take pollen from the anther.
+00:01:53,036 --> 00:01:58,491
+A seed drinks water in the soil. First, a root grows down.
 
 26
-00:01:57,727 --> 00:02:00,909
-You have pollen! Now touch the stigma.
+00:01:59,091 --> 00:02:04,091
+Then a small shoot grows up. It is a new plant!
 
 27
-00:02:01,509 --> 00:02:05,145
-Pollen is on the stigma. This is pollination!
+00:02:04,691 --> 00:02:11,055
+Now you try! No bee can come in here. You will be the bee!
 
 28
-00:02:05,745 --> 00:02:08,927
-Pull the tube down to the egg.
+00:02:11,655 --> 00:02:16,200
+Take pollen from the anther. Put it on the stigma.
 
 29
-00:02:09,527 --> 00:02:13,164
-Good. Pull it more, down to the ring.
+00:02:16,800 --> 00:02:19,527
+First take pollen from the anther.
 
 30
-00:02:13,764 --> 00:02:16,945
-Pollen and egg join. This is fertilisation!
+00:02:20,127 --> 00:02:23,309
+You have pollen! Now touch the stigma.
 
 31
-00:02:17,545 --> 00:02:21,636
-Look! The flower becomes a pumpkin. You did it!
+00:02:23,909 --> 00:02:27,545
+Pollen is on the stigma. This is pollination!
 
 32
-00:02:22,236 --> 00:02:24,509
-What does a bee carry?
+00:02:28,145 --> 00:02:31,327
+Pull the tube down to the egg.
 
 33
-00:02:25,109 --> 00:02:27,382
-Yes! A bee carries pollen.
+00:02:31,927 --> 00:02:35,564
+Good. Pull it more, down to the ring.
 
 34
-00:02:27,982 --> 00:02:31,164
-Not water. It is a yellow dust.
+00:02:36,164 --> 00:02:39,345
+Pollen and egg join. This is fertilisation!
 
 35
-00:02:31,764 --> 00:02:34,036
-Where does the pollen go?
+00:02:39,945 --> 00:02:44,036
+Look! The flower becomes a pumpkin. You did it!
 
 36
-00:02:34,636 --> 00:02:38,727
-Not a leaf. It goes to the sticky part.
+00:02:44,636 --> 00:02:46,909
+Where does the pollen go?
 
 37
-00:02:39,327 --> 00:02:42,055
-Yes! It goes to the stigma.
+00:02:47,509 --> 00:02:51,600
+Not a leaf. It goes to the sticky part.
 
 38
-00:02:42,655 --> 00:02:44,927
-What does the ovary become?
+00:02:52,200 --> 00:02:54,927
+Yes! It goes to the stigma.
 
 39
-00:02:45,527 --> 00:02:47,800
-Yes! It becomes a fruit.
+00:02:55,527 --> 00:03:00,527
+A bee takes pollen to another plant. What is this called?
 
 40
-00:02:48,400 --> 00:02:51,582
-Not a petal. Think of the pumpkin.
+00:03:01,127 --> 00:03:04,764
+Not this one. Self means the same plant.
 
 41
-00:02:52,182 --> 00:02:55,818
-Pollen goes to the stigma. This is pollination.
+00:03:05,364 --> 00:03:07,636
+Yes! Another plant means cross-pollination.
 
 42
-00:02:56,418 --> 00:02:59,600
-Pollen and egg join. This is fertilisation.
+00:03:08,236 --> 00:03:10,509
+What does the ovary become?
 
 43
-00:03:00,200 --> 00:03:03,382
-The ovary becomes a fruit with seeds.
+00:03:11,109 --> 00:03:13,382
+Yes! It becomes a fruit.
 
 44
-00:03:03,982 --> 00:03:07,164
+00:03:13,982 --> 00:03:17,164
+Not a petal. Think of the pumpkin.
+
+45
+00:03:17,764 --> 00:03:21,400
+Pollen goes to the stigma. This is pollination.
+
+46
+00:03:22,000 --> 00:03:25,182
+Pollen and egg join. This is fertilisation.
+
+47
+00:03:25,782 --> 00:03:28,964
+The ovary becomes a fruit with seeds.
+
+48
+00:03:29,564 --> 00:03:32,745
 Well done! You were the bee today.

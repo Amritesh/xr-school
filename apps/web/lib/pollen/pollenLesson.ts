@@ -7,7 +7,7 @@ import { createLessonRules, type LessonState, type LessonStep } from '../lesson/
 
 export const POLLEN_STAGES = ['intro', 'explain', 'activity', 'notes'] as const;
 export type PollenStage = (typeof POLLEN_STAGES)[number];
-/** The only science words of this chapter. Each is shown, named and said in plain words, and then always called the same. */
+/** The only science words of this chapter; self-pollination and cross-pollination are two kinds of one of them. Each is shown, named and said in plain words, and then always called the same. */
 export const SCIENCE_WORDS = ['anther', 'pollen', 'stigma', 'ovary', 'pollination', 'fertilisation'] as const;
 
 export const POLLEN_STEPS: Record<PollenStage, readonly LessonStep[]> = {
@@ -37,10 +37,17 @@ export const POLLEN_STEPS: Record<PollenStage, readonly LessonStep[]> = {
     { kind: 'watch', id: 'bee', plays: 'step', holds: [4, 4], beats: ['Who carries the pollen? This bee does! Pollen sticks to its hair.', 'The bee goes to the next flower. Pollen falls on the stigma.'] },
     { kind: 'watch', id: 'others', plays: 'step', evidence: 'carriers-met', beats: ['A butterfly, a bird and the wind also carry pollen.'] },
     {
+      kind: 'watch', id: 'kinds', plays: 'step', evidence: 'kinds-seen', holds: [5, 5],
+      beats: ['Pollen can stay on the same plant. This is self-pollination.', 'A bee can take pollen to another plant. This is cross-pollination.'],
+    },
+    {
       kind: 'watch', id: 'inside', plays: 'step', evidence: 'fertilisation-named', holds: [3, 4.5, 3.5, 4],
       beats: ['Now look inside a flower. Pollen is on the stigma.', 'A thin tube grows down to a tiny egg.', 'Pollen and egg join. This is called fertilisation.', 'The egg becomes a seed. The ovary becomes a fruit.'],
     },
-    { kind: 'watch', id: 'cycle', plays: 'step', holds: [4, 4], beats: ['Seeds grow into new plants.', 'It makes flowers, fruit and new seeds again!'] },
+    {
+      kind: 'watch', id: 'cycle', plays: 'step', evidence: 'sprout-seen', holds: [5, 5, 4],
+      beats: ['A seed drinks water in the soil. First, a root grows down.', 'Then a small shoot grows up. It is a new plant!', 'It makes flowers, fruit and new seeds again!'],
+    },
   ],
   activity: [
     { kind: 'watch', id: 'plan', beats: ['Now you try! No bee can come in here. You will be the bee!'] },
@@ -60,12 +67,15 @@ export const POLLEN_STEPS: Record<PollenStage, readonly LessonStep[]> = {
     },
     { kind: 'watch', id: 'grown', evidence: 'pumpkin-grown', beats: ['Look! The flower becomes a pumpkin. You did it!'] },
     {
-      kind: 'choice', id: 'quiz-carry', ask: 'What does a bee carry?', correct: 'pollen',
-      options: [{ id: 'pollen', label: 'Pollen', reply: 'Yes! A bee carries pollen.' }, { id: 'water', label: 'Water', reply: 'Not water. It is a yellow dust.' }],
-    },
-    {
       kind: 'choice', id: 'quiz-stigma', ask: 'Where does the pollen go?', correct: 'stigma',
       options: [{ id: 'leaf', label: 'To a leaf', reply: 'Not a leaf. It goes to the sticky part.' }, { id: 'stigma', label: 'To the stigma', reply: 'Yes! It goes to the stigma.' }],
+    },
+    {
+      kind: 'choice', id: 'quiz-kinds', ask: 'A bee takes pollen to another plant. What is this called?', correct: 'cross',
+      options: [
+        { id: 'self', label: 'Self-pollination', reply: 'Not this one. Self means the same plant.' },
+        { id: 'cross', label: 'Cross-pollination', reply: 'Yes! Another plant means cross-pollination.' },
+      ],
     },
     {
       kind: 'choice', id: 'quiz-fruit', ask: 'What does the ovary become?', correct: 'fruit', evidence: 'quiz-done',
@@ -85,7 +95,7 @@ export const POLLEN_TITLES: Record<PollenStage, string> = { intro: 'Welcome', ex
 export const WELL_DONE = 'Well done! You were the bee today.';
 const EVIDENCE_WORDS: Readonly<Record<string, string>> = {
   'net-stops-bees': 'The net stops the bees', 'parts-named': 'Petals, anther, stigma, ovary', 'pollination-named': 'Pollination: pollen goes to the stigma', 'carriers-met': 'Bee, butterfly, bird and wind carry pollen',
-  'fertilisation-named': 'Fertilisation: pollen and egg join', 'cycle-seen': 'Seed, plant, flower, fruit, seed', 'pollen-carried': 'You carried pollen, like a bee', 'tube-pulled': 'The tube goes to the egg', 'pumpkin-grown': 'You grew a pumpkin', 'quiz-done': 'Three questions answered', 'notes-read': 'Four notes to remember',
+  'fertilisation-named': 'Fertilisation: pollen and egg join', 'kinds-seen': 'Self-pollination: same plant. Cross-pollination: another plant', 'sprout-seen': 'A seed grows a root, then a shoot', 'cycle-seen': 'Seed, plant, flower, fruit, seed', 'pollen-carried': 'You carried pollen, like a bee', 'tube-pulled': 'The tube goes to the egg', 'pumpkin-grown': 'You grew a pumpkin', 'quiz-done': 'Three questions answered', 'notes-read': 'Four notes to remember',
 };
 
 export type PollenState = LessonState<PollenStage>;

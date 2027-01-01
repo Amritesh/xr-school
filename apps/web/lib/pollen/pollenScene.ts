@@ -17,6 +17,8 @@ import { createCarriersStop } from './stops/carriers';
 import { createFlowerStop } from './stops/flower';
 import { createGrowStop } from './stops/grow';
 import { createInsideStop } from './stops/inside';
+import { createFoliage, createSprays, foliageMaterial } from './foliage';
+import { createKindsStop } from './stops/kinds';
 import { createNotesStop } from './stops/notes';
 import { createVineStop } from './stops/vine';
 
@@ -124,7 +126,7 @@ function createNet() {
 
 const { stepDone } = RULES;
 /** Which place each step belongs to. One place may have several views on a flat screen, but in a headset the child stands still there. */
-const PLACE_OF: Readonly<Record<string, SpotId>> = { hello: 'vine', round: 'grow', plants: 'vine', today: 'vine', parts: 'flower', pollination: 'flower', bee: 'pair', others: 'others', inside: 'table', cycle: 'grow', remember: 'notes' };
+const PLACE_OF: Readonly<Record<string, SpotId>> = { hello: 'vine', round: 'grow', plants: 'vine', today: 'vine', parts: 'flower', pollination: 'flower', bee: 'pair', others: 'others', kinds: 'kinds', inside: 'table', cycle: 'grow', remember: 'notes' };
 /** Which place the child stands at. The opening view shows before the lesson starts. */
 export function spotIdFor(state: PollenState, started: boolean): SpotId {
   if (!started) return 'opening';
@@ -137,12 +139,12 @@ const NUDGES = new Set(['down']);
 /** Pixi beside the child's view: metres to the right, from eye level, and ahead. */
 const PIXI_BESIDE: Record<SpotId, Vec3> = {
   opening: [0.1, 0.1, 1.6], vine: [0.05, -0.62, 3.2], flower: [0.52, 0.02, 1.0], pair: [-0.2, -0.5, 1.9], others: [0.62, 0.1, 1.6],
-  grow: [0.74, 0.02, 1.35], table: [-0.62, 0.22, 1.25], activity: [-0.6, -0.1, 1.2], notes: [-0.98, -0.05, 1.5],
+  grow: [0.74, 0.02, 1.35], kinds: [0.8, 0.02, 1.35], table: [-0.62, 0.22, 1.25], activity: [-0.6, -0.1, 1.2], notes: [-0.98, -0.05, 1.5],
 };
 /** Where the two lesson boards stand in a headset: outside everything the child looks at or handles at that place. */
 export const BOARDS_BESIDE: Record<SpotId, BoardPlace> = {
   opening: { left: 52, right: 52, far: 1.25 }, vine: { left: 58, right: 60, far: 1.3 }, flower: { left: 54, right: 58, far: 1.25, note: { up: 27, far: 0.6 } },
-  pair: { left: 52, right: 56, far: 1.25 }, others: { left: 62, right: 62, far: 1.3, note: { up: 25, far: 0.6 } }, grow: { left: 56, right: 60, far: 1.25 }, table: { left: 56, right: 62, far: 1.3 },
+  pair: { left: 52, right: 56, far: 1.25 }, others: { left: 62, right: 62, far: 1.3, note: { up: 25, far: 0.6 } }, grow: { left: 56, right: 60, far: 1.25 }, kinds: { left: 58, right: 62, far: 1.25 }, table: { left: 56, right: 62, far: 1.3 },
   activity: { left: 54, right: 58, far: 1.25 }, notes: { left: 58, right: 62, far: 1.25 },
 };
 /** A goal must stay true this long, so passing through it by accident does not count. */
@@ -194,6 +196,8 @@ export async function createPollenScene(scene: THREE.Scene, assets: GlbAssetLoad
     own.dispose();
   }
   root.add(still);
+  const leaves = renderer ? foliageMaterial() : null;
+  if (leaves) root.add(createFoliage(leaves));
   const fill = new THREE.HemisphereLight(0xdcecff, 0x7f8f5a, 1.7);
   const sun = new THREE.DirectionalLight(0xffedcc, 2.5);
   // It looks at the two pumpkin beds, whose shadows are drawn once.
@@ -207,16 +211,18 @@ export async function createPollenScene(scene: THREE.Scene, assets: GlbAssetLoad
   if (renderer) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; }
   const closeUps = renderer ? createCloseUps({ renderer, assets, files: CLOSE_UPS, sun, onDiagnostic }) : null;
   if (closeUps) root.add(closeUps.group);
-  const piece = (name: string) => {
+  const copyOf = (name: string, plain: boolean) => {
     const group = new THREE.Group();
     const model = pieces.get(name);
     if (model) {
       const copy = model.clone();
       group.add(copy);
-      if (name in FINE) closeUps?.swap(FINE[name]!, copy);
+      if (name in FINE && !plain) closeUps?.swap(FINE[name]!, copy);
     } else onDiagnostic?.(`pollination-garden: missing node ${name}`);
     return group;
   };
+  const piece = (name: string) => copyOf(name, false);
+  const plainPiece = (name: string) => copyOf(name, true);
   const net = createNet();
   const netFlowers = piece('NetFlowers');
   root.add(skyDome(), fill, sun, sun.target, net.object, netFlowers);
@@ -229,10 +235,11 @@ export async function createPollenScene(scene: THREE.Scene, assets: GlbAssetLoad
   step.visible = false;
   root.add(step);
   const pixi = await createPixi(perch, assets, { reducedMotion, onDiagnostic });
-  const tools: PollenTools = { hands, reducedMotion, piece };
+  let humming = false;
+  const tools: PollenTools = { hands, reducedMotion, piece, plainPiece, sprays: leaves ? places => createSprays(places, leaves) : undefined, hum: () => { humming = true; } };
   const carriers = createCarriersStop(tools);
   const stops: Record<Exclude<SpotId, 'opening'>, Stop> = {
-    vine: createVineStop(tools), flower: createFlowerStop(tools), pair: carriers, others: carriers, table: createInsideStop(tools), grow: createGrowStop(tools), activity: createActivityStop(tools), notes: createNotesStop(tools),
+    vine: createVineStop(tools), flower: createFlowerStop(tools), pair: carriers, others: carriers, table: createInsideStop(tools), grow: createGrowStop(tools), kinds: createKindsStop(tools), activity: createActivityStop(tools), notes: createNotesStop(tools),
   };
   const everyStop = [...new Set(Object.values(stops))];
   for (const stop of everyStop) root.add(stop.group);
@@ -379,11 +386,14 @@ export async function createPollenScene(scene: THREE.Scene, assets: GlbAssetLoad
     /** Where the dashed ring is, for tests. */
     ring: () => target.position.toArray(),
     ringShown: () => target.visible,
+    /** Whether a bee is flying now, for its soft sound. */
+    humming: () => humming,
     /** The place the arrow points at, or null when it is hidden. */
     pointing: () => { const { visible, position } = arrow.state(); return visible ? position : null; },
     /** Moves everything on, then reports what light really did. */
     update(dt: number, camera: THREE.Camera) {
       time += dt;
+      humming = false;
       lens = camera;
       camera.getWorldPosition(eye);
       closeUps?.update(eye);

@@ -34,7 +34,6 @@ const narrationProfiles = Object.fromEntries([
   "MineralSourcesViewer.tsx",
   "MosquitoLifeCycleViewer.tsx",
   "PitcherPlantViewer.tsx",
-  "PollinationViewer.tsx",
   "RainwaterStorageViewer.tsx",
   "RiverCrossingAdventureViewer.tsx",
   "RockClimbingViewer.tsx",

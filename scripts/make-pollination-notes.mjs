@@ -8,8 +8,8 @@ import { chromium } from "@playwright/test";
 // Each picture: stage, step of that stage, its beat, seconds to wait, and what to cut out of a 1440x860 page.
 const PICTURES = {
   pollination: ['explain', 1, 0, 4.5, [440, 180, 630, 378]],
-  fertilisation: ['explain', 4, 2, 2.5, [430, 250, 800, 480]],
-  fruit: ['explain', 4, 3, 4.5, [350, 290, 900, 540]],
+  fertilisation: ['explain', 5, 2, 2.5, [430, 250, 800, 480]],
+  fruit: ['explain', 5, 3, 4.5, [350, 290, 900, 540]],
   plants: ['intro', 1, 0, 7.5, [300, 60, 1000, 600]],
 };
 const folder = resolve("apps/web/public/models/plant-pollination");

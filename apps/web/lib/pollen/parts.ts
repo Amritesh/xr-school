@@ -15,6 +15,12 @@ export interface PollenTools {
   readonly reducedMotion: boolean;
   /** A fresh copy of a named model, lit by the scene. */
   piece(name: string): THREE.Group;
+  /** The same, but it stays simple also when the child is near: for small things. */
+  plainPiece(name: string): THREE.Group;
+  /** Leafy twigs for a small plant; nothing where pictures cannot be loaded. */
+  sprays?(places: readonly (readonly [THREE.Vector3, THREE.Vector3, number])[]): THREE.Object3D;
+  /** A bee is in the air at this moment. */
+  hum?(): void;
 }
 export const YELLOW = 0xffc21a;
 export const GOLD = 0xff8a00;
@@ -226,6 +232,7 @@ export function createVisitor(tools: PollenTools, kind: 'bee' | 'butterfly' | 'b
     },
     beat(time: number, flying: boolean, still: boolean) {
       const open = kind === 'butterfly' ? 0.5 + (still ? 0 : 0.35 * Math.sin(time * 2.2)) : still ? 0.3 : flying ? 0.25 + 0.75 * Math.sin(time * 70) : 0.35 + 0.05 * Math.sin(time * 9);
+      if (kind === 'bee' && flying && !still && object.visible) tools.hum?.();
       for (const [wing, s] of wings) wing.rotation.x = s * open;
       if (kind === 'bird' && !still) model.rotation.z = 0.035 * Math.max(0, Math.sin(time * 1.7)) ** 6;
     },

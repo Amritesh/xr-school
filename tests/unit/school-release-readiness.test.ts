@@ -36,7 +36,6 @@ const bespokeGuidedViewers = [
 ];
 
 const coreViewers = [
-  'PollinationViewer',
   'CircuitViewer',
   'StatesOfMatterViewer',
   'FoodSourcesSortingViewer',

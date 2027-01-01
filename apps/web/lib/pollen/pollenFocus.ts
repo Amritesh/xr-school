@@ -22,6 +22,8 @@ export function focusOf(spot: SpotId, step: string): readonly Vec3[] {
       return round([PLACES.cut_ovary[0], 1.27, PLACES.cut_ovary[2]], 0.24);
     case 'grow':
       return box('grow', [-0.52, 0.56], [0.62, 1.2], [0.62, 0.62]);
+    case 'kinds':
+      return box('kinds', [-0.5, 0.5], [0.66, 1.32], [0.62, 0.62]);
     case 'activity':
       if (step === 'tube') return round(up(CUT_AT, 0.13), 0.24);
       if (step === 'plan' || step === 'carry') return [...all([ANTHER, STIGMA], 0.12), ...box('activity', [0.32, 0.42], [0.9, 1.2], [0.3, 0.3])];

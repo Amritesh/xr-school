@@ -14,6 +14,7 @@ import { angleOf, type Angle } from '@/lib/pollen/pollenAngles';
 import { focusOf } from '@/lib/pollen/pollenFocus';
 import { createAutoplay } from '@/lib/lesson/autoplay';
 import type { LessonAction } from '@/lib/lesson/lessonRules';
+import { createBeeHum } from '@/lib/pollen/beeHum';
 import { evidenceWords, POLLEN_STAGES, POLLEN_STEPS, POLLEN_TITLES, RULES, type PollenState } from '@/lib/pollen/pollenLesson';
 import { linesAfter, linesNow } from '@/lib/pollen/pollenNarration';
 import { beside, GROUND, EYES, SPOTS, spotYaw, type SpotId } from '@/lib/pollen/pollenPlaces';
@@ -377,6 +378,10 @@ export default function PlantPollinationViewer() {
     // ---------------------------------------------------------------- every frame
     const clock = new THREE.Clock();
     const autoplay = createAutoplay();
+    const hum = createBeeHum();
+    // A hidden page draws no frames, so nothing else would stop the sound.
+    const hush = () => { if (document.hidden) hum.set(false, false); };
+    document.addEventListener('visibilitychange', hush);
     const eye = new THREE.Vector3();
     let shown: SpotId | null = null;
     let wasPresenting = false;
@@ -639,6 +644,7 @@ export default function PlantPollinationViewer() {
       }
 
       world?.update(delta, camera);
+      hum.set(Boolean(world?.humming()) && !pausedRef.current && !document.hidden, talking.current);
       // The first minute, and the parts of each explanation, follow by themselves.
       const part = world && playsRef.current && startedRef.current && !pausedRef.current && !asking && !fade ? RULES.playing(stateRef.current) : null;
       if (autoplay.update(delta, part && { ...part, talking: talking.current, silent: mutedRef.current || isAutomatedBrowser() })) dispatch({ type: 'next-beat' });
@@ -775,6 +781,8 @@ export default function PlantPollinationViewer() {
       for (const release of listeners) release();
       hands.dispose();
       boards.dispose();
+      hum.dispose();
+      document.removeEventListener('visibilitychange', hush);
       questVr.dispose();
       worldRef.current?.dispose();
       worldRef.current = null;

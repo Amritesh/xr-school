@@ -18,11 +18,11 @@ describe("catalog narration assets", () => {
       definition.narration.cues.map((cue) => ({ definition, cue })),
     );
 
-    expect(cues).toHaveLength(312);
+    expect(cues).toHaveLength(308);
     expect(cues.every(({ cue }) => Boolean(cue.audioUrl))).toBe(true);
     expect(
       cues.filter(({ cue }) => cue.audioUrl?.startsWith("/narration/")),
-    ).toHaveLength(276);
+    ).toHaveLength(280);
 
     for (const { cue } of cues) {
       if (!cue.audioUrl?.startsWith("/narration/")) continue;
@@ -38,11 +38,11 @@ describe("catalog narration assets", () => {
   });
 
   it("preserves authored recordings and uses both requested preview voices", () => {
-    const pollination = IMPLEMENTED_SIMULATIONS.find(
-      (definition) => definition.module.slug === "pollination",
+    const circuit = IMPLEMENTED_SIMULATIONS.find(
+      (definition) => definition.module.slug === "circuit",
     );
-    expect(pollination?.narration.cues[0].audioUrl).toBe(
-      "/audio/pollination/stage-01.mp3",
+    expect(circuit?.narration.cues[0].audioUrl).toBe(
+      "/audio/circuit/stage-01.mp3",
     );
 
     const usedPreviewNumbers = new Set(

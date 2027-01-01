@@ -1,7 +1,7 @@
 /** The growth cycle, once in the welcome and again at the end of the explanation, in a box of soil: a seed gets water, a plant grows, it flowers and fruits, and there are new seeds. */
 import * as THREE from 'three';
 import { approach, at, nameTags, paint, quiet, rod, UP } from '../../light-stops/parts';
-import { around, createDust, createTrail, createVisitor, type PollenTools, type Stop } from '../parts';
+import { around, createChance, createDust, createTrail, createVisitor, type PollenTools, type Stop } from '../parts';
 import { beside } from '../pollenPlaces';
 
 const TOP = 0.62;
@@ -49,6 +49,66 @@ function createCan() {
   return { object, mouth: new THREE.Vector3(-0.15, 0.065, 0) };
 }
 
+/** Three glass-fronted places in one block of soil: a seed, a seed with its root, and a small plant with its shoot and first two leaves. */
+function createTank() {
+  const object = new THREE.Group();
+  const [low, high, front] = [TOP, TOP + 0.27, 0.53];
+  const [soil, cream, green, stone] = [paint(0x4a2b17), paint(0xfff0c8, { emissive: 0x6b5a34, emissiveIntensity: 0.35 }), paint(0x5fb53c), paint(0x8a6a4c)];
+  const block = new THREE.Mesh(new THREE.BoxGeometry(0.9, high - low, 0.14), soil);
+  block.position.copy(here(0, (low + high) / 2, front + 0.07));
+  object.add(block);
+  const chance = createChance(13);
+  const stones = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), stone, 46);
+  const matrix = new THREE.Matrix4();
+  for (let i = 0; i < 46; i += 1) { const r = 0.003 + 0.006 * chance(); stones.setMatrixAt(i, matrix.makeScale(r, r * 0.8, 0.003).setPosition(here((chance() - 0.5) * 0.86, low + 0.015 + chance() * (high - low - 0.03), front))); }
+  object.add(stones);
+  const frame = paint(0xdff3ff);
+  for (const [x, y, w, h] of [[0, low, 0.93, 0.016], [-0.457, (low + high) / 2, 0.016, high - low], [0.457, (low + high) / 2, 0.016, high - low], [-0.15, (low + high) / 2, 0.006, high - low], [0.15, (low + high) / 2, 0.006, high - low]] as const) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.02), frame);
+    bar.position.copy(here(x, y, front - 0.004));
+    object.add(bar);
+  }
+  const plants = [-0.3, 0, 0.3].map((x, stage) => {
+    const from = here(x, high - 0.075, front - 0.012);
+    const go = (dx: number, dy: number) => from.clone().add(new THREE.Vector3(dx, dy, 0));
+    const seed = new THREE.Mesh(seedShape(0.05), cream);
+    seed.position.copy(from);
+    seed.rotation.z = 0.35;
+    object.add(seed);
+    const grow = (points: THREE.Vector3[], r: number, material: THREE.Material) => {
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 30, r, 7), material);
+      object.add(mesh);
+      return { to(share: number) { mesh.visible = share > 0.02; mesh.geometry.setDrawRange(0, Math.floor(Math.min(1, share) * 30) * 7 * 6); } };
+    };
+    const roots = stage === 0 ? [] : [
+      grow([go(0, -0.018), go(0.006, -0.06), go(-0.008, -0.11), go(0.002, -0.17)], 0.0048, cream),
+      ...[[-1, -0.05], [1, -0.075], [-1, -0.1], [1, -0.125]].map(([side, y]) => grow([go(0, y!), go(side! * 0.03, y! - 0.014), go(side! * 0.055, y! - 0.035)], 0.0024, cream)),
+    ];
+    const stem = stage < 2 ? null : grow([go(0, 0.014), go(-0.012, 0.07), go(0.004, 0.15), go(0, 0.24)], 0.0062, green);
+    const leaves = stage < 2 ? [] : [-1, 1].map(side => {
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.045, 18, 10).scale(1, 0.16, 0.58).translate(side * 0.045, 0, 0), green);
+      leaf.position.copy(go(0, 0.24));
+      leaf.rotation.set(0.5, 0, side * 0.42);
+      object.add(leaf);
+      return leaf;
+    });
+    return { from, roots, stem, leaves };
+  });
+  return {
+    object,
+    over: (stage: number, up: number) => plants[stage]!.from.clone().add(new THREE.Vector3(0, up + 0.02, 0.02)),
+    /** How far the roots have come down and the shoot has come up, 0 to 1. */
+    draw(down: number, up: number) {
+      for (const { roots, stem, leaves } of plants) {
+        const mine = stem ? Math.min(down, up > 0 ? 1 : 0) : down;
+        roots.forEach((root, i) => root.to(i === 0 ? mine * 1.4 : (mine - 0.45) * 2.2));
+        stem?.to(up * 1.3);
+        for (const leaf of leaves) { const out = THREE.MathUtils.smoothstep(up, 0.6, 1); leaf.visible = out > 0.02; leaf.scale.setScalar(Math.max(0.001, out)); }
+      }
+    },
+  };
+}
+
 export function createGrowStop(tools: PollenTools): Stop {
   const group = new THREE.Group();
   const still = tools.reducedMotion;
@@ -85,8 +145,10 @@ export function createGrowStop(tools: PollenTools): Stop {
   const drops = createDust(90, 0.006, 0x4db8ff);
   const trail = createTrail(26, 0.0085);
   const bee = createVisitor(tools, 'bee');
-  const names = nameTags({ seed: 'Seed', plant: 'Plant', flower: 'Flower', fruit: 'Fruit', cycle: 'Growth cycle' });
-  group.add(box, rim, soil, plant, half, seed, can, drops.object, trail.object, bee.object, names.object);
+  // ---- a seed that sprouts, seen through glass
+  const tank = createTank();
+  const names = nameTags({ first: '1. Seed', root: '2. Root', shoot: '3. Shoot', seed: 'Seed', plant: 'Plant', flower: 'Flower', fruit: 'Fruit', cycle: 'Growth cycle' });
+  group.add(box, rim, soil, plant, half, seed, can, drops.object, trail.object, bee.object, tank.object, names.object);
   quiet(group);
 
   let [beat, since, rain] = [0, 0, 0];
@@ -97,9 +159,24 @@ export function createGrowStop(tools: PollenTools): Stop {
     enter() { drops.clear(); [beat, since] = [-1, 0]; can.rotation.z = 0; },
     frame(view) {
       // The last part, and the second time, show the whole round.
-      const part = view.step === 'round' ? view.beat : 2;
+      const sprouting = view.step === 'cycle' && view.beat < 2;
+      const part = view.step === 'round' ? view.beat : sprouting ? 3 + view.beat : 2;
       if (part !== beat) { beat = part; since = part === 2 ? 9 : 0; }
       since += view.dt;
+      tank.object.visible = sprouting;
+      if (sprouting) {
+        for (const one of [plant, half, seed, can, bee.object]) one.visible = false;
+        trail.show(null, view.time, still);
+        drops.update(view.dt);
+        const [down, up] = part === 3 ? [smooth(1.6, 4.6), 0] : [1, smooth(0.6, 3.8)];
+        tank.draw(down, up);
+        for (const id of ['seed', 'plant', 'flower', 'fruit', 'cycle'] as const) names.show(id, null, view.eye);
+        names.show('first', tank.over(0, 0.11), view.eye);
+        names.show('root', down > 0.2 ? tank.over(1, 0.11) : null, view.eye);
+        names.show('shoot', up > 0.5 ? tank.over(2, 0.33) : null, view.eye);
+        return {};
+      }
+      for (const id of ['first', 'root', 'shoot'] as const) names.show(id, null, view.eye);
       drops.update(view.dt);
       // First the seed, the water and the plant; then the bee, the pumpkin and the whole round.
       const again = beat > 0;

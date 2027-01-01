@@ -66,6 +66,10 @@ const CODE_NATIVE_VISUAL_EVIDENCE: Readonly<
     sourcePath: 'apps/web/lib/solar/solarScene.ts',
     behaviorTestPath: 'tests/unit/solar-scene.test.ts',
   },
+  pollination: {
+    sourcePath: 'apps/web/lib/pollen/pollenScene.ts',
+    behaviorTestPath: 'tests/unit/pollen-scene.test.ts',
+  },
   'c8-ch02-a03-fungi-and-its-development': {
     sourcePath: 'apps/web/lib/world-builder/fungiWorld.ts',
     behaviorTestPath: 'tests/unit/fungi-world.test.ts',
@@ -114,7 +118,7 @@ const EXISTING_SCORES: Readonly<Record<string, QualityScores>> = Object.freeze({
 });
 
 const TITLE_SUMMARIES: Readonly<Record<string, string>> = Object.freeze({
-  pollination: 'A treatment-and-control investigation that links flower structure, pollination, fertilisation, seed formation, and germination through evidence-gated stages.',
+  pollination: 'A four-part garden lesson that shows pollination, self- and cross-pollination, fertilisation, fruit and a sprouting seed, and lets students do the work of the bee.',
   circuit: 'A tested circuit investigation connecting component manipulation, current flow, resistance, and prediction through Ohm\'s law.',
   'c9-ch01-a02-states-of-matter': 'A particle-model laboratory that makes spacing, motion, attraction, heating, and phase changes observable without presenting the model as molecular footage.',
   'c6-ch01-a01-sources-of-food': 'A classification investigation with targeted feedback that separates plant, animal, and fungal food sources.',

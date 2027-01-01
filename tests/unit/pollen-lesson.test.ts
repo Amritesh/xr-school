@@ -93,10 +93,10 @@ describe('plant pollination lesson', () => {
 
   it('teaches pollen transfer, pollination, fertilisation, seeds and fruit, and the growth cycle', () => {
     const told = POLLEN_STEPS.explain.flatMap(step => (step.kind === 'watch' ? step.beats : [])).join(' ');
-    for (const word of ['from the anther to the stigma', 'called pollination', 'called fertilisation', 'becomes a seed', 'becomes a fruit', 'into new plants', 'new seeds again']) expect(told).toContain(word);
+    for (const word of ['from the anther to the stigma', 'called pollination', 'called fertilisation', 'becomes a seed', 'becomes a fruit', 'This is self-pollination', 'This is cross-pollination', 'a root grows down', 'a small shoot grows up', 'a new plant', 'new seeds again']) expect(told).toContain(word);
   });
 
-  it('says at most 380 words on the way a child normally takes, and at most six science words', () => {
+  it('says at most 410 words on the way a child normally takes, and at most six science words', () => {
     let state = create();
     const said = linesNow(state);
     const go = (action: LessonAction) => { const next = run(state, action); said.push(...linesAfter(state, next)); state = next; };
@@ -107,12 +107,12 @@ describe('plant pollination lesson', () => {
       else for (const { id } of step.goals) go({ type: 'reach', step: step.id, goal: id });
     }
     expect(said.at(-1)).toBe(WELL_DONE);
-    expect(said.join(' ').split(/\s+/).length).toBeLessThanOrEqual(380);
+    expect(said.join(' ').split(/\s+/).length).toBeLessThanOrEqual(410);
     expect(SCIENCE_WORDS.length).toBeLessThanOrEqual(6);
     const script = pollenScript().join(' ').toLowerCase();
     const explained = POLLEN_STEPS.explain.flatMap(step => (step.kind === 'watch' ? step.beats : [])).join(' ').toLowerCase();
     for (const word of SCIENCE_WORDS) expect(explained, 'every science word is explained').toContain(word);
-    expect(script, 'and no other ones are used').not.toMatch(/ovule|nectar|stamen|pistil|\bstyle\b|filament|gamete|zygote|embryo|self poll|cross poll|\bmale\b|female|maize|tassel/);
+    expect(script, 'and no other ones are used').not.toMatch(/ovule|nectar|stamen|pistil|\bstyle\b|filament|gamete|zygote|embryo|\bmale\b|female|maize|tassel/);
   });
 
   it.each(every)('$id: only its own goals or answers count', ({ stage, step, index }) => {
@@ -149,7 +149,7 @@ describe('plant pollination lesson', () => {
     expect(run(state, { type: 'show-me' })).toBe(state);
     const shown = run(state, { type: 'offer-help' }, { type: 'show-me' });
     expect([shown.settled, shown.helped]).toEqual([true, ['activity']]);
-    expect(canShowMe(run(at('activity', 4), { type: 'choose', option: 'water' }, { type: 'choose', option: 'water' }))).toBe(true);
+    expect(canShowMe(run(at('activity', 4), { type: 'choose', option: 'leaf' }, { type: 'choose', option: 'leaf' }))).toBe(true);
   });
 
   it('goes back one step, shows the notes again, and restarts', () => {
