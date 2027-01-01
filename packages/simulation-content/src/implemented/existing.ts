@@ -77,28 +77,6 @@ interface PackagedSvgIntegrity {
   byteSize: number;
 }
 
-const POLLINATION_SVG_INTEGRITY = {
-  'bark-base-color.svg': ['deacf8420664051ca867ba554cdd9ead2d9aea19c0e9e2109a773c5260bbb55a', 538],
-  'bark-normal.svg': ['0e3c663ebc80c8104a227cbf5676d3c3ae58a296cf4d61d3bdf62bf5a8ed9f25', 333],
-  'bark-roughness.svg': ['3ce4646e99628b7c97a6199f62dc737ebcfd176d164d13f98732bd98383952c4', 330],
-  'bee-base-color.svg': ['43adfeb48da0b4e5b1da306cf18cd729da0d4a03579fe19682e530262ad6611b', 407],
-  'bee-normal.svg': ['a9dd52c51e438d3a8a9f9dfdbc65bf23e571eef87a52e7f54714b57a64744980', 286],
-  'bee-roughness.svg': ['d260a29149ade77e8b6b733e4eeb8392b5ef57255a7dae8f3629df7b7466d11b', 286],
-  'foliage-base-color.svg': ['8b570a161f6e2c6a9bdab446359e4db97c3cc8d41ea2c24a3e58b5c9ef280723', 507],
-  'foliage-normal.svg': ['5cab4602a44895f711fc115cdff7791bfd0b54fef09fd3607690b66cae0006c4', 258],
-  'foliage-roughness.svg': ['b38a0fabdae7012543d727bc25157b35460483724351d1283f03588e9bd85382', 286],
-  'garden-environment.svg': ['2dc1c663939b15ad1a7aa59f8695caecbe264ceb808b06ff6bc39edc31ce7bbe', 782],
-  'petal-base-color.svg': ['96b843d7aa3b4eb17acd708a8ab64665043e8ffc5ff5c582967422501fcd501f', 466],
-  'petal-normal.svg': ['3bd4bb7cd21ac6ab7d4fbe70c02f5258e22b29bb242e81d38d6e857d340c63ff', 317],
-  'petal-roughness.svg': ['4f3c273b3a65eb8275539cfbc4529007a292911959c02b0143f59610a4a26ef7', 243],
-  'soil-base-color.svg': ['7009caffc105679b94e4e26a92ac5310314c5ad47d844042221df118f85316a7', 544],
-  'soil-normal.svg': ['7305bff21d6afa409f57a31a195e6d10de58e7cb48e7194b46b95ddfb7fccab2', 289],
-  'soil-roughness.svg': ['2a7bca7b1ea379c327310e6573a4b704ab8ebaf49c3d9043709eb95e4bc70928', 288],
-  'wing-base-color.svg': ['ae675d2f4655f383fff45b086afb5dc8551125ac708e9f8f8b3e92dc9a5d9aa7', 297],
-  'wing-normal.svg': ['01f1c1c4677bd1565cb1567ae7b150a34f348926ae3c737343fb3d5175c74aab', 257],
-  'wing-roughness.svg': ['14c5ee1fd88645ca4926e7da68e84403dde522c081e29a66f0d644a30fe5b5a0', 251],
-} as const;
-
 const CIRCUIT_SVG_INTEGRITY = {
   'circuit-base-color.svg': ['63d3793b46b1bf3ef3a72ce23127bcb5a10ed45bdbfd7e17a39ae715a3bf3547', 383],
   'circuit-normal.svg': ['1ebd92bd58d2e877e6c229af9c8b69b62c786ac43a0859ce9bfef2138b542651', 246],
@@ -125,7 +103,7 @@ function svgChannels(fileName: string): string[] {
 }
 
 function packagedSvgAsset(
-  root: 'pollination' | 'circuit',
+  root: 'circuit',
   fileName: string,
   integrity: PackagedSvgIntegrity,
   options: { id?: string; source: string },
@@ -153,18 +131,20 @@ function integrityFrom(
   return { sha256: values[0], byteSize: values[1] };
 }
 
-const pollinationAssets = Object.entries(POLLINATION_SVG_INTEGRITY).map(
-  ([fileName, values]) => packagedSvgAsset(
-    'pollination',
-    fileName,
-    integrityFrom(values),
-    {
-      source: fileName === 'garden-environment.svg'
-        ? 'XR School procedural Pollination garden environment'
-        : 'XR School procedural Pollination texture',
-    },
-  ),
-);
+/** Painted for the chapter from sums, with no photographs: scripts/make-pollination-closeups.mjs and make-pollination-leaves.mjs. */
+function pollinationPicture(id: string, width: number, height: number, sha256: string, byteSize: number, channel: string): AssetDefinition {
+  return {
+    id: `pollination-picture-${id}`, url: `/models/plant-pollination/${id}.webp`, kind: 'texture', source: 'XR School painted pictures for Plant Pollination', license: 'XR-School-original', author: 'XR School project',
+    width, height, channels: [channel], compression: 'WebP', sha256, byteSize,
+  };
+}
+const pollinationAssets = [
+  pollinationPicture('close-ups-bumps', 1024, 1024, 'b627c6265c921370c11fc9fabbe1cb901fe6e037d510da9fbe16dff4533e007c', 330334, 'normal'),
+  pollinationPicture('close-ups-small', 1024, 1024, 'e405e022254257f67713142ef459fd0c7002e037cb15ea43d3e46998d57ccd67', 64766, 'baseColor'),
+  pollinationPicture('close-ups', 2048, 2048, 'aa1ceb860f1249d2e7e3b6fdd1fd46326c16c270724b1c92f72e66b1822dfeb7', 192626, 'baseColor'),
+  pollinationPicture('ground-grain', 512, 512, 'cc665c228f474ac351e064f63d39b4d8378e177664e50eb6c8c51b9c3b2baea8', 27476, 'baseColor'),
+  pollinationPicture('leaf-sprays', 1024, 512, '3b4513bce7db223664cf22e3a1395c9b017bfccc3f0b293cc448f684decc0187', 56992, 'baseColor'),
+];
 
 const circuitAssets = Object.entries(CIRCUIT_SVG_INTEGRITY).map(
   ([fileName, values]) => packagedSvgAsset(
@@ -305,14 +285,10 @@ function createExistingDefinition(
 }
 
 const pollinationStages = [
-  stage('stage-flower-garden', 'Inspect the flower', 'Find the petals, pollen-bearing anthers, and pollen-receiving stigma.', ['inspect-flower'], ['flower-parts-identified'], undefined, '/audio/pollination/stage-01.mp3'),
-  stage('stage-pollen-production', 'Collect a pollen sample', 'Brush a mature anther and confirm that pollen adheres to the bristles.', ['collect-pollen'], ['pollen-collected-on-brush'], undefined, '/audio/pollination/stage-02.mp3'),
-  stage('stage-pollinator-arrival', 'Observe the pollinator', 'Follow the bee and notice which flower features attract it.', ['observe-pollinator'], ['bee-flower-visit-observed'], undefined, '/audio/pollination/stage-03.mp3'),
-  stage('stage-cross-pollination', 'Transfer pollen', 'Brush the collected pollen onto the experimental flower’s receptive stigma.', ['transfer-pollen'], ['pollen-on-stigma-observed'], undefined, '/audio/pollination/stage-04.mp3'),
-  stage('stage-fertilisation', 'Trace the pollen tube', 'Trace the route from the stigma through the style to the ovule.', ['trace-pollen-tube'], ['fertilisation-route-observed'], undefined, '/audio/pollination/stage-05.mp3'),
-  stage('stage-seed-fruit', 'Compare treatment and control', 'Advance the time lapse, then compare the pollinated flower with the untouched control.', ['advance-time-lapse', 'compare-control'], ['treatment-control-difference-observed'], undefined, '/audio/pollination/stage-06.mp3'),
-  stage('stage-germination', 'Plant the resulting seed', 'Open the fruit, plant and cover one seed, then add enough water.', ['open-fruit', 'plant-seed', 'cover-seed', 'water-seed'], ['germination-conditions-provided'], undefined, '/audio/pollination/stage-07.mp3'),
-  stage('stage-mature-plant', 'Inspect germination', 'Use the soil window to identify the radicle and plumule, then return to the mature plant.', ['inspect-germination'], ['cycle-completion-observed'], undefined, '/audio/pollination/stage-08.mp3'),
+  stage('intro', 'Welcome to the garden', 'Look around the school garden while the lesson begins.', ['watch-welcome'], undefined, 'Today we learn how a flower becomes a fruit.'),
+  stage('explain', 'From flower to fruit', 'See the parts of a flower, who carries pollen, what happens inside, and how a seed grows.', ['see-flower', 'see-pollinators', 'see-self-and-cross', 'see-inside', 'see-seed-grow'], ['pollination-named', 'kinds-seen', 'fertilisation-named', 'sprout-seen'], 'Pollen goes from the anther to the stigma. This is called pollination.'),
+  stage('activity', 'Be the bee', 'Carry pollen with a brush, pull the pollen tube to the egg, then answer three questions.', ['take-pollen', 'touch-stigma', 'pull-tube', 'answer-questions'], ['pollen-carried', 'tube-pulled'], 'Now you try! No bee can come in here. You will be the bee!'),
+  stage('notes', 'Quick notes', 'Read four short notes, then walk anywhere in the garden.', ['read-notes'], undefined, 'The ovary becomes a fruit with seeds.'),
 ];
 const pollinationAssessment: AssessmentSequence = {
   id: 'pollination-mastery',
@@ -321,7 +297,7 @@ const pollinationAssessment: AssessmentSequence = {
     {
       id: 'pollination-observation',
       kind: 'observation',
-      stageId: 'stage-cross-pollination',
+      stageId: 'activity',
       question: 'What visible evidence shows pollination happened?',
       options: [
         { id: 'pollen-on-stigma', label: 'Pollen moved from the bee onto another flower’s stigma' },
@@ -335,7 +311,7 @@ const pollinationAssessment: AssessmentSequence = {
     {
       id: 'pollination-misconception',
       kind: 'misconception',
-      stageId: 'stage-fertilisation',
+      stageId: 'explain',
       question: 'Are pollination and fertilisation the same event?',
       options: [
         { id: 'same', label: 'Yes, they are the same' },
@@ -349,7 +325,7 @@ const pollinationAssessment: AssessmentSequence = {
     {
       id: 'pollination-transfer',
       kind: 'transfer',
-      stageId: 'stage-mature-plant',
+      stageId: 'explain',
       question: 'Can pollination happen without a bee?',
       options: [
         { id: 'wind', label: 'Yes, wind can transfer pollen' },

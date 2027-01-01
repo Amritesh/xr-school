@@ -29,7 +29,7 @@ describe('web simulation runtime host', () => {
       'apps/web/lib/runtimePhysics.ts',
       'apps/web/lib/world-builder/deviceProfile.ts',
       'apps/web/lib/world-builder/webSimulationRuntime.ts',
-      'apps/web/components/simulations/PollinationViewer.tsx',
+      'apps/web/components/simulations/PlantPollinationViewer.tsx',
       'apps/web/components/simulations/CircuitViewer.tsx',
       'apps/web/components/simulations/StatesOfMatterViewer.tsx',
     ];

@@ -16,7 +16,6 @@ function source(path: string) {
 }
 
 const viewerPaths = [
-  'apps/web/components/simulations/PollinationViewer.tsx',
   'apps/web/components/simulations/BreathingProcessViewer.tsx',
   'apps/web/components/simulations/ForceMotionViewer.tsx',
   'apps/web/components/simulations/CircuitViewer.tsx',

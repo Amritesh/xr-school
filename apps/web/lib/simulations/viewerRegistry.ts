@@ -106,8 +106,8 @@ export interface SimulationViewerRegistration extends SimulationViewerInput {
 
 const VIEWER_INPUTS = {
   pollination: {
-    sourcePath: 'apps/web/components/simulations/PollinationViewer.tsx',
-    load: () => import('../../components/simulations/PollinationViewer'),
+    sourcePath: 'apps/web/components/simulations/PlantPollinationViewer.tsx',
+    load: () => import('../../components/simulations/PlantPollinationViewer'),
   },
   circuit: {
     sourcePath: 'apps/web/components/simulations/CircuitViewer.tsx',

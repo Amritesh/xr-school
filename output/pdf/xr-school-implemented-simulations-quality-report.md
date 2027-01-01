@@ -14,7 +14,7 @@
 
 The released portfolio contains 47 canonical simulations. Its evidence-backed product-indicator average is **79.6/100**: 1 pilot candidates, 46 promising internal-QA classes, 0 needing focused improvement, and 0 requiring rebuild before pilot.
 
-Repository evidence records 312 narration cues, 312 packaged narration clips, 0 missing narration files, and 109 declared assets. These are implementation indicators, not learner-outcome measurements.
+Repository evidence records 308 narration cues, 308 packaged narration clips, 0 missing narration files, and 95 declared assets. These are implementation indicators, not learner-outcome measurements.
 
 Quest and classroom evidence are absent: no signed physical-device acceptance runs or controlled classroom studies are represented in this audit. Every class therefore remains at internal QA evidence maturity.
 
@@ -260,7 +260,7 @@ The Secret Life of Fungi is now a canonical interactive class with declared stag
 
 **Audience:** Classes 6-10 - Biology, Environmental Science
 
-A treatment-and-control investigation that links flower structure, pollination, fertilisation, seed formation, and germination through evidence-gated stages.
+A four-part garden lesson that shows pollination, self- and cross-pollination, fertilisation, fruit and a sprouting seed, and lets students do the work of the bee.
 
 | Dimension | Score | Maximum |
 |---|---:|---:|
@@ -275,9 +275,9 @@ A treatment-and-control investigation that links flower structure, pollination, 
 
 **Strengths**
 
-- 8 declared stages connect the curriculum objective to observable learner actions and evidence.
+- 4 declared stages connect the curriculum objective to observable learner actions and evidence.
 - 3 assessment prompts include misconception and transfer checks; completion is kept separate from mastery.
-- 8 committed narration clips are owned by the manifest with exact captions.
+- 4 committed narration clips are owned by the manifest with exact captions.
 
 **Gaps and risks**
 

@@ -46,14 +46,23 @@
     "sha256": "cc665c228f474ac351e064f63d39b4d8378e177664e50eb6c8c51b9c3b2baea8"
   },
   {
+    "file": "leaf-sprays.webp",
+    "source": "scripts/make-pollination-leaves.mjs",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Painted from sums; no photographs",
+    "bytes": 56992,
+    "sha256": "3b4513bce7db223664cf22e3a1395c9b017bfccc3f0b293cc448f684decc0187"
+  },
+  {
     "file": "pollination-garden.glb",
     "source": "scripts/blender/build_pollination_garden.py + export_pollination_kit.py",
     "author": "XR School project",
     "license": "XR-School-original",
     "modifications": "Original procedural model; morning light baked into vertex colours and one ground picture; meshopt compression",
-    "bytes": 2099400,
-    "sha256": "0fbe5d98b4cfef4b86918165e012960a18af223799ceb237020f18735fc0a709",
-    "triangles": 218827
+    "bytes": 1904360,
+    "sha256": "3e803ceac407e749e91199b85b93fcbfc404ed98f045588045b2141b39bed436",
+    "triangles": 200397
   },
   {
     "file": "note-pollination.jpg",
@@ -61,8 +70,8 @@
     "author": "XR School project",
     "license": "XR-School-original",
     "modifications": "Picture of the chapter's own scene",
-    "bytes": 66620,
-    "sha256": "fdf17c8267417103808c935d5ca19b2d9866ab494fa010720aa6d1709823fa89"
+    "bytes": 58325,
+    "sha256": "cb4d5f8e782ac7ca117270ae787d2d93df7dbf2d58ba8c0661940fb7793d6fdb"
   },
   {
     "file": "note-fertilisation.jpg",
@@ -70,8 +79,8 @@
     "author": "XR School project",
     "license": "XR-School-original",
     "modifications": "Picture of the chapter's own scene",
-    "bytes": 70002,
-    "sha256": "7392f289823078346b888a4606a73412bf4e5a83a99570c9d6e1e9d8917ae333"
+    "bytes": 69995,
+    "sha256": "afe77abe30c7f2719739b6db6fdd7d9c9124e3c1cb950058f985f7141e49d117"
   },
   {
     "file": "note-fruit.jpg",
@@ -79,8 +88,8 @@
     "author": "XR School project",
     "license": "XR-School-original",
     "modifications": "Picture of the chapter's own scene",
-    "bytes": 66453,
-    "sha256": "e26e6317ff5e146bdb857db3f6307c7cb93382da3feda407657232927ce67980"
+    "bytes": 66485,
+    "sha256": "5522816f554ab21ee51446ea05ba7411251531f3b060e8db90c1ab7ff9b93afe"
   },
   {
     "file": "note-plants.jpg",
@@ -88,7 +97,7 @@
     "author": "XR School project",
     "license": "XR-School-original",
     "modifications": "Picture of the chapter's own scene",
-    "bytes": 89691,
-    "sha256": "99fd2798a606a655c2c03a41b0559eeea7788c3ad55513ce2944884eeb25d64a"
+    "bytes": 88582,
+    "sha256": "de3cdc73c9d2c9a44046e37b21aa922927d160d1a92527601fea333cad007690"
   }
 ]

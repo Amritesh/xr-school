@@ -28,7 +28,7 @@
         26,
         55
       ],
-      "sha256": "7765fc23fefb723ba01f1ac154255cae4b2e3d5ce8de58ce8ffaf08c74e11556",
+      "sha256": "7c54b4cb764cb9a50e26159ca1a55bc6f276aac6b15106101a4e188d6ccff700",
       "checks": [
         "no clipping",
         "readable hierarchy",
@@ -37,7 +37,7 @@
         "A4 static pages"
       ],
       "auditDate": "2027-01-01",
-      "note": "Re-rendered after the new Solar System chapter (now 4 stages); the two changed pages, 2 and 19, inspected at full size, and all 55 on one contact sheet."
+      "note": "Re-rendered after Plant Pollination's new lesson took over its page (now 4 stages); the two changed pages, 2 and 10, inspected."
     },
     {
       "file": "xr-school-new-simulations-top-10-mistakes.pdf",

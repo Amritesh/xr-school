@@ -6,8 +6,8 @@ import { evidenceWords, POLLEN_STAGES, POLLEN_STEPS, POLLEN_TITLES, pollenPrompt
 
 /** The heading of each step. */
 export const HEADINGS: Readonly<Record<string, string>> = {
-  hello: 'Welcome', round: 'The growth cycle', plants: 'Look at two plants', today: 'What we will do', parts: 'Look at the flower', pollination: 'Watch the pollen', bee: 'Watch the bee', others: 'Who else carries pollen', inside: 'Look inside', cycle: 'Watch it grow',
-  plan: 'Your turn', carry: 'Be the bee', tube: 'Pull the tube down', grown: 'Look at the pumpkin', 'quiz-carry': 'Question 1 of 3', 'quiz-stigma': 'Question 2 of 3', 'quiz-fruit': 'Question 3 of 3', remember: 'Remember this',
+  hello: 'Welcome', round: 'The growth cycle', plants: 'Look at two plants', today: 'What we will do', parts: 'Look at the flower', pollination: 'Watch the pollen', bee: 'Watch the bee', others: 'Who else carries pollen', kinds: 'Same or another plant', inside: 'Look inside', cycle: 'Watch it grow',
+  plan: 'Your turn', carry: 'Be the bee', tube: 'Pull the tube down', grown: 'Look at the pumpkin', 'quiz-stigma': 'Question 1 of 3', 'quiz-kinds': 'Question 2 of 3', 'quiz-fruit': 'Question 3 of 3', remember: 'Remember this',
 };
 
 type Words = string | readonly [page: string, headset: string];
@@ -18,7 +18,7 @@ export const DOING: Readonly<Record<string, Partial<Record<Act, Words>>>> = {
   'tube:tip': { take: ['Drag the green tip down', 'Hold the green tip'], aim: 'Pull it down to the ring' },
 };
 /** What a small quiet line says beside a question. */
-export const LOOKING: Readonly<Record<string, string>> = { 'quiz-carry': 'Think of the yellow dust', 'quiz-stigma': 'Think of the sticky part', 'quiz-fruit': 'Think of the pumpkin' };
+export const LOOKING: Readonly<Record<string, string>> = { 'quiz-stigma': 'Think of the sticky part', 'quiz-kinds': 'Same plant, or another?', 'quiz-fruit': 'Think of the pumpkin' };
 /** What goes in "My notes" for each goal: what was tried, and what it showed. */
 export const GOAL_NOTES: Readonly<Record<string, readonly [tried: string, showed: string]>> = {
   'carry:dab': ['Pollen to stigma', 'Pollination'], 'tube:joined': ['Pollen and egg', 'Fertilisation'],

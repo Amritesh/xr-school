@@ -90,9 +90,9 @@ describe("implemented simulation registry", () => {
     }
   });
 
-  it("publishes the real packaged SVG manifests with measured integrity", () => {
+  it("publishes the real packaged picture manifests with measured integrity", () => {
     const expectedAssetCounts: Record<string, number> = {
-      pollination: 19,
+      pollination: 5,
       circuit: 16,
       "c9-ch01-a02-states-of-matter": 7,
     };
@@ -104,7 +104,7 @@ describe("implemented simulation registry", () => {
         expect(asset.sha256, asset.id).toMatch(/^[a-f0-9]{64}$/);
         expect(asset.byteSize, asset.id).toBeGreaterThan(0);
         expect(asset.source, asset.id).toMatch(/^XR School/);
-        expect(asset.license, asset.id).toContain("self-authored");
+        expect(asset.license, asset.id).toMatch(/self-authored|XR-School-original/);
 
         const bytes = readFileSync(
           resolve(

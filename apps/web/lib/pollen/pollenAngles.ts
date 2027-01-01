@@ -1,6 +1,6 @@
 /** Where a flat screen's camera goes for each activity. A step without a line here keeps the usual view of its place. */
 import type { Vec3 } from '../optics/rays';
-import { CUT_AT, GRASS, GROWN, PLACES, type SpotId } from './pollenPlaces';
+import { beside, CUT_AT, GRASS, GROWN, PLACES, type SpotId } from './pollenPlaces';
 
 export interface Angle {
   readonly id: string;
@@ -27,6 +27,8 @@ const tag = ([px, py, pz]: Vec3, x: number, y: number, half = 0.07): Vec3[] => [
 const inside = (id: string, far: number, round: number, more: readonly Vec3[] = []) => angle(id, [5.88, 1.27, -3.28], [round, 6, far], 36, [...ring([PLACES.cut_ovary[0], 1.27, PLACES.cut_ovary[2]], 0.24), ...tag([PLACES.cut_ovary[0], 1.27, PLACES.cut_ovary[2]], 0.18, -0.12, 0.13), ...more], [-0.45, 0.24, 1.4]);
 const net = angle('see-net', [-1.9, 0.55, -3.0], [-18, 20, 3.1], 44, ring([-1.9, 0.6, -2.9], 0.75), [1.1, 0.8, 3.4], 2.5);
 const open = angle('see-open', [2.1, 0.45, -2.9], [18, 24, 2.7], 42, [PLACES.pumpkin1, PLACES.pumpkin2].flatMap(at => ring(at, 0.32)), [-0.95, 0.75, 3.0], 2.5);
+const TANK = beside('grow', [0, 0.84, 0.6]);
+const sprout = angle('sprout', TANK, [0, 10, 1.15], 38, [[TANK[0] - 0.44, 0.64, TANK[2]], [TANK[0] + 0.44, 0.64, TANK[2]], [TANK[0] - 0.44, 1.2, TANK[2]], [TANK[0] + 0.44, 1.2, TANK[2]]], [0.62, 0.3, 1.6]);
 /** For a step, and for a part of it: what is to be done now, or which part of what Pixi explains. */
 const ANGLES: Readonly<Record<string, Angle>> = {
   'plants 0': open,
@@ -42,6 +44,7 @@ const ANGLES: Readonly<Record<string, Angle>> = {
   'bee 1': angle('visit', [1.14, 0.52, -2.68], [-32, 34, 1.25], 38, [PLACES.male, PLACES.female].flatMap(at => ring(at, 0.23)), [0.0, 0.42, 1.6]),
   others: angle('others', [-3.56, 1.16, -7.1], [2, 12, 1.5], 40, [PLACES.redB, PLACES.potMarigold, GRASS].flatMap(at => ring(at, 0.14)).concat(tag(GRASS, 0.08, 0.1, 0.1)), [0.55, 0.5, 2.0]),
   'inside 0': inside('lands', 1.0, 14), 'inside 1': inside('tube', 0.85, 8), 'inside 2': inside('joins', 0.8, 14), 'inside 3': inside('ripens', 1.1, -10, [...tag(PLACES.cut_ovary, 0.33, 0.18, 0.18), ...tag(PLACES.cut_ovary, -0.21, 0.02, 0.09)]),
+  'cycle 0': sprout, 'cycle 1': sprout,
   tube: angle('pull', [CUT_AT[0], CUT_AT[1] + 0.13, CUT_AT[2]], [8, 6, 0.95], 36, [...ring([CUT_AT[0], CUT_AT[1] + 0.13, CUT_AT[2]], 0.24), ...tag(CUT_AT, 0.18, 0, 0.13)], [-0.45, 0.24, 1.4]),
 };
 /** Once the pumpkin has grown it stays in view, also for the questions. */

@@ -1,16 +1,16 @@
 import type { SimulationModuleRecord } from '@xr-school/simulation-schema';
 
 const pollinationScript = `SETUP
-Ask the class why flowers are brightly coloured and what might move pollen between plants. Non-headset students sketch a flower and predict where pollen travels.
+Ask: a flower becomes a fruit. How? Take a few guesses. Students without a headset draw a flower and mark where they think the yellow dust, pollen, goes.
 
 DURING HEADSET BATCH
-Guide students through the garden stages: flower parts, pollen, pollinator arrival, cross-pollination, fertilisation, seed formation, germination, and new plant growth. Pause when pollination and fertilisation are contrasted.
+The first minute plays by itself. Then students see the parts of a flower, a bee carrying pollen, self-pollination and cross-pollination, the pollen tube inside the flower, and a seed growing a root and a shoot. In the activity they are the bee: they carry pollen with a brush and pull the tube down to the egg.
 
 DEBRIEF
-Ask students to sequence the process and explain why pollination is not the same as fertilisation. Connect the VR stages to the textbook flower diagram.
+Ask students to say the order: pollen reaches the stigma (pollination), pollen and egg join (fertilisation), the egg becomes a seed and the ovary becomes a fruit. Ask what is different when pollen stays on the same plant and when it goes to another plant.
 
 REVISION TRIGGER
-One week later, show a flower diagram and ask students to identify the stage where pollen transfer happens and the stage where seed formation begins.`;
+One week later, show a flower diagram. Ask where pollen starts, where it lands, and what the ovary becomes.`;
 
 const circuitScript = `SETUP
 Show a simple circuit diagram and ask students to predict what happens when the switch opens and closes. Non-headset students calculate current for 9V with 10 ohm, 50 ohm, and 200 ohm resistors.
@@ -162,7 +162,7 @@ export const POLLINATION_MODULE: SimulationModuleRecord = {
   viewerKey: 'pollination',
   legacyAliases: [],
   title: 'Plant Pollination & Growth Cycle',
-  summary: 'Walk through a flowering garden. Watch pollen transfer, seed formation, germination, and a full plant life cycle unfold in immersive VR.',
+  summary: 'Walk in a school garden, see how a bee carries pollen and how a flower becomes a fruit, then be the bee yourself. Watch a seed grow a root and a shoot.',
   gradeBands: ['class6To8', 'class9To10'],
   subjects: ['biology', 'environmentalScience'],
   applicableBoards: ['cbse', 'icse'],
@@ -174,27 +174,27 @@ export const POLLINATION_MODULE: SimulationModuleRecord = {
   publicationStatus: 'released',
   evidenceMaturity: 'internalQA',
   xrFitType: 'strongVrFit',
-  xrFitJustification: 'Pollination occurs at a scale and speed students cannot witness directly in class. VR lets them stand inside a living garden, follow pollen transfer spatially, and see the hidden transition from pollination to fertilisation and seed formation.',
-  learningObjective: 'Students will be able to sequence the 8 stages of plant reproduction from pollen production through germination.',
-  scientificConceptExplanation: 'Flowering plants reproduce when pollen from the stamen reaches a stigma, enabling fertilisation inside the ovary. The fertilised ovule becomes a seed, and the seed can germinate into a new plant when conditions are suitable.',
+  xrFitJustification: 'Pollen is tiny, and what happens inside a flower is hidden. In VR a child stands beside a flower as large as a table, follows a bee from flower to flower, and sees the tube grow down to the egg.',
+  learningObjective: 'Students will name the parts of a flower, tell self-pollination from cross-pollination, put pollination, fertilisation, seed and fruit in order, and say how a seed becomes a new plant.',
+  scientificConceptExplanation: 'Pollen from an anther reaches a stigma: pollination. It can stay on the same plant or go to another plant of the same kind. A pollen tube grows down to an egg in the ovary, and they join: fertilisation. The ovule with the egg becomes a seed and the ovary becomes a fruit. In soil and water the seed grows a root, then a shoot.',
   misconceptionsAddressed: ['Pollination and fertilisation are the same event.', 'A seed appears as soon as pollen touches a flower.', 'Pollinators help only animals, not plants.'],
-  visualizationStrategy: 'Use a 360-degree garden with enlarged pollen particles, a close pollinator path, and progressive underground seed and seedling stages.',
-  interactionStrategy: 'Students advance through eight guided stages, inspect flowers from inside the garden, and use cue cards to compare pollination, fertilisation, seed formation, and germination.',
-  imaginationHelperStrategy: 'Invisible pollen transfer is rendered as visible golden particles moving between flower structures.',
+  visualizationStrategy: 'One school garden in morning sun. A large hibiscus shows the parts, a cut flower shows the pollen tube, two potted plants show self-pollination and cross-pollination, and a glass-fronted box of soil shows a seed, its root and its shoot.',
+  interactionStrategy: 'Students look around, zoom and walk. They pick up pollen with a brush and put it on a stigma, pull the pollen tube down to the egg, see the pumpkin grow, then answer three short questions.',
+  imaginationHelperStrategy: 'Pollen is drawn larger than life and leaves a golden trail, so that the child can follow it from flower to flower.',
   cueCardIds: ['cue-pollination-001', 'cue-pollination-002', 'cue-pollination-003', 'cue-pollination-004', 'cue-pollination-005', 'cue-pollination-006', 'cue-pollination-007', 'cue-pollination-008'],
   revisionCardIds: ['rev-pollination-sequence-001'],
   assessmentHookIds: ['assess-pollination-pre-001', 'assess-pollination-post-001', 'assess-pollination-misconception-001'],
   instructorScript: pollinationScript,
   batchActivityPrompt: 'Draw and label a flower, then mark where pollen starts, where it lands, and where the seed begins forming.',
-  expectedDurationMinutes: 10,
+  expectedDurationMinutes: 6,
   maxSessionDurationMinutes: 12,
   comfortRiskLevel: 'low',
-  safetyNotes: ['Use seated or stationary play.', 'Ask students to pause if the close pollinator movement feels uncomfortable.'],
+  safetyNotes: ['Use seated or standing play in one place. In a headset the view fades, and never flies, from one place to the next.', 'Tell students never to touch a real bee.', 'If the bee comes too near for a student, they can look away or leave VR from the card.'],
   offlineContentPackId: 'pack-science-plant-reproduction-v1',
-  estimatedPackageSizeMb: 260,
+  estimatedPackageSizeMb: 6,
   targetFrameRateFps: 72,
   minQuestStorageGb: 1,
-  stages: 8,
+  stages: 4,
   status: 'released',
 };
 
