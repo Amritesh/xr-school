@@ -1,0 +1,231 @@
+1
+00:00:00,000 --> 00:00:06,818
+Hello, and welcome to space! I am so happy that you are here with me.
+
+2
+00:00:07,418 --> 00:00:13,782
+Today we will learn about the solar system. It is our home in space.
+
+3
+00:00:14,382 --> 00:00:22,564
+This giant, glowing ball is the Sun. It is a star, like the ones you see at night.
+
+4
+00:00:23,164 --> 00:00:29,073
+Eight planets travel around the Sun. Our Earth is one of these planets.
+
+5
+00:00:29,673 --> 00:00:36,036
+What you see here is only a model. Real planets are much farther apart.
+
+6
+00:00:36,636 --> 00:00:43,000
+First, we will fly to the Sun and visit every planet, one by one.
+
+7
+00:00:43,600 --> 00:00:49,964
+After that, it is your turn. You will send Earth around the Sun yourself!
+
+8
+00:00:50,564 --> 00:00:58,745
+The Sun is made of very hot gas. It is so hot that nothing can land on it.
+
+9
+00:00:59,345 --> 00:01:06,164
+All our daylight comes from the Sun. Without it, Earth would be dark and frozen.
+
+10
+00:01:06,764 --> 00:01:13,582
+Next comes Mercury, the planet closest to the Sun. It is also the smallest planet.
+
+11
+00:01:14,182 --> 00:01:21,000
+Its day side is hotter than an oven. But its night side is freezing cold.
+
+12
+00:01:21,600 --> 00:01:28,873
+Now we are at Venus. It has thick yellow clouds, and they trap the heat inside.
+
+13
+00:01:29,473 --> 00:01:34,927
+That is why Venus is the hottest planet, even hotter than Mercury.
+
+14
+00:01:35,527 --> 00:01:43,255
+This is Earth, our own home. The blue part is water, and the white parts are clouds.
+
+15
+00:01:43,855 --> 00:01:51,127
+Earth has air to breathe and water to drink. That is why we can live here.
+
+16
+00:01:51,727 --> 00:01:59,000
+This is Mars, the red planet. Its soil is red because there is rust in it.
+
+17
+00:01:59,600 --> 00:02:05,964
+Strong winds blow the dust high up. Some dust storms cover the whole planet.
+
+18
+00:02:06,564 --> 00:02:13,836
+This is Jupiter, the biggest planet of all. Over a thousand Earths could fit inside it.
+
+19
+00:02:14,436 --> 00:02:22,164
+Do you see the big red spot? It is a giant storm, wider than our whole Earth.
+
+20
+00:02:22,764 --> 00:02:29,582
+This is Saturn, famous for its beautiful rings. They look solid, but they are not.
+
+21
+00:02:30,182 --> 00:02:37,455
+The rings are made of many pieces of ice and rock. They all move around Saturn.
+
+22
+00:02:38,055 --> 00:02:45,782
+Next is Uranus. It is a very cold planet, because it is so far from the Sun.
+
+23
+00:02:46,382 --> 00:02:53,655
+It also spins in a funny way. It lies on its side, like a rolling ball.
+
+24
+00:02:54,255 --> 00:03:01,982
+And this is Neptune, the farthest planet from the Sun. It is dark and very cold here.
+
+25
+00:03:02,582 --> 00:03:09,400
+It also has the fastest winds of all. They blow faster than a jet plane.
+
+26
+00:03:10,000 --> 00:03:16,818
+Now here is a big question. Why do the planets not fly away into space?
+
+27
+00:03:17,418 --> 00:03:22,873
+The Sun pulls every planet towards itself. This pull is called gravity.
+
+28
+00:03:23,473 --> 00:03:30,745
+Let us try something. Here, Earth is not moving. Gravity pulls it straight into the Sun.
+
+29
+00:03:31,345 --> 00:03:38,618
+Now let us take gravity away. Earth does not turn at all. It just goes straight.
+
+30
+00:03:39,218 --> 00:03:46,036
+Now Earth is moving, and gravity is pulling it too. So its straight path bends.
+
+31
+00:03:46,636 --> 00:03:54,364
+It bends again and again, so Earth goes around the Sun. This path is called an orbit.
+
+32
+00:03:54,964 --> 00:04:01,327
+Earth also spins around itself, like a spinning top. This spinning is called rotation.
+
+33
+00:04:01,927 --> 00:04:09,655
+The side facing the Sun has day. The other side has night. One rotation is one day.
+
+34
+00:04:10,255 --> 00:04:16,164
+While Earth spins, it also goes around the Sun. This is called revolution.
+
+35
+00:04:16,764 --> 00:04:22,673
+One full trip takes about 365 days. So one revolution is one year.
+
+36
+00:04:23,273 --> 00:04:30,091
+Now it is your turn! Let us see if you can put Earth into orbit.
+
+37
+00:04:30,691 --> 00:04:35,691
+Pull the handle, then let it go. Watch where Earth goes.
+
+38
+00:04:36,291 --> 00:04:40,836
+Pull the handle a little more, then let it go.
+
+39
+00:04:41,436 --> 00:04:47,345
+That push was too slow. Gravity won, and Earth fell into the Sun.
+
+40
+00:04:47,945 --> 00:04:54,309
+That push was too fast. Gravity could not hold Earth, so it flew away.
+
+41
+00:04:54,909 --> 00:05:01,273
+That is just right! The speed and the pull together keep Earth in orbit.
+
+42
+00:05:01,873 --> 00:05:07,782
+You did it! With the right speed, Earth keeps going around the Sun.
+
+43
+00:05:08,382 --> 00:05:13,836
+Now let us turn gravity off. Press the switch and watch Earth.
+
+44
+00:05:14,436 --> 00:05:20,345
+There is no gravity now. Nothing bends the path, so Earth goes straight.
+
+45
+00:05:20,945 --> 00:05:27,309
+The Sun is pulling Earth. So why does Earth not fall into the Sun?
+
+46
+00:05:27,909 --> 00:05:33,818
+Yes! Earth is also moving sideways. So it keeps going around the Sun.
+
+47
+00:05:34,418 --> 00:05:39,873
+There is gravity in space too. Remember, the Sun pulls every planet.
+
+48
+00:05:40,473 --> 00:05:46,382
+Think about the switch. If there is no gravity, where does Earth go?
+
+49
+00:05:46,982 --> 00:05:52,891
+Not this time. Only gravity can bend the path. Think about the switch.
+
+50
+00:05:53,491 --> 00:05:58,491
+Yes! Without gravity, nothing bends the path. So Earth goes straight.
+
+51
+00:05:59,091 --> 00:06:05,455
+Earth goes once around the Sun in one year. What do we call this?
+
+52
+00:06:06,055 --> 00:06:09,691
+Yes! Going around the Sun is called revolution.
+
+53
+00:06:10,291 --> 00:06:16,200
+Rotation is when Earth spins around itself. Think about going around the Sun.
+
+54
+00:06:16,800 --> 00:06:23,618
+Let us remember what we learned. The Sun pulls all the planets. This is gravity.
+
+55
+00:06:24,218 --> 00:06:29,673
+Gravity and speed work together. They keep every planet in its orbit.
+
+56
+00:06:30,273 --> 00:06:35,727
+Rotation means Earth spins around itself. It gives us day and night.
+
+57
+00:06:36,327 --> 00:06:41,782
+Revolution means Earth goes around the Sun. One trip is one year.
+
+58
+00:06:42,382 --> 00:06:48,291
+Well done! Today you visited every planet, and you put Earth into orbit.

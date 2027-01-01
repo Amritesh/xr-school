@@ -6,6 +6,7 @@
   position:absolute;inset:0;z-index:4;overflow:clip;pointer-events:none;color:var(--fg);font:500 15px/1.45 Inter,'Segoe UI',sans-serif}
 .lesson[data-tint=outdoors]{--tint:12,58,54;--fg:#f6fff2;--dim:.44}
 .lesson[data-tint=classroom]{--tint:44,26,88;--fg:#fbf7ff;--dim:.5}
+.lesson[data-tint=space]{--tint:8,20,54;--fg:#f5f9ff;--dim:.42}
 /* The site's reduced-motion rule makes every style change a very short transition, and sizes read in between are wrong. */
 .lesson,.lesson *{transition:none!important}
 .lesson *{box-sizing:border-box;min-width:0}

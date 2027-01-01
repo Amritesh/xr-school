@@ -42,7 +42,7 @@ export interface LessonStop { readonly title: string; readonly found: readonly s
 
 export interface LessonLayout {
   readonly chapter: string;
-  readonly tint: 'outdoors' | 'classroom';
+  readonly tint: 'outdoors' | 'classroom' | 'space';
   readonly stops: readonly LessonStop[];
   readonly stop: number;
   /** What this chapter calls its stops, such as Step or Station. */

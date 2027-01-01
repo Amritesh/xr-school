@@ -7,10 +7,10 @@
       "deviceVerified": 0,
       "classroomVerified": 0
     },
-    "narrationCues": 316,
-    "packagedNarrationClips": 316,
+    "narrationCues": 312,
+    "packagedNarrationClips": 312,
     "missingNarrationFiles": 0,
-    "assets": 112,
+    "assets": 109,
     "signedQuestAcceptanceRuns": 0,
     "classroomStudies": 0
   },
@@ -1475,21 +1475,21 @@
       "kind": "interactive",
       "contribution": "existing",
       "counts": {
-        "stages": 8,
-        "actions": 17,
-        "evidence": 8,
+        "stages": 4,
+        "actions": 11,
+        "evidence": 6,
         "assessmentPrompts": 2
       },
       "narration": {
-        "cues": 8,
-        "captions": 8,
-        "packagedAudio": 8,
+        "cues": 4,
+        "captions": 4,
+        "packagedAudio": 4,
         "missingFiles": 0,
-        "hashValidated": 8,
+        "hashValidated": 4,
         "fallback": "browserTts"
       },
       "assets": {
-        "count": 9,
+        "count": 6,
         "visualSource": "manifest-assets",
         "provenanceComplete": true,
         "fallback": "not applicable: visuals are code-native",
@@ -1513,7 +1513,7 @@
           "id": "c8-10-science-solar-system:definition",
           "kind": "source",
           "ref": "packages/simulation-content/src/implemented/existing.ts",
-          "finding": "8 canonical stages, 2 assessment prompts, and release metadata are declared in the shared content contract.",
+          "finding": "4 canonical stages, 2 assessment prompts, and release metadata are declared in the shared content contract.",
           "dimensions": [
             "education",
             "integrity"
@@ -1536,7 +1536,7 @@
           "id": "c8-10-science-solar-system:assets",
           "kind": "asset",
           "ref": "solar-system-mission-assets",
-          "finding": "9 declared assets; path, digest, and provenance validation passes.",
+          "finding": "6 declared assets; path, digest, and provenance validation passes.",
           "dimensions": [
             "visuals",
             "stability"
@@ -1546,7 +1546,7 @@
           "id": "c8-10-science-solar-system:narration",
           "kind": "narration",
           "ref": "solar-system-mission-narration",
-          "finding": "8 exact captions; 8 packaged clips; fallback browserTts.",
+          "finding": "4 exact captions; 4 packaged clips; fallback browserTts.",
           "dimensions": [
             "audio",
             "usability"

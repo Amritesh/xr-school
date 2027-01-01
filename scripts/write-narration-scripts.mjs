@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { lightScript } from "../apps/web/lib/lightNarration.ts";
 import { pollenScript } from "../apps/web/lib/pollen/pollenNarration.ts";
+import { solarScript } from "../apps/web/lib/solar/solarNarration.ts";
 import { toSrt } from "../apps/web/lib/narrationScript.ts";
 
 // Writes narration/<chapter>.srt from the words in each lesson: npm run narration:scripts
@@ -9,6 +10,7 @@ import { toSrt } from "../apps/web/lib/narrationScript.ts";
 const CHAPTERS = {
   "light-and-mirrors": lightScript,
   "plant-pollination": pollenScript,
+  "solar-system": solarScript,
 };
 
 await mkdir(resolve("narration"), { recursive: true });

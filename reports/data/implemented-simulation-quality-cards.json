@@ -1143,11 +1143,11 @@
         "c8-10-science-solar-system:release-build"
       ]
     },
-    "summary": "A concept-rich mission addressing orbit, temperature, scale, comet behavior, and common astronomy misconceptions.",
+    "summary": "A four-part lesson that visits every planet, shows gravity, rotation and revolution, and lets students find the speed that makes an orbit.",
     "strengths": [
-      "8 declared stages connect the curriculum objective to observable learner actions and evidence.",
+      "4 declared stages connect the curriculum objective to observable learner actions and evidence.",
       "2 assessment prompts include misconception and transfer checks; completion is kept separate from mastery.",
-      "8 committed narration clips are owned by the manifest with exact captions."
+      "4 committed narration clips are owned by the manifest with exact captions."
     ],
     "risks": [
       "Evidence maturity remains internal QA: no signed headset acceptance run or classroom outcome study has occurred.",

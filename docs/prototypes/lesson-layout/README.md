@@ -17,7 +17,7 @@ Status: approved by the owner on 2026-12-29, with the "Clear blur" glass, and bu
 
 - **Width:** 14.2% of the window, between 184 and 236 px. The scene runs edge to edge behind them.
 - **Folding:** they fold to the essentials while the child works, and open again to read. The width never changes, so the camera does not move.
-- **Glass:** dark, never light. The tint and text colour come from the chapter's scene (deep green outdoors, violet in the classroom). The glass also dims what is behind it so white text stays readable.
+- **Glass:** dark, never light. The tint and text colour come from the chapter's scene (deep green outdoors, violet in the classroom, deep night blue in space). The glass also dims what is behind it so white text stays readable.
 - **Two looks were offered:** "Clear blur" (shapes behind still show), which was chosen, and "Frosted" (only soft colour shows).
 - **Less on the cards:** findings sit inside the buttons, notes appear only once there is one, and the marker key shows only in the first step and the hands-on steps.
 - **When the bar is used:** windows under 1100 px wide, or squarer than 14:10.

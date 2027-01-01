@@ -48,7 +48,6 @@ const coreViewers = [
   'ColourAdventureViewer',
   'MoneyTownViewer',
   'PrepositionAdventureViewer',
-  'SolarSystemMissionViewer',
   'TransparencyLabViewer',
 ];
 

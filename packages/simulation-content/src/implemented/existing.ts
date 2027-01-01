@@ -544,65 +544,28 @@ const prepositionStages = [
   automaticStage('celebration', 'English Champion Celebration', 'View your Preposition Explorer badge.', 'Amazing! Today you learned many prepositions. Now you know how to tell where objects are.'),
 ];
 
-const solarNarrations = [
-  'You are drifting above the plane of the solar system, and nothing out here stands still. Eight worlds are circling one ordinary star. Find the body every path bends around, and select it.',
-  'This is the engine of the whole system: gravity. Power the gravity lens and watch how the Sun’s pull is fierce up close and fades far away.',
-  'Mercury, Earth, and Mars are lined up for one full lap of the Sun. Lock in your prediction, then trust the lap board.',
-  'Mercury hugs the Sun, so it must be the hottest world. Or is it? Choose your suspect, then probe Mercury and Venus.',
-  'Cross the asteroid belt into giant country and inspect Jupiter, Saturn, Uranus, and Neptune up close.',
-  'Every poster squeezes the distances. Pull the lever and let the solar system stretch to its honest proportions, then find Earth.',
-  'A comet is falling toward the Sun. Before you ride alongside, choose which way its tail will point.',
-  'A new probe orbits from twice Earth’s distance. Decide whether its year is longer or shorter, then collect your badge.',
-];
-
 const solarStages = [
-  stage('stage-arrival', 'A system in motion', 'Watch the eight planets move, then select the Sun.', ['inspect-sun'], ['system-observed'], solarNarrations[0]),
-  stage('stage-gravity', 'Switch on the gravity lens', 'Power the lens to reveal how the Sun’s pull fades with distance.', ['toggle-gravity-lens'], ['gravity-visualised'], solarNarrations[1]),
-  stage('stage-orbit-race', 'The orbit race', 'Predict which planet finishes one orbit first, then confirm the winner.', ['predict-race-winner', 'confirm-race-winner'], ['closer-is-faster'], solarNarrations[2]),
-  stage('stage-heat-probe', 'Hunt the hottest world', 'Predict the hottest planet, then probe Mercury and Venus.', ['predict-hottest', 'probe-mercury', 'probe-venus'], ['greenhouse-resolved'], solarNarrations[3]),
-  stage('stage-giants', 'Tour of the giants', 'Inspect the signature feature of each outer giant.', ['scan-jupiter', 'scan-saturn', 'scan-uranus', 'scan-neptune'], ['giants-compared'], solarNarrations[4]),
-  stage('stage-true-scale', 'The emptiness of space', 'Stretch the orbits to true proportions, then find Earth.', ['pull-scale-lever', 'find-earth'], ['scale-confronted'], solarNarrations[5]),
-  stage('stage-comet', 'Ride the comet', 'Predict where the tail points, then ride alongside the comet.', ['predict-comet-tail', 'ride-comet'], ['comet-tail-observed'], solarNarrations[6]),
-  stage('stage-debrief', 'Mission debrief', 'Transfer the distance-orbit relationship to a new probe and collect the badge.', ['answer-orbit-transfer', 'collect-badge'], ['transfer-proved'], solarNarrations[7]),
+  stage('intro', 'Welcome to space', 'Look around while the lesson begins.', ['watch-welcome'], undefined, 'Today we will learn about the solar system. It is our home in space.'),
+  stage('explain', 'Visit every planet', 'Fly to the Sun and all eight planets, then see what gravity does.', ['visit-planets', 'see-gravity', 'see-rotation', 'see-revolution'], ['gravity-named', 'rotation-named', 'revolution-named'], 'The Sun pulls every planet towards itself. This pull is called gravity.'),
+  stage('activity', 'Send Earth around the Sun', 'Push Earth slowly, fast and at the right speed, then turn gravity off.', ['push-slow', 'push-fast', 'push-medium', 'gravity-off', 'answer-questions'], ['orbit-made'], 'Now it is your turn! Let us see if you can put Earth into orbit.'),
+  stage('notes', 'Quick notes', 'Read four short notes, then fly anywhere.', ['read-notes'], undefined, 'Gravity and speed work together. They keep every planet in its orbit.'),
 ];
 
-function solarTexture(
-  id: string,
-  source: string,
-  license: string,
-  author: string,
-  width: number,
-  height: number,
-  sha256: string,
-  byteSize: number,
-): AssetDefinition {
+/** Painted for the chapter by scripts/blender/paint_planets.py, but for Earth, which is NASA's own map made smaller. */
+function solarPicture(id: string, width: number, height: number, sha256: string, byteSize: number, nasa?: string): AssetDefinition {
   return {
-    id: `solar-texture-${id}`,
-    url: `/solar-system/textures/${id}.webp`,
-    kind: 'texture',
-    source,
-    license,
-    author,
-    width,
-    height,
-    channels: ['baseColor'],
-    compression: 'WebP',
-    sha256,
-    byteSize,
+    id: `solar-picture-${id}`, url: `/models/solar-system/${id}.webp`, kind: 'texture', source: nasa ?? 'scripts/blender/paint_planets.py', license: nasa ? 'NASA-public-domain' : 'XR-School-original',
+    author: nasa ? 'NASA Earth Observatory' : 'XR School project; the light and dark areas of Mars follow a NASA/JPL map',
+    width, height, channels: ['baseColor'], compression: 'WebP', sha256, byteSize,
   };
 }
-
-const nasaUsage = 'NASA Media Usage Guidelines (educational use; no endorsement)';
-const solarTextures = [
-  solarTexture('sun', 'https://www.solarsystemscope.com/textures/download/2k_sun.jpg', 'CC BY 4.0', 'Solar System Scope, based on NASA imagery', 2048, 1024, '49e6d24484a721a2950efcc3cca4f4cf5522c084a81acdf87d03843a92cda8df', 184076),
-  solarTexture('mercury', 'https://maps.jpl.nasa.gov/tmaps/pix/mer0muu2.jpg', nasaUsage, 'Caltech/JPL/USGS, Mariner 10', 1440, 720, '6811e21e5892e607c1c99175e6bb103fedaf356933ebc6b33460760c8e34582b', 112572),
-  solarTexture('venus', 'https://maps.jpl.nasa.gov/tmaps/pix/ven0ajj2.jpg', nasaUsage, 'JPL/Caltech, Magellan/Venera/Pioneer', 1440, 720, 'f4ffe620e6a0f35e5d8f97b6e053feb692d61d5f8a3fcd6a345c2b29235d92e7', 156828),
-  solarTexture('earth', 'https://maps.jpl.nasa.gov/tmaps/pix/ear0xuu2.jpg', nasaUsage, 'Caltech/JPL/USGS global map', 1440, 720, 'f20c02a5f34867a07002073ec37c723d11b74dc651d233a61edac3b5bc90121f', 245594),
-  solarTexture('mars', 'https://maps.jpl.nasa.gov/tmaps/pix/mar0kuu2.jpg', nasaUsage, 'Caltech/JPL/USGS, Viking', 1440, 720, '96e094db15608f1eca0fb99ff8f854204de9297d2cafdf391ac6472b056eda3a', 106060),
-  solarTexture('jupiter', 'https://www.solarsystemscope.com/textures/download/2k_jupiter.jpg', 'CC BY 4.0', 'Solar System Scope, based on NASA imagery', 2048, 1024, '7fcd0929ff8fcdaf3888bd0fc5bc4fc246c1842f3ef5d4dbe16e59602933547b', 90856),
-  solarTexture('saturn', 'https://www.solarsystemscope.com/textures/download/2k_saturn.jpg', 'CC BY 4.0', 'Solar System Scope, based on NASA imagery', 2048, 1024, '942a1427be1d7ecdfb6c8880e136128b3085bcd5dfb10e6bf381cc28ed0f4bee', 25292),
-  solarTexture('uranus', 'https://maps.jpl.nasa.gov/tmaps/pix/ura0fss1.jpg', nasaUsage, 'JPL/Caltech representative atmosphere map', 720, 360, 'c8d2ab5c6604dc9c1c1fedb7570efb50e93369b0f4afcdc35a704f86368e7d51', 570),
-  solarTexture('neptune', 'https://www.solarsystemscope.com/textures/download/2k_neptune.jpg', 'CC BY 4.0', 'Solar System Scope, based on NASA imagery', 2048, 1024, '952329a980e07b7c17f9522695ce252c0e4dd5a75fe0456cf6a38160f4960c39', 12858),
+const solarPictures = [
+  solarPicture('earth-lights', 2048, 1024, '3b47b5a84dfe1959786e0ca9e2766b13cdb65ff5a14e059fa2d51ea400bdc111', 143662, 'https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144898/BlackMarble_2016_3km.jpg'),
+  solarPicture('earth', 4096, 2048, 'f13d528bf1def4bc01629039ab66597793dfe6330527790fcc58dded3b6464c3', 559690, 'https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/july/world.topo.bathy.200407.3x5400x2700.jpg'),
+  solarPicture('mars', 2048, 1024, '576bece4bb0ea51dae259fd03294025ee4b430af08f87b444f3c25d874dc2237', 153442),
+  solarPicture('masks', 2048, 1024, 'c6d959222d3708009eba26be1736cdfdad800e66fe57c4cbbd9a655adbe0c945', 97858),
+  solarPicture('mercury', 2048, 1024, '90ae9ffbd78ab9de3cbfa21b1a7cf03ba5ac06915ea58027fe0267941c99fecf', 67058),
+  solarPicture('sky', 4096, 2048, '124f9855f54ab5b2fd9fbbe7964e8ef2462278d4fedccf8da7ce13eefa93d95b', 98434),
 ];
 
 export const EXISTING_IMPLEMENTED_SIMULATIONS: ImplementedSimulationDefinition[] = [
@@ -682,6 +645,6 @@ export const EXISTING_IMPLEMENTED_SIMULATIONS: ImplementedSimulationDefinition[]
     experienceId: 'experience-solar-system-mission',
     gradeTone: 'class9To10',
     stages: solarStages,
-    assets: solarTextures,
+    assets: solarPictures,
   }),
 ];

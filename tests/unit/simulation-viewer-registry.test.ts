@@ -70,8 +70,8 @@ const EXPECTED_VIEWERS = {
     load: () => import("../../apps/web/components/simulations/PrepositionAdventureViewer"),
   },
   "solar-system-mission": {
-    fileName: "SolarSystemMissionViewer.tsx",
-    load: () => import("../../apps/web/components/simulations/SolarSystemMissionViewer"),
+    fileName: "SolarSystemViewer.tsx",
+    load: () => import("../../apps/web/components/simulations/SolarSystemViewer"),
   },
   "sources-of-food": {
     fileName: "FoodSourcesSortingViewer.tsx",
@@ -196,6 +196,7 @@ describe("released simulation viewer registry", () => {
       ),
       "utf8",
     );
+    const freeCameraSource = readFileSync(resolve(process.cwd(), "apps/web/lib/pollen/freeCamera.ts"), "utf8");
     expect(hostSource).toContain("createOrbitControls: createOrbitCameraControls");
     expect(hostSource).toContain("resolvedDependencies.createOrbitControls");
     expect(sharedOrbitSource).toContain("mode: 'orbit' | 'pan'");
@@ -214,6 +215,12 @@ describe("released simulation viewer registry", () => {
       const source = readFileSync(resolve(process.cwd(), registration.sourcePath), "utf8");
       if (viewerKey === "fungi-development") {
         expect(source, viewerKey).toContain("createFungiViewerController");
+        continue;
+      }
+      if (viewerKey === "solar-system-mission") {
+        // Chapters on the shared lesson layout look round, zoom and move sideways with the free camera.
+        expect(source, viewerKey).toContain("createFreeCamera");
+        expect(freeCameraSource).toContain("walk(right: number, ahead: number");
         continue;
       }
       expect(source, viewerKey).toContain("createGuidedCamera");

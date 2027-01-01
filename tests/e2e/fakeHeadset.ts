@@ -51,8 +51,8 @@ export async function addFakeHeadset(page: Page) {
     type Side = 'left' | 'right';
     const hands = { right: make('right', 0.2), left: make('left', -0.2) };
     const head = { at: [0, 1.5, 0] as Q, yaw: 0 };
-    const [near, far] = [0.05, 900];
-    const lens = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0]);
+    /** As a real headset does, it draws as far as the app asks for. */
+    const lensFor = (near: number, far: number) => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0]);
     let space: EventTarget | null = null;
     let ends = 0;
     class Session extends EventTarget {
@@ -72,6 +72,7 @@ export async function addFakeHeadset(page: Page) {
       requestAnimationFrame(callback: (time: number, frame: object) => void) {
         return window.requestAnimationFrame(time => {
           if (this.ended) return;
+          const lens = lensFor(Number(this.renderState.depthNear ?? 0.05), Number(this.renderState.depthFar ?? 900));
           const turn = level(head.yaw, -0.12);
           const views = [-0.032, 0.032].map((offset, index) => ({
             eye: index ? 'right' : 'left', index, projectionMatrix: lens,
