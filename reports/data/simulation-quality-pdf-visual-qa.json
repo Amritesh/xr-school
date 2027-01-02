@@ -11,14 +11,16 @@
         14,
         28
       ],
-      "sha256": "7afc10146668e0d8db5d585fa7aa7d78a4359b8f455cc8c0eb39cde651d66b43",
+      "sha256": "9bde2cb2a6ec058d8f8b337843e5e168f90ef6120232714d7e5bf3874a68a9ad",
       "checks": [
         "no clipping",
         "readable hierarchy",
         "consistent margins",
         "searchable text",
         "A4 static pages"
-      ]
+      ],
+      "auditDate": "2027-01-02",
+      "note": "Re-rendered after the new What Floats, What Sinks? chapter; the changed pages, 1 and 11, inspected."
     },
     {
       "file": "xr-school-implemented-simulations-quality-report.pdf",
@@ -28,7 +30,7 @@
         26,
         55
       ],
-      "sha256": "7c54b4cb764cb9a50e26159ca1a55bc6f276aac6b15106101a4e188d6ccff700",
+      "sha256": "a030c1bff51241ffe644b1e5ca1e05aef46ea3d797e146a77565e7763f17f4de",
       "checks": [
         "no clipping",
         "readable hierarchy",
@@ -36,8 +38,8 @@
         "searchable text",
         "A4 static pages"
       ],
-      "auditDate": "2027-01-01",
-      "note": "Re-rendered after Plant Pollination's new lesson took over its page (now 4 stages); the two changed pages, 2 and 10, inspected."
+      "auditDate": "2027-01-02",
+      "note": "Re-rendered after the new What Floats, What Sinks? chapter (now 4 stages); the ten changed pages, 1-3, 10-15 and 53, inspected."
     },
     {
       "file": "xr-school-new-simulations-top-10-mistakes.pdf",
@@ -47,14 +49,16 @@
         6,
         12
       ],
-      "sha256": "78ba2dff9693f9e57f10b40db04d400164c006a6aff1d0ca1e75e39c78a73428",
+      "sha256": "f43f52a62a583eea350536f789525446f9859fad77bae4cad4c0dadc292d7a76",
       "checks": [
         "no clipping",
         "readable hierarchy",
         "consistent margins",
         "searchable text",
         "A4 static pages"
-      ]
+      ],
+      "auditDate": "2027-01-02",
+      "note": "Re-rendered after the new What Floats, What Sinks? chapter; the changed page, 1, inspected."
     }
   ]
 }

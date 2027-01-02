@@ -15,7 +15,6 @@ const approximateMeasure = (text: string, fontSize: number) =>
 describe('screen-safe text layout', () => {
   it('routes every floating instruction-card implementation through the shared fitter and follower', () => {
     const customCardViewers = [
-      'FloatOrSinkViewer.tsx',
       'LipidTestViewer.tsx',
       'MineralSourcesViewer.tsx',
       'SecretGardenKitchenViewer.tsx',

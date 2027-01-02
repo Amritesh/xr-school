@@ -7,7 +7,7 @@
     "netNewClasses": 22,
     "existingEnhancements": 1,
     "baselineAverage": 55.4,
-    "postIntegrationAverage": 79.9,
+    "postIntegrationAverage": 80,
     "signedQuestAcceptanceRuns": 0,
     "classroomStudies": 0
   },
@@ -1151,13 +1151,13 @@
           "education": 18,
           "integrity": 14,
           "interactivity": 14,
-          "visuals": 9,
+          "visuals": 11,
           "audio": 8,
           "usability": 8,
           "stability": 8,
           "deployment": 3
         },
-        "total": 82,
+        "total": 84,
         "band": "Promising internal QA",
         "remediation": [
           "Moved curriculum, assessment, narration, assets, legacy route, and release state into the canonical content registry.",
@@ -1208,7 +1208,7 @@
             "id": "experiments-with-water-float-or-sink:post-narration",
             "kind": "narration",
             "ref": "narration-c5-ch07-a01-a-concept-about-what-floats-what-sinks",
-            "finding": "5 stable captioned cues and 5 packaged clips are validated without network generation during build.",
+            "finding": "4 stable captioned cues and 4 packaged clips are validated without network generation during build.",
             "dimensions": [
               "audio",
               "usability",
@@ -1247,7 +1247,7 @@
         "remainingRisks": [
           "No signed physical-headset acceptance has been run, so comfort, controller discoverability, frame rate, and listener quality remain internal-QA risks.",
           "No controlled classroom study has been run, so the release makes no claim of measured learning improvement.",
-          "Upstream generation/license metadata for the contributed panorama remains undocumented and is carried as an explicit provenance limitation."
+          "Representative low-end devices and school network/offline conditions still need acceptance."
         ],
         "nextAction": "Run the published reviewer checklist on a representative browser and headset, then pilot with a teacher and record evidence before raising maturity."
       }

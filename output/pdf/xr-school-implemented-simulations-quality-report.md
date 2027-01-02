@@ -4,7 +4,7 @@
 
 **Scope:** 47 released simulations
 
-**Portfolio average:** 79.6/100
+**Portfolio average:** 79.7/100
 
 **Evidence maturity:** 47 internal QA; 0 device verified; 0 classroom verified
 
@@ -12,9 +12,9 @@
 
 ## Executive summary
 
-The released portfolio contains 47 canonical simulations. Its evidence-backed product-indicator average is **79.6/100**: 1 pilot candidates, 46 promising internal-QA classes, 0 needing focused improvement, and 0 requiring rebuild before pilot.
+The released portfolio contains 47 canonical simulations. Its evidence-backed product-indicator average is **79.7/100**: 1 pilot candidates, 46 promising internal-QA classes, 0 needing focused improvement, and 0 requiring rebuild before pilot.
 
-Repository evidence records 308 narration cues, 308 packaged narration clips, 0 missing narration files, and 95 declared assets. These are implementation indicators, not learner-outcome measurements.
+Repository evidence records 307 narration cues, 307 packaged narration clips, 0 missing narration files, and 100 declared assets. These are implementation indicators, not learner-outcome measurements.
 
 Quest and classroom evidence are absent: no signed physical-device acceptance runs or controlled classroom studies are represented in this audit. Every class therefore remains at internal QA evidence maturity.
 
@@ -26,12 +26,12 @@ Quest and classroom evidence are absent: no signed physical-device acceptance ru
 | 2 | Combustion and Flame: The Mystery of the Dancing Flame | `c8-ch06-a01-combustion-and-ignition-temperature` | 84 | Promising internal QA | internalQA |
 | 3 | The Mystery of the Missing Current | `c6-ch12-a01-electricity-and-circuits` | 84 | Promising internal QA | internalQA |
 | 4 | The Secret Life of Fungi | `c8-ch02-a03-fungi-and-its-development` | 84 | Promising internal QA | internalQA |
-| 5 | Plant Pollination & Growth Cycle | `pollination` | 83 | Promising internal QA | internalQA |
-| 6 | Sorting Materials According to Their Shape | `c6-ch04-a01-sorting-materials-according-to-their-shape` | 82 | Promising internal QA | internalQA |
-| 7 | Sources of Vitamins and Their Deficiencies | `c6-ch02-a04-the-sources-of-vitamins-and-their-deficiencies` | 82 | Promising internal QA | internalQA |
-| 8 | Test the Presence of Lipids | `c6-ch02-a03-test-the-presence-of-lipids` | 82 | Promising internal QA | internalQA |
-| 9 | The Sources of Minerals in Food | `c6-ch02-a05-the-sources-of-minerals-in-food` | 82 | Promising internal QA | internalQA |
-| 10 | What Floats, What Sinks? | `c5-ch07-a01-a-concept-about-what-floats-what-sinks` | 82 | Promising internal QA | internalQA |
+| 5 | What Floats, What Sinks? | `c5-ch07-a01-a-concept-about-what-floats-what-sinks` | 84 | Promising internal QA | internalQA |
+| 6 | Plant Pollination & Growth Cycle | `pollination` | 83 | Promising internal QA | internalQA |
+| 7 | Sorting Materials According to Their Shape | `c6-ch04-a01-sorting-materials-according-to-their-shape` | 82 | Promising internal QA | internalQA |
+| 8 | Sources of Vitamins and Their Deficiencies | `c6-ch02-a04-the-sources-of-vitamins-and-their-deficiencies` | 82 | Promising internal QA | internalQA |
+| 9 | Test the Presence of Lipids | `c6-ch02-a03-test-the-presence-of-lipids` | 82 | Promising internal QA | internalQA |
+| 10 | The Sources of Minerals in Food | `c6-ch02-a05-the-sources-of-minerals-in-food` | 82 | Promising internal QA | internalQA |
 | 11 | Harvesting, Threshing and Storage of Crops | `c8-ch01-a05-harvesting-threshing-and-storage-of-crops` | 81 | Promising internal QA | internalQA |
 | 12 | Irrigation Methods: Every Root Gets Water | `c8-ch01-a03-irrigation-methods` | 81 | Promising internal QA | internalQA |
 | 13 | Shearing and Scouring of Wool | `c7-ch03-a01-shearing-and-scouring-of-wool` | 81 | Promising internal QA | internalQA |
@@ -246,6 +246,47 @@ The Secret Life of Fungi is now a canonical interactive class with declared stag
 
 **Next action:** Run representative browser and headset acceptance, then conduct a teacher-facilitated pilot before making learning-effect claims.
 
+### What Floats, What Sinks? - 84/100
+
+**Canonical slug:** `c5-ch07-a01-a-concept-about-what-floats-what-sinks`
+
+**Route:** `/simulations/c5-ch07-a01-a-concept-about-what-floats-what-sinks`
+
+**Publication status:** released
+
+**Evidence maturity:** internalQA
+
+**Band:** Promising internal QA
+
+**Audience:** Class 5 - Environmental Science, Science
+
+What Floats, What Sinks? is now a canonical interactive class with declared stages, evidence gates, assessment, narration, an auditable visual implementation, route ownership, and release metadata.
+
+| Dimension | Score | Maximum |
+|---|---:|---:|
+| Educational effectiveness | 18 | 20 |
+| Content / scientific integrity | 14 | 15 |
+| Learner interactivity | 14 | 15 |
+| Visual and asset quality | 11 | 15 |
+| Narration and sound | 8 | 10 |
+| Usability, accessibility, comfort | 8 | 10 |
+| Performance and stability | 8 | 10 |
+| Deployment readiness | 3 | 5 |
+
+**Strengths**
+
+- 4 declared stages connect the curriculum objective to observable learner actions and evidence.
+- 3 assessment prompts include misconception and transfer checks; completion is kept separate from mastery.
+- 4 committed narration clips are owned by the manifest with exact captions.
+
+**Gaps and risks**
+
+- Evidence maturity remains internal QA: no signed headset acceptance run or classroom outcome study has occurred.
+- Asset richness and visual clarity still need a representative low-end device review.
+- Teacher facilitation, learner-language comprehension, and multi-session reliability still require a controlled school pilot.
+
+**Next action:** Run representative browser and headset acceptance, then conduct a teacher-facilitated pilot before making learning-effect claims.
+
 ### Plant Pollination & Growth Cycle - 83/100
 
 **Canonical slug:** `pollination`
@@ -442,47 +483,6 @@ The Sources of Minerals in Food is now a canonical interactive class with declar
 - 4 declared stages connect the curriculum objective to observable learner actions and evidence.
 - 3 assessment prompts include misconception and transfer checks; completion is kept separate from mastery.
 - 4 committed narration clips are owned by the manifest with exact captions.
-
-**Gaps and risks**
-
-- Evidence maturity remains internal QA: no signed headset acceptance run or classroom outcome study has occurred.
-- Contributor-supplied panorama provenance remains incomplete, so visuals are capped in the audit.
-- Teacher facilitation, learner-language comprehension, and multi-session reliability still require a controlled school pilot.
-
-**Next action:** Run representative browser and headset acceptance, then conduct a teacher-facilitated pilot before making learning-effect claims.
-
-### What Floats, What Sinks? - 82/100
-
-**Canonical slug:** `c5-ch07-a01-a-concept-about-what-floats-what-sinks`
-
-**Route:** `/simulations/c5-ch07-a01-a-concept-about-what-floats-what-sinks`
-
-**Publication status:** released
-
-**Evidence maturity:** internalQA
-
-**Band:** Promising internal QA
-
-**Audience:** Class 5 - Environmental Science, Science
-
-What Floats, What Sinks? is now a canonical interactive class with declared stages, evidence gates, assessment, narration, an auditable visual implementation, route ownership, and release metadata.
-
-| Dimension | Score | Maximum |
-|---|---:|---:|
-| Educational effectiveness | 18 | 20 |
-| Content / scientific integrity | 14 | 15 |
-| Learner interactivity | 14 | 15 |
-| Visual and asset quality | 9 | 15 |
-| Narration and sound | 8 | 10 |
-| Usability, accessibility, comfort | 8 | 10 |
-| Performance and stability | 8 | 10 |
-| Deployment readiness | 3 | 5 |
-
-**Strengths**
-
-- 5 declared stages connect the curriculum objective to observable learner actions and evidence.
-- 3 assessment prompts include misconception and transfer checks; completion is kept separate from mastery.
-- 5 committed narration clips are owned by the manifest with exact captions.
 
 **Gaps and risks**
 
@@ -2022,7 +2022,7 @@ This appendix maps every PR #8 contribution to its canonical released class. Sco
 | `up-you-go-river-crossing-adventure` | `c5-ch09-a01-river-crossing-adventure` | 52 | 79 | +27 | Moved curriculum, narration, assessment, assets, legacy route, and release state into a validated ImplementedSimulationDefinition. | No signed physical-headset acceptance has been run, so comfort, controller discoverability, frame rate, and listener quality remain internal-QA risks. |
 | `treat-for-mosquitoes-mosquito-life-cycle` | `c5-ch08-a02-life-cycle-of-the-mosquito` | 57 | 79 | +22 | Moved curriculum, narration, assessment, assets, legacy route, and release state into a validated ImplementedSimulationDefinition. | No signed physical-headset acceptance has been run, so comfort, controller discoverability, frame rate, and listener quality remain internal-QA risks. |
 | `treat-for-mosquitoes-malaria-diagnosis` | `c5-ch08-a01-diagnosis-of-malaria` | 57 | 79 | +22 | Moved curriculum, narration, assessment, assets, legacy route, and release state into a validated ImplementedSimulationDefinition. | No signed physical-headset acceptance has been run, so comfort, controller discoverability, frame rate, and listener quality remain internal-QA risks. |
-| `experiments-with-water-float-or-sink` | `c5-ch07-a01-a-concept-about-what-floats-what-sinks` | 64 | 82 | +18 | Moved curriculum, assessment, narration, assets, legacy route, and release state into the canonical content registry. | No signed physical-headset acceptance has been run, so comfort, controller discoverability, frame rate, and listener quality remain internal-QA risks. |
+| `experiments-with-water-float-or-sink` | `c5-ch07-a01-a-concept-about-what-floats-what-sinks` | 64 | 84 | +20 | Moved curriculum, assessment, narration, assets, legacy route, and release state into the canonical content registry. | No signed physical-headset acceptance has been run, so comfort, controller discoverability, frame rate, and listener quality remain internal-QA risks. |
 | `experiments-with-water-dead-sea-salt-water` | `c5-ch07-a02-dead-sea-salt-water-and-its-effects` | 56 | 79 | +23 | Moved curriculum, narration, assessment, assets, legacy route, and release state into a validated ImplementedSimulationDefinition. | No signed physical-headset acceptance has been run, so comfort, controller discoverability, frame rate, and listener quality remain internal-QA risks. |
 | `experiments-with-water-soluble-insoluble` | `c5-ch07-a03-soluble-and-insoluble-substances` | 63 | 85 | +22 | Integrated the useful PR experiment as an enhancement of the existing Solubility class, avoiding a duplicate 36th simulation. | No signed physical-headset acceptance has been run, so comfort, controller discoverability, frame rate, and listener quality remain internal-QA risks. |
 | `every-drop-counts-rainwater-storage` | `c5-ch06-a01-the-storage-of-rainwater` | 54 | 79 | +25 | Moved curriculum, narration, assessment, assets, legacy route, and release state into a validated ImplementedSimulationDefinition. | No signed physical-headset acceptance has been run, so comfort, controller discoverability, frame rate, and listener quality remain internal-QA risks. |

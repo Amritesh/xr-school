@@ -1,71 +1,72 @@
 import type {
+  AssetDefinition,
+  AssetManifest,
   AssessmentSequence,
   ExperienceDefinition,
   ImplementedSimulationDefinition,
 } from '@xr-school/simulation-schema';
 import {
   captionedNarration,
-  contributedEnvironmentAssets,
   PR8_CONTRIBUTOR,
   releasedInteractiveModule,
 } from './shared.js';
 
 const slug = 'c5-ch07-a01-a-concept-about-what-floats-what-sinks';
 
+/** Painted by our own Blender scene, with no photographs: scripts/blender/build-float-kit.sh. */
+const pondPicture = (id: string, file: string, kind: 'environment' | 'texture', width: number, height: number, sha256: string, byteSize: number): AssetDefinition => ({
+  id: `${slug}-${id}`, url: `/models/float-or-sink/${file}.webp`, kind, source: 'XR School pictures of its own village pond model', license: 'XR-School-original', author: 'XR School project',
+  width, height, channels: ['rgb'], compression: 'WebP', sha256, byteSize, ...(kind === 'environment' ? { fallbackAssetId: `${slug}-environment-fallback` } : {}),
+});
+const assets: AssetManifest = {
+  id: `assets-${slug}`,
+  assets: [
+    pondPicture('environment-browser', 'far', 'environment', 8192, 1160, '7f6a488aab5d7d9b49dffb49fef67e2601dc922b90a7760423b9242e7196682f', 565078),
+    pondPicture('environment-quest', 'far-small', 'environment', 4096, 580, '009444684e6b4516f708256e4453e6382893f089550ae0fc899d2d4295ac268e', 199940),
+    pondPicture('near', 'near', 'texture', 4096, 2048, 'eda5cc1bbbb381d3c67df9809af87fc31d13529edf0268b7729a80d62b627354', 338932),
+    pondPicture('near-small', 'near-small', 'texture', 2048, 1024, '8c65fac8b755d48942e0daa0312e94e5128cbe5ad01ea8ded08d9a57ba90bb57', 117380),
+    pondPicture('ground', 'ground', 'texture', 2048, 2048, '49a4d8e5dbc5a8b4e332d4b61758ac23302b4dbd19031efed958a86f591c83d6', 322868),
+    pondPicture('things', 'things', 'texture', 2048, 2048, '8938d197be1368b0fbfd17a8abf01ff0ae432dae3f277c8fbb52148ce413f833', 159316),
+    pondPicture('things-bumps', 'things-bumps', 'texture', 1024, 1024, 'b37d9196e4f1d71222c40ec84d0186e42c78fbed1438ef774212aa7cf95f2538', 79714),
+    {
+      id: `${slug}-environment-fallback`, url: `/simulations/${slug}/environment-fallback.svg`, kind: 'environment', source: 'Repository-authored deterministic gradient fallback', license: 'XR School project asset', author: 'XR School',
+      width: 1024, height: 512, channels: ['rgb'], compression: 'SVG', sha256: 'af395668289458c1e8e8059bdfec962229ed2bc77c0589d40d912443e57e5b3d', byteSize: 471,
+    },
+  ],
+};
+
 const experience: ExperienceDefinition = {
   id: 'experience-float-or-sink',
   gradeTone: 'class3To5',
-  objective:
-    'Predict, test, and explain floating using material, shape, trapped air, weight, and displaced water.',
+  objective: 'Guess, test and find out why some things float on water and other things sink.',
   stages: [
     {
-      id: 'predict',
-      title: 'Predict six objects',
-      cue: 'Predict before each object touches the water.',
-      requiredActionIds: ['float-sink.predict'],
-      completionEvidenceIds: [
-        'prediction-leaf-recorded',
-        'prediction-stone-recorded',
-        'prediction-cork-recorded',
-        'prediction-spoon-recorded',
-        'prediction-bottle-recorded',
-        'prediction-marble-recorded',
-      ],
-    },
-    {
-      id: 'observe',
-      title: 'Test in water',
-      cue: 'Release each object and observe its final position before classifying it.',
-      requiredActionIds: ['float-sink.test'],
-      completionEvidenceIds: [
-        'observation-leaf-float',
-        'observation-stone-sink',
-        'observation-cork-float',
-        'observation-spoon-sink',
-        'observation-bottle-float',
-        'observation-marble-sink',
-      ],
+      id: 'intro',
+      title: 'Hello',
+      cue: 'Look around the village pond while the lesson begins.',
+      requiredActionIds: ['watch-welcome'],
+      completionEvidenceIds: ['two-seen', 'log-seen'],
     },
     {
       id: 'explain',
-      title: 'Read the evidence',
-      cue: 'Choose the observation pair that proves size alone cannot decide.',
-      requiredActionIds: ['float-sink.answer-observation'],
-      completionEvidenceIds: ['float-sink-observation-explained'],
+      title: 'Why does it float?',
+      cue: 'See wood, iron and water on a balance, then see how water pushes up.',
+      requiredActionIds: ['watch-balance', 'watch-push', 'watch-air'],
+      completionEvidenceIds: ['wood-weighed', 'iron-weighed', 'push-seen', 'air-seen'],
     },
     {
-      id: 'misconception',
-      title: 'Resolve the size rule',
-      cue: 'Decide whether every large object floats and every small object sinks.',
-      requiredActionIds: ['float-sink.answer-misconception'],
-      completionEvidenceIds: ['float-sink-misconception-resolved'],
+      id: 'activity',
+      title: 'You try',
+      cue: 'Guess first, then drop each thing in the water. Make a clay boat and answer three questions.',
+      requiredActionIds: ['guess-and-drop', 'make-clay-boat', 'answer-questions'],
+      completionEvidenceIds: ['melon-tested', 'bangle-tested', 'pencil-tested', 'brick-tested', 'clay-floated', 'quiz-done'],
     },
     {
-      id: 'transfer',
-      title: 'Transfer to a foil boat',
-      cue: 'Apply displacement and trapped-air evidence to the same foil in a new shape.',
-      requiredActionIds: ['float-sink.answer-transfer'],
-      completionEvidenceIds: ['float-sink-transfer-solved'],
+      id: 'notes',
+      title: 'Remember this',
+      cue: 'Read four short notes.',
+      requiredActionIds: ['read-notes'],
+      completionEvidenceIds: ['notes-read'],
     },
   ],
 };
@@ -77,55 +78,43 @@ const assessment: AssessmentSequence = {
     {
       id: 'float-sink-observation',
       kind: 'observation',
-      stageId: 'explain',
-      question: 'Which pair best shows that size alone does not decide floating?',
+      stageId: 'activity',
+      question: 'The clay ball sinks, but the clay boat floats. Why does the boat float?',
       options: [
-        {
-          id: 'bottle-floats-marble-sinks',
-          label: 'The large empty bottle floats while the small marble sinks',
-        },
-        { id: 'leaf-and-cork-float', label: 'The leaf and cork both float' },
+        { id: 'air', label: 'It has air inside' },
+        { id: 'less', label: 'It has less clay' },
       ],
-      acceptedEvidenceIds: ['bottle-floats-marble-sinks'],
-      hint: 'Compare one large object with one small object.',
-      explanation:
-        'The large bottle floats because trapped air lowers average density; the small glass marble sinks.',
+      acceptedEvidenceIds: ['air'],
+      hint: 'It is the same clay. Think about what is inside the boat.',
+      explanation: 'The boat has air inside, and air is very light.',
       retryPolicy: 'immediateWithHint',
     },
     {
       id: 'float-sink-misconception',
       kind: 'misconception',
-      stageId: 'misconception',
-      question: 'Is “large floats and small sinks” a reliable rule?',
+      stageId: 'activity',
+      question: 'Do heavy things always sink?',
       options: [
-        { id: 'size-decides', label: 'Yes, size decides' },
-        {
-          id: 'balance-decides',
-          label: 'No, weight and displaced-water support must balance',
-        },
+        { id: 'yes', label: 'Yes, always' },
+        { id: 'no', label: 'No, not always' },
       ],
-      acceptedEvidenceIds: ['balance-decides'],
-      hint: 'Use the bottle and marble evidence.',
-      explanation:
-        'Material, shape, trapped air, weight, and displaced volume determine the balance.',
+      acceptedEvidenceIds: ['no'],
+      hint: 'Look at the big watermelon.',
+      explanation: 'The watermelon is heavy, but it floats.',
       retryPolicy: 'immediateWithHint',
     },
     {
       id: 'float-sink-transfer',
       kind: 'transfer',
-      stageId: 'transfer',
-      question: 'The same sheet of foil sinks as a tight ball. What can make it float?',
+      stageId: 'activity',
+      question: 'Here is an iron key. It is small and light. Will it float or sink?',
       options: [
-        { id: 'paint-it-blue', label: 'Paint it blue' },
-        {
-          id: 'shape-wide-boat',
-          label: 'Shape it into a wide boat that displaces more water',
-        },
+        { id: 'float', label: 'It will float' },
+        { id: 'sink', label: 'It will sink' },
       ],
-      acceptedEvidenceIds: ['shape-wide-boat'],
-      hint: 'Change displaced volume without changing foil mass.',
-      explanation:
-        'A wide boat shape displaces enough water for buoyant support to balance its weight.',
+      acceptedEvidenceIds: ['sink'],
+      hint: 'Think about the iron nail.',
+      explanation: 'Iron is heavier than the same size of water.',
       retryPolicy: 'immediateWithHint',
     },
   ],
@@ -143,91 +132,53 @@ export const FLOAT_OR_SINK: ImplementedSimulationDefinition = {
     viewerKey: 'interactive-float-or-sink',
     legacyAliases: ['experiments-with-water-float-or-sink'],
     title: 'What Floats, What Sinks?',
-    summary:
-      'Predict and test six familiar objects, then explain floating through weight, displaced water, shape, material, and trapped air.',
+    summary: 'Stand by a village pond and find out why a heavy log floats and a small nail sinks. Guess, drop five things in a tank of water, and turn a ball of clay into a boat.',
     gradeBands: ['class3To5'],
     subjects: ['environmentalScience', 'science'],
     curriculumMapIds: ['cm-cbse-c5-ch07-water-experiments'],
     conceptIds: ['concept-buoyancy', 'concept-density', 'concept-displacement'],
     simulationFormat: 'interactive3d',
     xrFitType: 'strongVrFit',
-    xrFitJustification:
-      'A resettable transparent tank makes the complete motion and displaced-water relationship visible from multiple viewpoints.',
+    xrFitJustification: 'The child drops real-looking things into a glass tank with their own hands, looks under the water from every side, and sees the push of the water, which nobody can see in class.',
     learningObjective: experience.objective,
-    scientificConceptExplanation:
-      'An object floats when the upward buoyant force from displaced water can balance its weight before it is fully submerged. Average density, shape, and trapped air change that balance.',
+    scientificConceptExplanation: 'Water pushes up on everything in it. A thing floats when it is lighter than the same size of water, and sinks when it is heavier. Air inside a bowl or a boat makes the whole thing light for its size.',
     misconceptionsAddressed: [
-      'Large objects always float.',
-      'Small objects always sink.',
-      'Only weight matters; shape and trapped air do not.',
+      'Heavy things always sink.',
+      'Small, light things always float.',
+      'Iron, steel and clay can never float, whatever their shape.',
     ],
-    visualizationStrategy:
-      'Use a transparent tank, waterline, force arrows, ripples, and final-position markers.',
-    interactionStrategy:
-      'Learners select an object, record a prediction, release it, and cite the observed final position.',
-    imaginationHelperStrategy:
-      'Visible force arrows represent weight and buoyant support; arrows are illustrative and not to scale.',
-    practicalUseCase:
-      'Connects boats, life jackets, bottles, stones, and household water observations.',
+    visualizationStrategy: 'One village pond in morning light, a glass tank on a stone table, a brass balance that weighs wood and iron against the same size of water, and pink arrows for the push of the water.',
+    interactionStrategy: 'Students guess first, then pick up a watermelon, a glass bangle, a pencil and a brick and drop each in the water. They press a ball of clay into a boat, float it, and answer three short questions.',
+    imaginationHelperStrategy: 'The push of the water is drawn as arrows. Their lengths show which is stronger; they are not to scale.',
+    practicalUseCase: 'Boats, logs, buckets and everything a child can test in a bucket of water at home.',
     cueCardIds: experience.stages.map(stage => `cue-${stage.id}`),
     revisionCardIds: ['rev-float-sink-foil-boat'],
     assessmentHookIds: assessment.prompts.map(prompt => prompt.id),
-    instructorScript:
-      'Collect six predictions before launch. Require the learner to release every object and name its final position, then debrief the bottle-versus-marble comparison and foil-boat transfer.',
-    batchActivityPrompt:
-      'Record object, prediction, final position, and one explanation clue for all six trials.',
-    expectedDurationMinutes: 8,
+    instructorScript: 'Ask: do heavy things always sink? Take a few guesses. The first two parts play by themselves. In the third part students guess and test by hand. Afterwards ask why the same clay sinks as a ball and floats as a boat.',
+    batchActivityPrompt: 'Students without a headset guess for the watermelon, bangle, pencil and brick, then test small things in a bucket of water.',
+    expectedDurationMinutes: 6,
     maxSessionDurationMinutes: 10,
     comfortRiskLevel: 'low',
     safetyNotes: [
-      'Use stationary tank mode.',
-      'Force arrows are explanatory representations, not measured to scale.',
+      'Use seated or standing play in one place. In a headset the view fades, and never flies, from one place to the next.',
+      'Tell students never to go near a real pond without a grown-up.',
+      'The arrows are drawn to explain; they are not measured.',
     ],
     offlineContentPackId: 'pack-evs-water-experiments-class5-v1',
-    estimatedPackageSizeMb: 150,
+    estimatedPackageSizeMb: 6,
     stages: experience.stages.length,
   }),
   kind: 'interactive',
   experience,
   assessment,
+  // The chapter's own recorded lines; the whole script is narration/float-or-sink.srt.
   narration: captionedNarration(slug, [
-    {
-      id: 'float-sink-predict',
-      stageId: 'predict',
-      text: 'Predict whether each object will float or sink before releasing it. Size alone is not a rule.',
-      caption: '',
-    },
-    {
-      id: 'float-sink-observe',
-      stageId: 'observe',
-      text: 'Release each object and wait for its final position. Watch the surface, middle, and bottom.',
-      caption: '',
-    },
-    {
-      id: 'float-sink-explain',
-      stageId: 'explain',
-      text: 'Compare the large empty bottle with the small glass marble. Which observation challenges the size rule?',
-      caption: '',
-    },
-    {
-      id: 'float-sink-misconception',
-      stageId: 'misconception',
-      text: 'Floating depends on the balance between weight and support from displaced water, not size alone.',
-      caption: '',
-    },
-    {
-      id: 'float-sink-transfer',
-      stageId: 'transfer',
-      text: 'Apply the evidence to foil. A wide boat shape can displace more water than the same foil pressed into a ball.',
-      caption: '',
-    },
+    { id: 'float-sink-intro', stageId: 'intro', text: 'Many people think that heavy things always sink. Let us see if that is true.', caption: '' },
+    { id: 'float-sink-explain', stageId: 'explain', text: 'Wood is lighter than the same size of water. That is why this wood floats.', caption: '' },
+    { id: 'float-sink-activity', stageId: 'activity', text: 'Now it is your turn! Make a guess first, then drop the thing in the water.', caption: '' },
+    { id: 'float-sink-notes', stageId: 'notes', text: 'Let us remember what we learned. Heavy things can float, and light things can sink.', caption: '' },
   ]),
-  assets: contributedEnvironmentAssets({
-    slug,
-    sourcePath: 'apps/web/public/environments/float-sink-school-lab-360.png',
-    sourceSha256:
-      '3d6dab260c2695634e6160ce91724f91dbd8fe22e184786f60a247b4561ea92d',
-  }),
+  assets,
   legacyPaths: ['/simulations/experiments-with-water-float-or-sink'],
   contribution: {
     source: 'pr-8',
