@@ -66,6 +66,10 @@ const CODE_NATIVE_VISUAL_EVIDENCE: Readonly<
     sourcePath: 'apps/web/lib/solar/solarScene.ts',
     behaviorTestPath: 'tests/unit/solar-scene.test.ts',
   },
+  'c5-ch07-a01-a-concept-about-what-floats-what-sinks': {
+    sourcePath: 'apps/web/lib/float/floatScene.ts',
+    behaviorTestPath: 'tests/unit/float-scene.test.ts',
+  },
   pollination: {
     sourcePath: 'apps/web/lib/pollen/pollenScene.ts',
     behaviorTestPath: 'tests/unit/pollen-scene.test.ts',

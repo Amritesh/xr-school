@@ -7,10 +7,10 @@
       "deviceVerified": 0,
       "classroomVerified": 0
     },
-    "narrationCues": 308,
-    "packagedNarrationClips": 308,
+    "narrationCues": 307,
+    "packagedNarrationClips": 307,
     "missingNarrationFiles": 0,
-    "assets": 95,
+    "assets": 100,
     "signedQuestAcceptanceRuns": 0,
     "classroomStudies": 0
   },
@@ -4483,23 +4483,23 @@
       "kind": "interactive",
       "contribution": "pr-8",
       "counts": {
-        "stages": 5,
-        "actions": 5,
-        "evidence": 15,
+        "stages": 4,
+        "actions": 8,
+        "evidence": 13,
         "assessmentPrompts": 3
       },
       "narration": {
-        "cues": 5,
-        "captions": 5,
-        "packagedAudio": 5,
+        "cues": 4,
+        "captions": 4,
+        "packagedAudio": 4,
         "missingFiles": 0,
-        "hashValidated": 5,
+        "hashValidated": 4,
         "fallback": "browserTts"
       },
       "assets": {
-        "count": 3,
+        "count": 8,
         "visualSource": "manifest-assets",
-        "provenanceComplete": false,
+        "provenanceComplete": true,
         "fallback": "manifest-declared fallback asset",
         "pathValidated": true,
         "hashValidated": true
@@ -4521,7 +4521,7 @@
           "id": "c5-ch07-a01-a-concept-about-what-floats-what-sinks:definition",
           "kind": "source",
           "ref": "packages/simulation-content/src/implemented/interactive/floatOrSink.ts",
-          "finding": "5 canonical stages, 3 assessment prompts, and release metadata are declared in the shared content contract.",
+          "finding": "4 canonical stages, 3 assessment prompts, and release metadata are declared in the shared content contract.",
           "dimensions": [
             "education",
             "integrity"
@@ -4544,7 +4544,7 @@
           "id": "c5-ch07-a01-a-concept-about-what-floats-what-sinks:assets",
           "kind": "asset",
           "ref": "assets-c5-ch07-a01-a-concept-about-what-floats-what-sinks",
-          "finding": "3 declared assets; path, digest, and provenance validation passes.",
+          "finding": "8 declared assets; path, digest, and provenance validation passes.",
           "dimensions": [
             "visuals",
             "stability"
@@ -4554,7 +4554,7 @@
           "id": "c5-ch07-a01-a-concept-about-what-floats-what-sinks:narration",
           "kind": "narration",
           "ref": "narration-c5-ch07-a01-a-concept-about-what-floats-what-sinks",
-          "finding": "5 exact captions; 5 packaged clips; fallback browserTts.",
+          "finding": "4 exact captions; 4 packaged clips; fallback browserTts.",
           "dimensions": [
             "audio",
             "usability"

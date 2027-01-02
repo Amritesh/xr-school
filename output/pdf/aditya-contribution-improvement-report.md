@@ -6,7 +6,7 @@
 
 **Contribution outcome:** 22 contributions became new canonical released classes; 1 contribution improved the existing Solubility class.
 
-**Portfolio indicator movement:** 55.4/100 baseline to 79.9/100 integrated internal QA.
+**Portfolio indicator movement:** 55.4/100 baseline to 80.0/100 integrated internal QA.
 
 This assessment credits the curriculum, scene, narration, and panorama work supported by evidence. It explains what the integration system changed and what future classes should do from the start. It is a contribution-improvement assessment, not a performance review.
 
@@ -390,9 +390,9 @@ Run the published reviewer checklist on a representative browser and headset, th
 
 **Baseline score:** 64/100
 
-**Integrated score:** 82/100
+**Integrated score:** 84/100
 
-**Score delta:** +18
+**Score delta:** +20
 
 ### Baseline strengths
 
@@ -425,7 +425,7 @@ Run the published reviewer checklist on a representative browser and headset, th
 
 - No signed physical-headset acceptance has been run, so comfort, controller discoverability, frame rate, and listener quality remain internal-QA risks.
 - No controlled classroom study has been run, so the release makes no claim of measured learning improvement.
-- Upstream generation/license metadata for the contributed panorama remains undocumented and is carried as an explicit provenance limitation.
+- Representative low-end devices and school network/offline conditions still need acceptance.
 
 ### Next action
 

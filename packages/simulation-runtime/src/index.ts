@@ -94,20 +94,6 @@ export type {
   MatterStateOutput,
 } from './models/matterStateModel.js';
 export {
-  FLOAT_OR_SINK_OBJECTS,
-  evaluateBuoyancy,
-  initialFloatOrSinkState,
-  reduceFloatOrSink,
-} from './models/floatOrSinkModel.js';
-export type {
-  BuoyancyInput,
-  BuoyancyResult,
-  FloatOrSinkState,
-  FloatSinkObject,
-  FloatSinkObjectId,
-  FloatSinkOutcome,
-} from './models/floatOrSinkModel.js';
-export {
   SOLUBILITY_SUBSTANCES,
   createSolubilityModel,
   initialSolubilityInvestigationState,

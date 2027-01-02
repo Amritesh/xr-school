@@ -49,6 +49,10 @@ const EXPECTED_VIEWERS = {
     fileName: "ElectricLabViewer.tsx",
     load: () => import("../../apps/web/components/simulations/ElectricLabViewer"),
   },
+  "interactive-float-or-sink": {
+    fileName: "FloatOrSinkViewer.tsx",
+    load: () => import("../../apps/web/components/simulations/FloatOrSinkViewer"),
+  },
   "force-motion": {
     fileName: "ForceMotionViewer.tsx",
     load: () => import("../../apps/web/components/simulations/ForceMotionViewer"),
@@ -217,7 +221,7 @@ describe("released simulation viewer registry", () => {
         expect(source, viewerKey).toContain("createFungiViewerController");
         continue;
       }
-      if (viewerKey === "solar-system-mission" || viewerKey === "pollination") {
+      if (["solar-system-mission", "pollination", "interactive-float-or-sink"].includes(viewerKey)) {
         // Chapters on the shared lesson layout look round, zoom and move sideways with the free camera.
         expect(source, viewerKey).toContain("createFreeCamera");
         expect(freeCameraSource).toContain("walk(right: number, ahead: number");

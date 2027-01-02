@@ -1,725 +1,829 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { playNarration, stopNarration, unlockNarration } from "./narrationAudio";
-import { createQuestVrControls } from "./questVrControls";
-import { applyRealisticEnvironment } from "./realisticEnvironment";
-import { createScreenSafePanelFollower, drawFittedText } from "@/lib/vr/screenSafeTextPanel";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import type { LessonSnapshot } from '@xr-school/simulation-runtime';
+import SimulationCanvasHost from '@/components/simulation-experience/SimulationCanvasHost';
+import SimulationExperienceShell, { type ExperiencePreferences } from '@/components/simulation-experience/SimulationExperienceShell';
+import { createHands } from '@/lib/hands/handTools';
+import { createLessonCamera } from '@/lib/lesson-layout/lessonCamera';
+import { frameFor, type Area } from '@/lib/lesson-layout/lessonLayout';
+import { isAutomatedBrowser, setLessonAudioSettings } from '@/lib/lessonAudioSettings';
+import { createFreeCamera } from '@/lib/pollen/freeCamera';
+import { createAutoplay } from '@/lib/lesson/autoplay';
+import type { LessonAction } from '@/lib/lesson/lessonRules';
+import { focusOf, keepOut, reachOf } from '@/lib/float/floatFocus';
+import { evidenceWords, FLOAT_STAGES, FLOAT_STEPS, FLOAT_TITLES, isTested, PAUSE, playingNow, RULES, spotIdFor, type FloatState, type Guess, type Guesses } from '@/lib/float/floatLesson';
+import { linesAfter, linesNow } from '@/lib/float/floatNarration';
+import { beside, SPOTS, spotYaw, type SpotId } from '@/lib/float/floatPlaces';
+import { createSlowWatch, startingLook } from '@/lib/lesson/closeUps';
+import { BOARDS_BESIDE, createFloatScene, type FloatScene } from '@/lib/float/floatScene';
+import { floatView, type Doing } from '@/lib/float/floatView';
+import type { Spot } from '@/lib/lightPlaces';
+import { createLessonBoards, type Asking } from '@/lib/vr/lessonBoards';
+import { flatWay, roomFront, standAt, turnOnSpot } from '@/lib/vr/standBeside';
+import { createGlbAssetLoader } from '@/lib/world-builder/glbAssets';
+import styles from './FloatOrSinkViewer.module.css';
+import { publishRenderStats, readRenderStats } from '@/lib/world-builder/renderBudget';
+import { playNarrationLines, prepareNarration, stopNarration, unlockNarration } from './narrationAudio';
+import { createQuestVrControls } from './questVrControls';
+import { useLessonAudioSettings } from './shared/LessonNarrationControls';
 
-type Outcome = "float" | "sink";
+const TITLE = 'What Floats, What Sinks?';
+const OBJECTIVE = 'Guess, test and find out why some things float on water and other things sink.';
+const FADE_SECONDS = 0.25;
+/** After a step is finished its buttons change, so a second quick press on the same place must not count. */
+const SETTLE_MS = 450;
 
-const TRIALS: {
-  name: string;
-  material: string;
-  outcome: Outcome;
-  clue: string;
-  explanation: string;
-}[] = [
-  {
-    name: "Dry leaf",
-    material: "plant material",
-    outcome: "float",
-    clue: "It is light, broad and rests gently on the surface.",
-    explanation: "The dry leaf floats because its broad shape and low average density let the water support it.",
-  },
-  {
-    name: "Stone",
-    material: "rock",
-    outcome: "sink",
-    clue: "It feels compact and heavy for its size.",
-    explanation: "The stone sinks because it is denser than water, so its weight is greater than the upward support from the displaced water.",
-  },
-  {
-    name: "Cork",
-    material: "cork",
-    outcome: "float",
-    clue: "Its material contains many tiny air spaces.",
-    explanation: "The cork floats because its many air spaces make its average density lower than water.",
-  },
-  {
-    name: "Steel spoon",
-    material: "steel",
-    outcome: "sink",
-    clue: "It is solid metal and displaces only a small amount of water.",
-    explanation: "The solid steel spoon sinks because its average density is greater than water.",
-  },
-  {
-    name: "Closed empty bottle",
-    material: "plastic and trapped air",
-    outcome: "float",
-    clue: "Its cap is closed, trapping a large volume of air inside.",
-    explanation: "The closed empty bottle floats because the trapped air lowers the average density of the bottle and its contents.",
-  },
-  {
-    name: "Glass marble",
-    material: "solid glass",
-    outcome: "sink",
-    clue: "It is small but compact, with no trapped air.",
-    explanation: "The solid glass marble sinks because glass is denser than water.",
-  },
-];
-
-const STAGES = [
-  {
-    title: "Make a Prediction",
-    cue: "Objects do not float or sink simply because they are big or small. Observe, predict, and then test each one.",
-    action: "Start the first trial",
-  },
-  ...TRIALS.map((trial) => ({
-    title: `Test the ${trial.name}`,
-    cue: `${trial.material} • ${trial.clue}`,
-    action: "Test in water",
-  })),
-  {
-    title: "What Did We Discover?",
-    cue: "Floating depends on the balance between an object's weight and the upward push from the water it displaces.",
-    action: "Activity complete",
-  },
-];
-
-const NARRATIONS = [
-  "Welcome to Chapter 7, Experiments with Water, Activity 1, What Floats, What Sinks? You will predict what happens to six familiar objects, test each one in water, and compare your prediction with the observation. Never decide only from size. Material, shape and trapped air can all matter.",
-  "First, observe the dry leaf. It is made from plant material. It is light and broad, and it can rest gently on the surface. Predict whether it will float or sink. Point to a prediction button, select it, and then press A or select Test in Water.",
-  "Now observe the stone. It is compact and feels heavy for its size. Predict whether it will float or sink, then test your prediction.",
-  "Observe the cork. Its material contains many tiny air spaces. Predict what will happen when it is placed in water, then test it.",
-  "Observe the steel spoon. It is solid metal and displaces only a small amount of water. Predict whether it will float or sink, then test it.",
-  "Observe the closed empty plastic bottle. Its cap traps a large volume of air. Predict what will happen, then test the bottle in water.",
-  "Finally, observe the solid glass marble. It is small but compact and contains no trapped air. Predict whether it will float or sink, then test it.",
-  "Excellent experimenting. The leaf, cork and closed empty bottle floated. The stone, steel spoon and glass marble sank. Size alone did not decide the result. An object floats when the upward push from displaced water can balance its weight; material, shape and trapped air affect that balance.",
-  "The dry leaf floats. Its broad shape and low average density let the water support it at the surface.",
-  "The stone sinks. Rock is denser than water, so the stone's weight is greater than the upward support from the water it displaces.",
-  "The cork floats. Tiny air spaces inside the cork make its average density lower than water.",
-  "The solid steel spoon sinks. Its average density is greater than water, and its shape does not enclose enough air to help it float.",
-  "The closed empty bottle floats. Trapped air lowers the average density of the bottle and its contents, while the bottle displaces a useful volume of water.",
-  "The solid glass marble sinks. Glass is denser than water, and the marble contains no trapped air.",
-];
-
-function drawCard(
-  canvas: HTMLCanvasElement,
-  stage: number,
-  prediction: Outcome | null,
-  tested: boolean,
-  feedback: string,
-) {
-  const context = canvas.getContext("2d");
-  if (!context) return;
-  context.fillStyle = "#082f49";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.strokeStyle = "#38bdf8";
-  context.lineWidth = 5;
-  context.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
-  context.fillStyle = "#7dd3fc";
-  context.font = "bold 21px sans-serif";
-  context.fillText(`Activity 1  •  Stage ${stage + 1}/${STAGES.length}`, 24, 38);
-  drawFittedText(context, STAGES[stage].title, {
-    x: 24, y: 54, width: canvas.width - 48, height: 48,
-    color: "#ffffff", fontWeight: 800, maxFontSize: 30, minFontSize: 21,
-    maxLines: 2, verticalAlign: "middle",
-  });
-  drawFittedText(context, STAGES[stage].cue, {
-    x: 24, y: 111, width: canvas.width - 48, height: 88,
-    color: "#e0f2fe", maxFontSize: 20, minFontSize: 15, maxLines: 4,
-  });
-  const status = feedback || (prediction ? `Prediction: ${prediction.toUpperCase()} • Now test it` : stage > 0 && stage < 7 ? "Choose FLOAT or SINK, then test" : STAGES[stage].action);
-  drawFittedText(context, status, {
-    x: 24, y: 211, width: canvas.width - 48, height: 45,
-    color: tested ? "#86efac" : prediction ? "#fde68a" : "#bae6fd",
-    fontWeight: 800, maxFontSize: 19, minFontSize: 13, maxLines: 2,
-    verticalAlign: "middle",
-  });
-}
-
-function makeTrialObject(index: number) {
-  const group = new THREE.Group();
-  group.name = `trial-object-${index}`;
-  if (index === 0) {
-    const shape = new THREE.Shape();
-    shape.moveTo(-0.34, 0);
-    shape.quadraticCurveTo(-0.08, 0.26, 0.36, 0.02);
-    shape.quadraticCurveTo(0.08, -0.23, -0.34, 0);
-    const leaf = new THREE.Mesh(
-      new THREE.ShapeGeometry(shape, 10),
-      new THREE.MeshStandardMaterial({ color: 0x6f8f3d, roughness: 0.92, side: THREE.DoubleSide }),
-    );
-    leaf.rotation.x = -Math.PI / 2;
-    const vein = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.012, 0.012, 0.62, 6),
-      new THREE.MeshStandardMaterial({ color: 0x435d28, roughness: 1 }),
-    );
-    vein.rotation.z = Math.PI / 2;
-    vein.rotation.x = Math.PI / 2;
-    group.add(leaf, vein);
-  } else if (index === 1) {
-    const stone = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.3, 1),
-      new THREE.MeshStandardMaterial({ color: 0x6b6d69, roughness: 0.97 }),
-    );
-    stone.scale.set(1.18, 0.78, 0.92);
-    group.add(stone);
-  } else if (index === 2) {
-    const cork = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.22, 0.19, 0.5, 18),
-      new THREE.MeshStandardMaterial({ color: 0xb77b43, roughness: 1, bumpScale: 0.08 }),
-    );
-    cork.rotation.z = Math.PI / 2;
-    group.add(cork);
-  } else if (index === 3) {
-    const metal = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.2, metalness: 0.88 });
-    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.66, 0.055), metal);
-    handle.position.y = 0.17;
-    const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), metal);
-    bowl.scale.set(0.82, 1, 0.38);
-    bowl.position.y = -0.25;
-    bowl.rotation.x = Math.PI;
-    group.add(handle, bowl);
-    group.rotation.z = -0.35;
-  } else if (index === 4) {
-    const body = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.2, 0.23, 0.72, 22),
-      new THREE.MeshPhysicalMaterial({ color: 0xcffafe, transparent: true, opacity: 0.52, roughness: 0.18, transmission: 0.18 }),
-    );
-    const shoulder = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.11, 0.2, 0.18, 22),
-      new THREE.MeshPhysicalMaterial({ color: 0xcffafe, transparent: true, opacity: 0.52, roughness: 0.18 }),
-    );
-    shoulder.position.y = 0.45;
-    const cap = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.12, 0.12, 0.1, 20),
-      new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.42 }),
-    );
-    cap.position.y = 0.59;
-    group.add(body, shoulder, cap);
-    group.rotation.z = Math.PI / 2;
-  } else {
-    const marble = new THREE.Mesh(
-      new THREE.SphereGeometry(0.24, 28, 20),
-      new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, roughness: 0.1, metalness: 0.08, transmission: 0.15, clearcoat: 1 }),
-    );
-    const swirl = new THREE.Mesh(
-      new THREE.TorusGeometry(0.14, 0.018, 8, 28),
-      new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.3 }),
-    );
-    swirl.rotation.x = Math.PI / 2;
-    group.add(marble, swirl);
-  }
-  group.traverse((child) => {
-    if (child instanceof THREE.Mesh) {
-      child.castShadow = true;
-      child.receiveShadow = true;
+/** The corners of the smallest shape without dents round these places. */
+function outline(places: readonly (readonly [number, number])[]): readonly (readonly [number, number])[] {
+  const sorted = [...places].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (all: typeof sorted) => {
+    const line: (readonly [number, number])[] = [];
+    for (const p of all) {
+      while (line.length > 1) {
+        const [a, b] = [line.at(-2)!, line.at(-1)!];
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        line.pop();
+      }
+      line.push(p);
     }
-  });
-  return group;
+    return line.slice(0, -1);
+  };
+  return [...half(sorted), ...half([...sorted].reverse())];
 }
+
+/** Everything a child can do, by page button, key, board or controller. */
+export type Command = { do: 'answer' | 'press'; id: string } | { do: 'on' | 'back' | 'help' | 'again' };
 
 export default function FloatOrSinkViewer() {
+  const rootRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
-  const stageRef = useRef(0);
-  const predictionRef = useRef<Outcome | null>(null);
-  const testedRef = useRef(false);
-  const trialStartRef = useRef(0);
-  const cardCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const cardTextureRef = useRef<THREE.CanvasTexture | null>(null);
-  const cardNeedsUpdateRef = useRef(true);
-  const objectsRef = useRef<THREE.Group[]>([]);
-  const rippleRef = useRef<THREE.Mesh[]>([]);
-  const bubblesRef = useRef<THREE.Mesh[]>([]);
+  const worldRef = useRef<FloatScene | null>(null);
+  const stateRef = useRef(RULES.create());
+  const startedRef = useRef(false);
+  const changedAt = useRef(0);
+  /** The part of the page no panel covers, or null before the lesson starts. */
+  const clearRef = useRef<Area | null>(null);
+  const [clearArea, setClearArea] = useState<Area | null>(null);
+  /** The buttons that move the camera of a flat screen. */
+  const viewRef = useRef<{ zoom(by: number): void; home(): void } | null>(null);
+  const movedRef = useRef(false);
+  const [moved, setMoved] = useState(false);
+  const [knows, setKnows] = useState(false);
+  useEffect(() => { if (moved) setKnows(true); }, [moved]);
+  const [state, setState] = useState(stateRef.current);
+  /** What the child is doing this moment, as the scene sees it. */
+  const doingRef = useRef<Doing | null>(null);
+  const [doing, setDoing] = useState<Doing | null>(null);
   const [started, setStarted] = useState(false);
+  /** What the child guessed for each thing. */
+  const guessesRef = useRef<Guesses>({});
+  const [guesses, setGuesses] = useState<Guesses>({});
+  const [ready, setReady] = useState(false);
+  const [inVr, setInVr] = useState(false);
+  const [problem, setProblem] = useState<string>();
   const [vrSupported, setVrSupported] = useState(false);
-  const [stage, setStage] = useState(0);
-  const [prediction, setPrediction] = useState<Outcome | null>(null);
-  const [tested, setTested] = useState(false);
-  const [feedback, setFeedback] = useState("");
-  const feedbackRef = useRef("");
+  const [ownPreferences, setOwnPreferences] = useState<ExperiencePreferences>({
+    audio: true, subtitles: true, comfort: true, seated: false, reducedMotion: false,
+  });
+  // Every lesson shares the sound settings, so the opening checkbox and the Sound button always agree.
+  const sound = useLessonAudioSettings();
+  const preferences: ExperiencePreferences = { ...ownPreferences, audio: !sound.muted, subtitles: sound.captions };
+  const setPreferences = useCallback((next: ExperiencePreferences) => {
+    setOwnPreferences(next);
+    setLessonAudioSettings({ muted: !next.audio, captions: next.subtitles });
+  }, []);
+  const talking = useRef(false);
+  /** Pixi's explanation plays by itself until the child stops it. A browser test turns the pages itself, unless it asks for this. */
+  const pausedRef = useRef(false);
+  const [paused, setPaused] = useState(false);
+  const playsRef = useRef(!isAutomatedBrowser());
+  const mutedRef = useRef(false);
+  mutedRef.current = sound.muted;
+  /** Advice already said in this step, which is then only shown. */
+  const advised = useRef(new Set<string>());
+  /** What Pixi has said, for the browser tests, which make no sound. */
+  const saidRef = useRef<string[]>([]);
+  const say = useCallback((lines: readonly string[]) => {
+    if (!startedRef.current || lines.length === 0) return;
+    saidRef.current.push(...lines);
+    if (!isAutomatedBrowser()) { talking.current = true; worldRef.current?.speak(true); }
+    playNarrationLines(lines, () => { talking.current = false; worldRef.current?.speak(false); });
+    // The next line is fetched while this one is said, so that every pause is the same.
+    if (playingNow(stateRef.current)) prepareNarration(linesNow(RULES.reduce(stateRef.current, { type: 'next-beat' })));
+  }, []);
+  const repeat = useCallback(() => say(linesNow(stateRef.current)), [say]);
+
+  const dispatch = useCallback((action: LessonAction) => {
+    const before = stateRef.current;
+    const next = RULES.reduce(before, action);
+    if (next === before) return;
+    if (RULES.current(next) !== RULES.current(before) || next.beat !== before.beat || next.stage !== before.stage) changedAt.current = performance.now();
+    stateRef.current = next;
+    if (action.type === 'restart') { guessesRef.current = {}; setGuesses({}); }
+    worldRef.current?.apply(next, startedRef.current);
+    setState(next);
+    const lines = linesAfter(before, next);
+    if (next.progress !== before.progress || next.stage !== before.stage) advised.current.clear();
+    // Advice comes while a hand is moving: it never cuts Pixi short, and is said once.
+    if (next.notice?.tone === 'info' && next.notice !== before.notice) {
+      if (talking.current || advised.current.has(next.notice.text)) return;
+      advised.current.add(next.notice.text);
+    }
+    say(lines);
+  }, [say]);
+
+  const pause = useCallback((on: boolean) => {
+    if (pausedRef.current === on) return;
+    pausedRef.current = on;
+    setPaused(on);
+    if (on) { stopNarration(); talking.current = false; worldRef.current?.speak(false); } else repeat();
+  }, [repeat]);
+
+  const begin = useCallback(() => {
+    unlockNarration();
+    startedRef.current = true;
+    setStarted(true);
+    worldRef.current?.apply(stateRef.current, true);
+    repeat();
+  }, [repeat]);
+
+  /** One way in for every button, key and controller, so a quick double press can never do two things. */
+  const command = useCallback((what: Command) => {
+    const now = stateRef.current;
+    if (!startedRef.current || performance.now() - changedAt.current < SETTLE_MS) return;
+    // Going on or back by hand also ends a pause.
+    if ((what.do === 'on' || what.do === 'back') && pausedRef.current) { pausedRef.current = false; setPaused(false); }
+    if (what.do === 'answer' && what.id === 'pause') pause(!pausedRef.current);
+    else if (what.do === 'answer') dispatch({ type: 'choose', option: what.id });
+    else if (what.do === 'press') {
+      const on = RULES.current(now)?.id;
+      if (isTested(on) && (what.id === 'float' || what.id === 'sink')) { guessesRef.current = { ...guessesRef.current, [on]: what.id as Guess }; setGuesses(guessesRef.current); }
+      worldRef.current?.press(what.id);
+    }
+    else if (what.do === 'on') dispatch({ type: 'next-beat' });
+    else if (what.do === 'back') dispatch({ type: 'back' });
+    else if (what.do === 'again') dispatch({ type: 'play-again' });
+    else if (RULES.canShowMe(now)) {
+      worldRef.current?.solve();
+      dispatch({ type: 'show-me' });
+    }
+  }, [dispatch, pause]);
 
   useEffect(() => {
-    if (typeof navigator !== "undefined" && "xr" in navigator) {
-      (navigator as Navigator & { xr?: { isSessionSupported?: (mode: string) => Promise<boolean> } }).xr
-        ?.isSessionSupported?.("immersive-vr")
-        .then(setVrSupported)
-        .catch(() => setVrSupported(false));
-    }
+    (navigator as Navigator & { xr?: { isSessionSupported?: (mode: string) => Promise<boolean> } }).xr
+      ?.isSessionSupported?.('immersive-vr').then(setVrSupported).catch(() => setVrSupported(false));
   }, []);
-
-  const setFeedbackState = useCallback((value: string) => {
-    feedbackRef.current = value;
-    setFeedback(value);
-    cardNeedsUpdateRef.current = true;
-  }, []);
-
-  const goToStage = useCallback((next: number) => {
-    const safeStage = THREE.MathUtils.clamp(next, 0, STAGES.length - 1);
-    stageRef.current = safeStage;
-    predictionRef.current = null;
-    testedRef.current = false;
-    trialStartRef.current = performance.now() / 1000;
-    setStage(safeStage);
-    setPrediction(null);
-    setTested(false);
-    feedbackRef.current = "";
-    setFeedback("");
-    cardNeedsUpdateRef.current = true;
-    playNarration(NARRATIONS[safeStage]);
-  }, []);
-
-  const choosePrediction = useCallback((choice: Outcome) => {
-    if (stageRef.current < 1 || stageRef.current > TRIALS.length || testedRef.current) return;
-    predictionRef.current = choice;
-    setPrediction(choice);
-    setFeedbackState(`Prediction: ${choice.toUpperCase()} • Ready to test`);
-  }, [setFeedbackState]);
-
-  const performAction = useCallback(() => {
-    const currentStage = stageRef.current;
-    if (currentStage === 0) {
-      goToStage(1);
-      return;
-    }
-    if (currentStage > TRIALS.length) return;
-    if (testedRef.current) {
-      goToStage(currentStage + 1);
-      return;
-    }
-    if (!predictionRef.current) {
-      setFeedbackState("Choose FLOAT or SINK first");
-      return;
-    }
-    const trialIndex = currentStage - 1;
-    const trial = TRIALS[trialIndex];
-    testedRef.current = true;
-    trialStartRef.current = performance.now() / 1000;
-    setTested(true);
-    const correct = predictionRef.current === trial.outcome;
-    setFeedbackState(`${correct ? "Correct!" : "Good test!"} It ${trial.outcome}s.`);
-    playNarration(NARRATIONS[8 + trialIndex]);
-  }, [goToStage, setFeedbackState]);
 
   useEffect(() => {
     const mount = mountRef.current;
     if (!mount) return;
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const renderer = new THREE.WebGLRenderer({ antialias: true});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(mount.clientWidth, mount.clientHeight);
-    renderer.shadowMap.enabled = true;
     renderer.xr.enabled = true;
-    renderer.xr.setReferenceSpaceType("local-floor");
+    renderer.xr.setReferenceSpaceType('local-floor');
+    renderer.xr.setFoveation(1);
     mount.appendChild(renderer.domElement);
+    renderer.domElement.style.touchAction = 'none';
     rendererRef.current = renderer;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0xa9c6d3, 18, 36);
-    const realisticEnvironment = applyRealisticEnvironment(
-      scene,
-      renderer,
-      "/environments/float-sink-school-lab-360.png",
-      { exposure: 0.98, intensity: 0.42 },
+    const camera = new THREE.PerspectiveCamera(56, mount.clientWidth / mount.clientHeight, 0.03, 120);
+    scene.add(camera);
+    const curtain = new THREE.Mesh(
+      new THREE.SphereGeometry(0.4, 12, 8),
+      new THREE.MeshBasicMaterial({ color: 0x160a33, side: THREE.BackSide, transparent: true, opacity: 0, depthTest: false, depthWrite: false }),
     );
-    const camera = new THREE.PerspectiveCamera(66, mount.clientWidth / mount.clientHeight, 0.05, 70);
-    camera.position.set(0, 2.05, 5.2);
-    camera.lookAt(0, 1.05, 0);
-    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x334155, 1.75));
-    const daylight = new THREE.DirectionalLight(0xffffff, 2.1);
-    daylight.position.set(-4, 7, 4);
-    daylight.castShadow = true;
-    scene.add(daylight);
+    curtain.renderOrder = 1001;
+    curtain.visible = false;
+    curtain.raycast = () => undefined;
+    camera.add(curtain);
 
-    const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(7, 64),
-      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88, transparent: true, opacity: 0.72 }),
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
-
-    const table = new THREE.Mesh(
-      new THREE.BoxGeometry(4.4, 0.18, 2.45),
-      new THREE.MeshStandardMaterial({ color: 0x60432e, roughness: 0.82 }),
-    );
-    table.position.set(0, 0.58, 0);
-    table.receiveShadow = true;
-    table.castShadow = true;
-    scene.add(table);
-    for (const x of [-1.75, 1.75]) {
-      for (const z of [-0.82, 0.82]) {
-        const leg = new THREE.Mesh(
-          new THREE.BoxGeometry(0.18, 1.08, 0.18),
-          new THREE.MeshStandardMaterial({ color: 0x49301f, roughness: 0.9 }),
-        );
-        leg.position.set(x, 0.02, z);
-        leg.castShadow = true;
-        scene.add(leg);
-      }
-    }
-
-    const tank = new THREE.Group();
-    const water = new THREE.Mesh(
-      new THREE.BoxGeometry(2.75, 0.95, 1.42),
-      new THREE.MeshPhysicalMaterial({
-        color: 0x28a9d6,
-        transparent: true,
-        opacity: 0.48,
-        roughness: 0.08,
-        transmission: 0.24,
-        depthWrite: false,
-      }),
-    );
-    water.position.y = 1.17;
-    tank.add(water);
-    const glassMaterial = new THREE.MeshPhysicalMaterial({
-      color: 0xdaf6ff,
-      transparent: true,
-      opacity: 0.22,
-      roughness: 0.08,
-      transmission: 0.55,
-      side: THREE.DoubleSide,
-    });
-    const front = new THREE.Mesh(new THREE.BoxGeometry(2.92, 1.35, 0.045), glassMaterial);
-    front.position.set(0, 1.22, 0.74);
-    const back = front.clone();
-    back.position.z = -0.74;
-    const left = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.35, 1.52), glassMaterial);
-    left.position.set(-1.46, 1.22, 0);
-    const right = left.clone();
-    right.position.x = 1.46;
-    const bottom = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.055, 1.52), glassMaterial);
-    bottom.position.y = 0.55;
-    tank.add(front, back, left, right, bottom);
-    scene.add(tank);
-
-    const objects = TRIALS.map((_, index) => {
-      const object = makeTrialObject(index);
-      object.position.set(0, 2.22, 0);
-      object.visible = false;
-      scene.add(object);
-      return object;
-    });
-    objectsRef.current = objects;
-
-    const ripples: THREE.Mesh[] = [];
-    for (let index = 0; index < 3; index++) {
-      const ripple = new THREE.Mesh(
-        new THREE.TorusGeometry(0.2 + index * 0.13, 0.012, 8, 36),
-        new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.75 }),
-      );
-      ripple.rotation.x = Math.PI / 2;
-      ripple.position.y = 1.66;
-      ripple.visible = false;
-      scene.add(ripple);
-      ripples.push(ripple);
-    }
-    rippleRef.current = ripples;
-
-    const bubbles: THREE.Mesh[] = [];
-    for (let index = 0; index < 14; index++) {
-      const bubble = new THREE.Mesh(
-        new THREE.SphereGeometry(0.025 + (index % 3) * 0.009, 8, 6),
-        new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.72 }),
-      );
-      bubble.userData.offset = index / 14;
-      bubble.visible = false;
-      scene.add(bubble);
-      bubbles.push(bubble);
-    }
-    bubblesRef.current = bubbles;
-
-    const resultPlatforms = [
-      { label: "FLOATS", x: -2.25, color: 0x22c55e },
-      { label: "SINKS", x: 2.25, color: 0xf97316 },
-    ];
-    resultPlatforms.forEach(({ label, x, color }) => {
-      const stand = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.52, 0.62, 0.18, 28),
-        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.14, roughness: 0.55 }),
-      );
-      stand.position.set(x, 0.78, -0.05);
-      stand.userData.label = label;
-      scene.add(stand);
-    });
-
-    const cardCanvas = document.createElement("canvas");
-    cardCanvas.width = 720;
-    cardCanvas.height = 280;
-    cardCanvasRef.current = cardCanvas;
-    const cardTexture = new THREE.CanvasTexture(cardCanvas);
-    cardTextureRef.current = cardTexture;
-    const card = new THREE.Mesh(new THREE.PlaneGeometry(2.85, 1.11), new THREE.MeshBasicMaterial({ map: cardTexture }));
-    card.position.set(-1.38, 2.72, -1.92);
-    scene.add(card);
-    const cardFollower = createScreenSafePanelFollower(card, {
-      panelWidth: 2.85,
-      panelHeight: 1.11,
-    });
-
-    const makeButton = (name: string, color: number, x: number, width = 0.66) => {
-      const button = new THREE.Mesh(
-        new THREE.BoxGeometry(width, 0.18, 0.08),
-        new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.2 }),
-      );
-      button.name = name;
-      button.position.set(x, 1.15, -1.58);
-      scene.add(button);
-      return button;
-    };
-    const floatButton = makeButton("btn-float", 0x16a34a, -0.9);
-    const testButton = makeButton("btn-test", 0x0284c7, 0, 0.78);
-    const sinkButton = makeButton("btn-sink", 0xea580c, 0.9);
-    const interactables = [floatButton, testButton, sinkButton];
-    const raycaster = new THREE.Raycaster();
-    const onControllerSelect = (event: Event) => {
-      const controller = event.target as unknown as THREE.XRTargetRaySpace;
-      raycaster.ray.origin.setFromMatrixPosition(controller.matrixWorld);
-      raycaster.ray.direction.set(0, 0, -1).applyQuaternion(controller.quaternion);
-      const hit = raycaster.intersectObjects(interactables)[0];
-      if (!hit) return;
-      if (hit.object.name === "btn-float") choosePrediction("float");
-      else if (hit.object.name === "btn-sink") choosePrediction("sink");
-      else performAction();
-    };
+    // ---------------------------------------------------------------- hands, the boards and the sticks
     const controllers = [renderer.xr.getController(0), renderer.xr.getController(1)];
-    controllers.forEach((controller) => {
-      const ray = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.002, 0.002, 1.8, 4),
-        new THREE.MeshBasicMaterial({ color: 0x7dd3fc }),
-      );
-      ray.rotation.x = Math.PI / 2;
-      ray.position.z = -0.9;
-      controller.add(ray);
-      controller.addEventListener("selectstart", onControllerSelect as any);
+    const beamGeometry = new THREE.CylinderGeometry(0.0022, 0.0022, 1, 5).rotateX(Math.PI / 2).translate(0, 0, -0.5);
+    const dotGeometry = new THREE.SphereGeometry(0.009, 10, 8);
+    const beamMaterial = new THREE.MeshBasicMaterial({ color: 0x7ce7ff });
+    const hotMaterial = new THREE.MeshBasicMaterial({ color: 0xffc300, depthTest: false, transparent: true });
+    const handGeometry = new THREE.CapsuleGeometry(0.02, 0.07, 4, 10).rotateX(Math.PI / 2).translate(0, 0, 0.05);
+    const handMaterial = new THREE.MeshLambertMaterial({ color: 0xfff3dc });
+    const pointers = controllers.map(controller => {
+      const beam = new THREE.Mesh(beamGeometry, beamMaterial);
+      const dot = new THREE.Mesh(dotGeometry, hotMaterial);
+      dot.renderOrder = 80;
+      controller.add(beam, dot, new THREE.Mesh(handGeometry, handMaterial));
+      return { beam, dot };
     });
-    const questVr = createQuestVrControls({
-      renderer,
-      scene,
-      camera,
-      controllers,
-      onPrimary: performAction,
-      onBack: () => goToStage(stageRef.current - 1),
-      onNarrate: () => playNarration(NARRATIONS[stageRef.current]),
-      startPosition: new THREE.Vector3(0, 0, 2.55),
-    });
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1.18, 0);
-    controls.enableDamping = true;
-    controls.minDistance = 2.8;
-    controls.maxDistance = 7.5;
-    controls.maxPolarAngle = Math.PI / 2 - 0.03;
-    const clock = new THREE.Clock();
-    renderer.setAnimationLoop(() => {
-      const elapsed = clock.getElapsedTime();
-      const currentStage = stageRef.current;
-      const trialIndex = currentStage - 1;
-      const trialAge = Math.max(0, performance.now() / 1000 - trialStartRef.current);
-      questVr.update();
-      if (cardNeedsUpdateRef.current && cardCanvasRef.current) {
-        drawCard(cardCanvasRef.current, currentStage, predictionRef.current, testedRef.current, feedbackRef.current);
-        if (cardTextureRef.current) cardTextureRef.current.needsUpdate = true;
-        cardNeedsUpdateRef.current = false;
-      }
-      objects.forEach((object, index) => {
-        const isCurrent = index === trialIndex;
-        object.visible = isCurrent;
-        if (!isCurrent) return;
-        object.rotation.y += 0.006;
-        if (!testedRef.current) {
-          object.position.set(0, 2.17 + Math.sin(elapsed * 1.7) * 0.035, 0);
-          object.rotation.z += 0.002;
-        } else {
-          const targetY = TRIALS[index].outcome === "float" ? 1.67 : 0.72;
-          const progress = 1 - Math.exp(-trialAge * 2.4);
-          object.position.y = THREE.MathUtils.lerp(2.17, targetY, progress);
-          if (TRIALS[index].outcome === "float" && progress > 0.86) {
-            object.position.y += Math.sin(elapsed * 2.2) * 0.025;
-            object.rotation.z = Math.sin(elapsed * 1.4) * 0.08;
-          }
-        }
-      });
-      ripples.forEach((ripple, index) => {
-        const show = trialIndex >= 0 && trialIndex < TRIALS.length && testedRef.current && trialAge > 0.2;
-        ripple.visible = show;
-        if (show) {
-          const wave = (trialAge * 0.65 + index * 0.25) % 1;
-          ripple.scale.setScalar(0.35 + wave * 1.8);
-          (ripple.material as THREE.MeshBasicMaterial).opacity = (1 - wave) * 0.7;
-        }
-      });
-      bubbles.forEach((bubble, index) => {
-        const sinking = trialIndex >= 0 && trialIndex < TRIALS.length && testedRef.current && TRIALS[trialIndex].outcome === "sink";
-        bubble.visible = sinking && trialAge < 3.3;
-        if (bubble.visible) {
-          const progress = (trialAge * 0.55 + (bubble.userData.offset as number)) % 1;
-          bubble.position.set(
-            Math.sin(index * 2.1) * 0.18,
-            0.72 + progress * 0.88,
-            Math.cos(index * 1.6) * 0.18,
-          );
-        }
-      });
-      const showTrialButtons = currentStage > 0 && currentStage <= TRIALS.length;
-      floatButton.visible = showTrialButtons && !testedRef.current;
-      sinkButton.visible = showTrialButtons && !testedRef.current;
-      testButton.visible = currentStage < STAGES.length - 1;
-      const testMaterial = testButton.material as THREE.MeshStandardMaterial;
-      testMaterial.color.setHex(testedRef.current ? 0x16a34a : 0x0284c7);
-      testMaterial.emissive.setHex(testedRef.current ? 0x16a34a : 0x0284c7);
-      const activeCamera = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
-      cardFollower.update(activeCamera);
-      interactables.forEach((button) => button.lookAt(activeCamera.position));
-      if (!renderer.xr.isPresenting) controls.update();
-      renderer.render(scene, camera);
-    });
-    drawCard(cardCanvas, 0, null, false, "");
-    cardTexture.needsUpdate = true;
-    trialStartRef.current = performance.now() / 1000;
 
+    const boards = createLessonBoards(scene);
+    let asking: Asking = null;
+    // Once a step is done its things have been used, and may still hang by the hand: then buttons come first.
+    const seen = (place: THREE.Vector3) => {
+      const { x, y, z } = place.clone().project(camera);
+      const [left, top, clear] = [((x + 1) / 2) * mount.clientWidth, ((1 - y) / 2) * mount.clientHeight, clearRef.current];
+      return z < 1 && (!clear || (left > clear.left && left < clear.right && top > clear.top - 40 && top < clear.bottom));
+    };
+    const hands = createHands({ seen, camera, controllers, reducedMotion, panel: ray => boards.hit(ray)?.distance ?? null, button: ray => { const on = boards.hit(ray); return !on?.button ? null : stateRef.current.settled || asking ? 0 : on.distance; } });
+    const rayOf = (controller: THREE.Object3D) => {
+      controller.updateWorldMatrix(true, false);
+      return new THREE.Ray(new THREE.Vector3().setFromMatrixPosition(controller.matrixWorld), new THREE.Vector3(0, 0, -1).transformDirection(controller.matrixWorld));
+    };
+    const buzz = (controller: THREE.Object3D, strength: number, ms: number) => {
+      const pad = (controller.userData.pad ?? null) as Gamepad | null;
+      void pad?.hapticActuators?.[0]?.pulse?.(strength, ms)?.catch?.(() => undefined);
+    };
+    let askedAt = 0;
+    const pressBoard = (button: string) => {
+      const now = performance.now();
+      if (now - askedAt < SETTLE_MS) return;
+      if (button === 'nav:restart' || button === 'nav:exit') { asking = button === 'nav:exit' ? 'exit' : 'restart'; askedAt = now; }
+      else if (button === 'yes' || button === 'no') {
+        const what = asking;
+        asking = null;
+        askedAt = now;
+        if (button === 'yes' && what === 'restart') { hands.drop(); dispatch({ type: 'restart' }); }
+        if (button === 'yes' && what === 'exit') void renderer.xr.getSession()?.end();
+      } else if (button === 'nav:next') command({ do: 'on' });
+      else if (button === 'nav:back') command({ do: 'back' });
+      else if (button === 'nav:help') command({ do: 'help' });
+      else if (button === 'again') command({ do: 'again' });
+      else if (button.startsWith('answer:')) command({ do: RULES.current(stateRef.current)?.kind === 'do' ? 'press' : 'answer', id: button.slice(7) });
+    };
+    // The hands listen first, so a thing within reach is taken before the board behind it is pressed.
+    const listeners = controllers.map(controller => {
+      const press = () => {
+        if (hands.busy(controller) || !controller.visible) return;
+        const button = boards.hit(rayOf(controller))?.button;
+        if (!button) return;
+        buzz(controller, 0.5, 40);
+        pressBoard(button);
+      };
+      const plug = (event: { data?: XRInputSource }) => { controller.userData.pad = event.data?.gamepad ?? null; };
+      const unplug = () => { controller.userData.pad = null; };
+      controller.addEventListener('selectstart', press);
+      controller.addEventListener('connected', plug);
+      controller.addEventListener('disconnected', unplug);
+      return () => {
+        controller.removeEventListener('selectstart', press);
+        controller.removeEventListener('connected', plug);
+        controller.removeEventListener('disconnected', unplug);
+      };
+    });
+
+    const bounds = new THREE.Box2();
+    const free = (what: Command) => { if (!hands.held && !asking) command(what); };
+    const questVr = createQuestVrControls({
+      renderer, scene, camera, controllers, movementBounds: bounds, gripExits: false, buttonsExit: false, still: () => (hands.held === null ? false : hands.held.loose ? 'walk' : true),
+      onPrimary: () => free({ do: 'on' }), onBack: () => free({ do: 'back' }), onNarrate: () => undefined,
+    });
+    /** Where the child was put down. Sticks may carry them this far from it, however often they turn. */
+    const anchor = new THREE.Vector3();
+    const keepNear = (here = false) => {
+      const head = camera.getWorldPosition(new THREE.Vector3());
+      if (here) anchor.copy(head);
+      const middle = questVr.rig.position.clone().add(anchor).sub(head);
+      bounds.min.set(middle.x - 0.6, middle.z - 0.6);
+      bounds.max.set(middle.x + 0.6, middle.z + 0.6);
+    };
+
+    let shown: SpotId | null = null;
+    // ---------------------------------------------------------------- mouse, finger and keys
+    const view = createLessonCamera(camera, mount, { reducedMotion });
+    const freeView = createFreeCamera(camera, view.base, {
+      reducedMotion,
+      limits: () => {
+        const { near, far } = reachOf(shown ?? 'opening');
+        return {
+          room: { x: [-9, 9], y: [-0.1, 4.5], z: [-13, 6] }, nearest: near, farthest: far, walk: near * 0.5, keepOut,
+          // Up and over the tank, never through it.
+          trip: metres => ({ high: metres * 0.12, seconds: THREE.MathUtils.clamp(0.9 + metres * 0.16, 0.9, 2.2) }),
+        };
+      },
+    });
+    viewRef.current = { zoom: by => freeView.zoom(by), home: () => freeView.home() };
+    /** Fingers and buttons that are down now, and where. */
+    const down = new Map<number, { x: number; y: number }>();
+    let finger: number | null = null;
+    let way: 'thing' | 'round' | 'slide' | null = null;
+    const canvas = renderer.domElement;
+    const aimAt = (event: PointerEvent) => {
+      const box = canvas.getBoundingClientRect();
+      hands.aim(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1);
+    };
+    const onDown = (event: PointerEvent) => {
+      if (event.button > 2) return;
+      down.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      canvas.setPointerCapture(event.pointerId);
+      // A second finger zooms and slides, but never takes a thing out of the first one's hold.
+      if (finger !== null) return;
+      finger = event.pointerId;
+      aimAt(event);
+      way = event.button !== 0 || event.shiftKey ? 'slide' : hands.press() ? 'thing' : 'round';
+    };
+    const onMove = (event: PointerEvent) => {
+      const was = down.get(event.pointerId);
+      if (finger === null || event.pointerId === finger) aimAt(event);
+      if (!was) return;
+      const [x, y] = [event.clientX - was.x, event.clientY - was.y];
+      const other = [...down].find(([id]) => id !== event.pointerId)?.[1];
+      down.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (way === 'thing') return;
+      if (other) {
+        const [before, after] = [Math.hypot(was.x - other.x, was.y - other.y), Math.hypot(event.clientX - other.x, event.clientY - other.y)];
+        if (before > 10 && after > 10) freeView.zoom(before / after);
+        freeView.slide(x / 2, y / 2, mount.clientHeight);
+      } else if (way === 'slide') freeView.slide(x, y, mount.clientHeight);
+      else if (x || y) freeView.orbit(x * 0.0055, y * 0.0045);
+    };
+    const onUp = (event: PointerEvent) => {
+      down.delete(event.pointerId);
+      if (event.pointerId !== finger) return;
+      if (way === 'thing') hands.release();
+      // The finger that is left goes on turning the view.
+      finger = down.keys().next().value ?? null;
+      way = finger === null ? null : 'round';
+    };
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      freeView.zoom(Math.exp(THREE.MathUtils.clamp(event.deltaY * (event.deltaMode === 1 ? 30 : 1), -240, 240) * 0.0014));
+    };
+    const noMenu = (event: Event) => event.preventDefault();
+    const keys = new Set<string>();
+    const WALKS: Readonly<Record<string, readonly [right: number, ahead: number]>> = { ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || !startedRef.current || renderer.xr.isPresenting) return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [role=dialog], [contenteditable]')) return;
+      if (event.code in WALKS) { keys.add(event.code); event.preventDefault(); }
+      else if (event.key === '+' || event.key === '=') freeView.zoom(0.8);
+      else if (event.key === '-') freeView.zoom(1.25);
+      else if (event.key === 'Home') freeView.home();
+    };
+    const offKey = (event: KeyboardEvent) => { keys.delete(event.code); };
+    const noKeys = () => keys.clear();
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    canvas.addEventListener('contextmenu', noMenu);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', offKey);
+    window.addEventListener('blur', noKeys);
+    // ---------------------------------------------------------------- world
+    const assets = createGlbAssetLoader(renderer);
+    let disposed = false;
+    void createFloatScene(scene, assets, {
+      reducedMotion, hands, renderer, small: !/OculusBrowser/.test(navigator.userAgent) && startingLook((navigator as { deviceMemory?: number }).deviceMemory, /Android|iPhone|iPad/.test(navigator.userAgent)).small,
+      onReach: (step, goal) => dispatch({ type: 'reach', step, goal }),
+      onHint: hint => dispatch({ type: 'hint', hint }),
+      onDoing: now => { doingRef.current = now; setDoing(now); },
+      onNeedHelp: () => dispatch({ type: 'offer-help' }),
+      onDiagnostic: message => {
+        console.warn(message);
+        if (!disposed) setProblem('Some of the scenery did not load, so simple shapes are shown. Reload the page to try again.');
+      },
+    }).then(world => {
+      if (disposed) { world.dispose(); return; }
+      worldRef.current = world;
+      world.apply(stateRef.current, startedRef.current);
+      setReady(true);
+    });
+
+    // ---------------------------------------------------------------- every frame
+    const clock = new THREE.Clock();
+    const autoplay = createAutoplay(PAUSE);
+    const eye = new THREE.Vector3();
+    let wasPresenting = false;
+    let waiting = 0;
+    let fade = 0;
+    let sinceStats = 0;
+    let lostFor = 0;
+    /** The way the child faced when the boards were stood round them. */
+    let boardsFrom = 0;
+    /** How high the eyes were when the boards were stood, and for how long they have been elsewhere. */
+    let eyeThen = 0;
+    let otherHeight = 0;
+    /** The stop the child was last stood at in VR. */
+    let stoodAt: SpotId | null = null;
+    let told = '';
+    /** The front of the child's room; forgotten when they re-centre or leave VR. */
+    let front: number | null = null;
+    const headingNow = () => {
+      const way = camera.getWorldDirection(new THREE.Vector3());
+      return THREE.MathUtils.radToDeg(Math.atan2(way.x, -way.z));
+    };
+    const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+    const placeBoards = (spot: SpotId, facing: number) => {
+      boardsFrom = facing;
+      camera.getWorldPosition(eye);
+      // A low eye meets the table, so there the boards stand higher and leave it free.
+      const low = THREE.MathUtils.clamp((1.35 - (eye.y - SPOTS[spot].floor[1])) * 0.9, 0, 0.32);
+      const place = BOARDS_BESIDE[spot];
+      const note = place.note && { ...place.note, up: place.note.up + ((place.note.rise ?? 0) * low) / 0.32 };
+      boards.place(eye, facing, { ...place, note, up: low - 0.08 });
+      eyeThen = eye.y;
+      // Pixi goes with the boards when the child turns round.
+      worldRef.current?.turnHost(facing - SPOTS[spot].facing);
+    };
+    // ---------------------------------------------------------------- the camera of a flat screen
+    const workNow = (id: SpotId) => focusOf(id);
+    const frameWork = (id: SpotId, jump: boolean) => {
+      const { screen }: Spot = SPOTS[id];
+      const work = workNow(id);
+      view.setClear(clearRef.current ?? (startedRef.current ? frameFor(mount.clientWidth, mount.clientHeight, true).clear : null));
+      view.frame({ step: `${id} ${RULES.current(stateRef.current)?.id ?? ''}`, work, wide: work.length === 0 && mount.clientWidth < mount.clientHeight ? 74 : screen.wide, back: screen.back }, jump);
+    };
+    /** Goes to the view for what is to be done now. The camera flies there, unless nothing was on show yet. */
+    const goTo = (id: SpotId, fly: boolean) => {
+      const before = fly ? freeView.shot() : null;
+      view.stand(beside(id, SPOTS[id].screen.from), beside(id, SPOTS[id].screen.to));
+      frameWork(id, true);
+      freeView.travel(before, new THREE.Vector3(...reachOf(id).about));
+      camera.rotation.copy(view.base);
+      camera.updateMatrixWorld(true);
+    };
+    /** Pixi's own shape, measured once. */
+    const pixiShape = { wide: 0, high: 0, middle: new THREE.Vector3(), box: new THREE.Box3() };
+    /** The part of the page Pixi takes up: left, top, right, bottom. */
+    const pixiOnPage = () => {
+      const { pixi } = worldRef.current!;
+      pixi.updateWorldMatrix(true, true);
+      const { min, max } = renderer.xr.isPresenting || !pixiShape.high ? new THREE.Box3().setFromObject(pixi) : pixiShape.box;
+      const at = [0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.Vector3(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z));
+      if (pixiShape.high && !renderer.xr.isPresenting) for (const p of at) pixi.localToWorld(p);
+      for (const p of at) p.project(camera);
+      const [x, y] = [at.map(p => ((p.x + 1) / 2) * mount.clientWidth), at.map(p => ((1 - p.y) / 2) * mount.clientHeight)];
+      return at.some(p => p.z > 1) ? null : [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)] as const;
+    };
+    const onPage = (place: THREE.Vector3) => { const on = place.project(camera); return [((on.x + 1) / 2) * mount.clientWidth, ((1 - on.y) / 2) * mount.clientHeight] as const; };
+    /** Everything the child looks at, takes or brings something to now, in pixels on the page. */
+    const placesNow = () => {
+      const world = worldRef.current;
+      const tools = world?.tools().map(({ grip, object }) => grip.clone().applyQuaternion(object.quaternion).add(object.position)) ?? [];
+      const ring = world?.ringShown() ? world.ring() : null;
+      return [...workNow(shown ?? 'opening').map(place => new THREE.Vector3(...place)), ...tools, ...(ring ? [new THREE.Vector3(...ring as [number, number, number])] : [])].map(onPage);
+    };
+    /**
+     * Pixi belongs to the child's view and not to a place in space: they keep their corner of the page while the child looks round, zooms or flies on.
+     * The corner is chosen once for each moment, where Pixi covers least, and Pixi glides there.
+     */
+    let corner: { readonly key: string; readonly x: number; readonly y: number; readonly high: number } | null = null;
+    let pixiNow: { x: number; y: number; high: number } | null = null;
+    const cornerFor = (clear: Area, key: string): NonNullable<typeof corner> => {
+      const [across, down] = [clear.right - clear.left, clear.bottom - clear.top];
+      const places = placesNow();
+      const shape = outline(workNow(shown ?? 'opening').map(place => onPage(new THREE.Vector3(...place))));
+      const inShape = (x: number, y: number) => shape.length > 2 && shape.every(([ax, ay], n) => { const [bx, by] = shape[(n + 1) % shape.length]!; return (bx - ax) * (y - ay) - (by - ay) * (x - ax) >= 0; });
+      // The pop-up, the zoom buttons and the arrow over what is to be taken.
+      const middle = (clear.left + clear.right) / 2;
+      const taken: (readonly [number, number, number, number])[] = [[clear.left, clear.bottom - 54, clear.left + Math.min(330, across), clear.bottom]];
+      if (RULES.current(stateRef.current)?.kind === 'do') taken.push([middle - 180, clear.top, middle + 180, clear.top + 66]);
+      const before = corner;
+      let best = { key, x: clear.left, y: clear.bottom, high: 64 };
+      let least = Infinity;
+      for (const size of [1, 0.8, 0.6]) {
+        const high = THREE.MathUtils.clamp(Math.min(across * 0.24, down * 0.25), 62, 150) * size;
+        const wide = (high * pixiShape.wide) / pixiShape.high;
+        for (let a = 0; a <= 16; a += 1) for (let b = 0; b <= 10; b += 1) {
+          const [x, y] = [clear.left + 8 + ((across - 16 - wide) * a) / 16, clear.top + 6 + ((down - 12 - high) * b) / 10];
+          let cost = (1 - size) * 8;
+          for (const [l, t, r, d] of taken) cost += (Math.max(0, Math.min(x + wide, r) - Math.max(x, l)) * Math.max(0, Math.min(y + high, d) - Math.max(y, t)) * 40) / (wide * high);
+          for (const [px, py] of places) if (px > x - 14 && px < x + wide + 14 && py > y - 14 && py < y + high + 14) cost += 20;
+          for (let u = 0; u <= 4; u += 1) for (let v = 0; v <= 4; v += 1) if (inShape(x + (wide * u) / 4, y + (high * v) / 4)) cost += 2;
+          // They stay where they were if that is still good; at first they stand low and near the words.
+          const [nearX, nearY] = before ? [before.x - wide / 2, before.y - high / 2] : [clear.left + across * 0.06, clear.bottom - 60 - high];
+          cost += (Math.hypot(x - nearX, y - nearY) / Math.hypot(across, down)) * 3;
+          if (cost < least) { least = cost; best = { key, x: x + wide / 2, y: y + high / 2, high }; }
+        }
+      }
+      return best;
+    };
+    const followPixi = (dt: number, presenting: boolean) => {
+      const world = worldRef.current;
+      if (!world) return;
+      const { perch } = world;
+      if (presenting) { perch.position.set(0, 0, 0); perch.quaternion.identity(); perch.scale.setScalar(1); pixiNow = null; return; }
+      camera.updateMatrixWorld(true);
+      if (!pixiShape.high) {
+        perch.position.set(0, 0, 0); perch.quaternion.identity(); perch.scale.setScalar(1);
+        world.pixi.rotation.set(0, 0, 0);
+        perch.updateWorldMatrix(true, true);
+        const box = new THREE.Box3().setFromObject(world.pixi).translate(world.pixi.getWorldPosition(new THREE.Vector3()).negate());
+        const size = box.getSize(new THREE.Vector3());
+        Object.assign(pixiShape, { wide: size.x, high: size.y, middle: box.getCenter(new THREE.Vector3()), box });
+      }
+      const clear = clearRef.current ?? { left: 0, top: 0, right: mount.clientWidth, bottom: mount.clientHeight };
+      const now = stateRef.current;
+      const key = [shown, now.stage, now.progress[now.stage], now.settled, startedRef.current, ...[clear.left, clear.top, clear.right, clear.bottom].map(Math.round)].join();
+      // On the way, while the child looks round, and with something in the hand, Pixi keeps the corner they have.
+      const still = !freeView.travelling && !freeView.moved && !freeView.busy && !hands.held;
+      if (!corner || (corner.key !== key && still)) corner = cornerFor(clear, key);
+      const x = THREE.MathUtils.clamp(corner.x, clear.left + corner.high * 0.5, Math.max(clear.left + corner.high * 0.5, clear.right - corner.high * 0.5));
+      const y = THREE.MathUtils.clamp(corner.y, clear.top + corner.high * 0.5, Math.max(clear.top + corner.high * 0.5, clear.bottom - corner.high * 0.5));
+      pixiNow ??= { x, y, high: corner.high };
+      const share = reducedMotion ? 1 : 1 - Math.exp(-dt * 4.5);
+      pixiNow.x += (x - pixiNow.x) * share;
+      pixiNow.y += (y - pixiNow.y) * share;
+      pixiNow.high += (corner.high - pixiNow.high) * share;
+      // Close to the eye, so that nothing ever comes between.
+      const far = 0.5;
+      const metres = (2 * far * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / mount.clientHeight;
+      const scale = (pixiNow.high * metres) / pixiShape.high;
+      const at = new THREE.Vector3((pixiNow.x / mount.clientWidth) * 2 - 1, 1 - (pixiNow.y / mount.clientHeight) * 2, 0.5).unproject(camera).sub(camera.position);
+      at.multiplyScalar(far / at.dot(camera.getWorldDirection(new THREE.Vector3())));
+      perch.quaternion.copy(camera.quaternion);
+      // Almost flat to the page: a wide lens would pull a deep shape out of form near the edge.
+      perch.scale.set(scale, scale, scale * 0.2);
+      perch.position.copy(at).add(camera.position).sub(pixiShape.middle.clone().multiply(perch.scale).applyQuaternion(camera.quaternion));
+      perch.updateMatrixWorld(true);
+    };
+    const stand = (id: SpotId, presenting: boolean, fly: boolean) => {
+      const spot = SPOTS[id];
+      if (presenting) {
+        // Eyes on a board say where the board is, not where the body faces: that is where the boards were stood from.
+        const bodyFrom = stoodAt === null ? boardsFrom : SPOTS[stoodAt].facing;
+        const onBoard = boards.headings().some(heading => apart(heading, headingNow()) < 30);
+        front = roomFront(front !== null && onBoard ? -THREE.MathUtils.degToRad(bodyFrom) - questVr.rig.rotation.y : flatWay(camera), front);
+        standAt(questVr.rig, camera, new THREE.Vector3(...spot.floor), spotYaw(spot), front);
+        questVr.rig.position.y = spot.floor[1];
+        questVr.rig.updateMatrixWorld(true);
+        keepNear(true);
+        placeBoards(id, spot.facing);
+        stoodAt = id;
+      } else {
+        goTo(id, fly); // VR leaves its own lens behind
+      }
+      worldRef.current?.arrive(camera.getWorldPosition(eye), !presenting);
+    };
+    const [slowScreen, slowHeadset] = [createSlowWatch(), createSlowWatch(1 / 62)];
+    const tooSlow = (dt: number, inHeadset: boolean) => (inHeadset ? slowHeadset : slowScreen)(dt);
+    renderer.setAnimationLoop(() => {
+      const delta = Math.min(clock.getDelta(), 0.1);
+      const presenting = renderer.xr.isPresenting;
+      const world = worldRef.current;
+      const spot = spotIdFor(stateRef.current, startedRef.current);
+
+      if (!presenting && shown && !wasPresenting) freeView.lift();
+      const facingBefore = questVr.rig.rotation.y;
+      questVr.update();
+      const turned = questVr.rig.rotation.y - facingBefore;
+      if (turned) { questVr.rig.rotation.y = facingBefore; turnOnSpot(questVr.rig, camera, turned); keepNear(); }
+
+      if (world && (shown !== spot || wasPresenting !== presenting)) {
+        // The headset tells where the child is a few frames after VR starts; until then, wait behind the curtain.
+        if (presenting && camera.position.y < 0.3 && waiting < 40) { waiting += 1; fade = FADE_SECONDS; }
+        else {
+          // On a flat screen the camera flies to the next stop. In a headset that makes people feel ill, so there it fades.
+          const fly = shown !== null && !presenting && !wasPresenting && !reducedMotion;
+          fade = shown === null || fly ? 0 : FADE_SECONDS;
+          waiting = 0;
+          shown = spot;
+          wasPresenting = presenting;
+          stand(spot, presenting, fly);
+        }
+      }
+      fade = Math.max(0, fade - delta);
+      curtain.visible = fade > 0;
+      (curtain.material as THREE.MeshBasicMaterial).opacity = fade / FADE_SECONDS;
+      if (!presenting && shown) {
+        frameWork(shown, false);
+        view.update(delta);
+        const [right, ahead] = [...keys].reduce(([x, z], key) => [x + WALKS[key]![0], z + WALKS[key]![1]], [0, 0]);
+        if (right || ahead) freeView.walk(right, ahead, delta);
+        freeView.update(delta);
+        if (freeView.moved !== movedRef.current) { movedRef.current = freeView.moved; setMoved(freeView.moved); }
+      }
+
+      followPixi(delta, presenting);
+      world?.update(delta, camera);
+      // The first minute, and the parts of each explanation, follow by themselves.
+      const part = world && playsRef.current && startedRef.current && !pausedRef.current && !asking && !fade ? playingNow(stateRef.current) : null;
+      if (autoplay.update(delta, part && { ...part, talking: talking.current, silent: mutedRef.current || isAutomatedBrowser() })) dispatch({ type: 'next-beat' });
+      hands.update(delta, presenting);
+      boards.show(presenting && startedRef.current);
+      if (presenting) {
+        // Boards left behind when the child turns round come back into view.
+        // A board being read is never lost, however far the child has leaned towards it.
+        const gaze = camera.getWorldDirection(new THREE.Vector3());
+        const { facing } = SPOTS[spot];
+        const reading = boards.meshes.some(mesh => mesh.position.clone().sub(camera.getWorldPosition(new THREE.Vector3())).angleTo(gaze) < THREE.MathUtils.degToRad(25));
+        // A child who sits down or stands up part way has the boards at their own height again.
+        otherHeight = Math.abs(camera.getWorldPosition(eye).y - eyeThen) > 0.2 && !hands.held ? otherHeight + delta : 0;
+        if (otherHeight > 0.8) { otherHeight = 0; placeBoards(spot, boardsFrom); }
+        lostFor = apart(boardsFrom, headingNow()) > 78 && !reading && !hands.held ? lostFor + delta : 0;
+        // After a glance aside they go back beside the work, so that none is left standing over it.
+        if (apart(boardsFrom, facing) > 1 && apart(facing, headingNow()) < 40 && !reading && !hands.held) placeBoards(spot, facing);
+        if (lostFor > 0.9) { lostFor = 0; placeBoards(spot, headingNow()); }
+        const layout = floatView(stateRef.current, true, doingRef.current, pausedRef.current, guessesRef.current);
+        boards.setContent(layout, asking, reducedMotion);
+        // Nothing is written over the work, so a tap in the hand says there is something new to read.
+        if (layout.host.said && layout.host.words !== told) for (const controller of controllers) if (hands.holds(controller)) buzz(controller, 0.3, 60);
+        told = layout.host.words;
+        let over: string | null = null;
+        hands.lines().forEach(({ holding, far }, i) => {
+          const { beam, dot } = pointers[i]!;
+          const board = boards.hit(rayOf(controllers[i]!));
+          const onBoard = !holding && far === null && board !== null;
+          const reach = onBoard ? board.distance : far ?? 2.5;
+          beam.visible = !holding;
+          beam.scale.z = reach;
+          dot.visible = !holding && (onBoard || far !== null);
+          dot.position.z = -reach;
+          if (onBoard && controllers[i]!.visible && board.button && !over) over = board.button;
+        });
+        if (boards.hover(over)) controllers.forEach(controller => { if (boards.hit(rayOf(controller))?.button === over) buzz(controller, 0.15, 12); });
+      }
+      if (!presenting) canvas.style.cursor = hands.held ? 'grabbing' : hands.hovers().length > 0 ? 'grab' : '';
+      renderer.render(scene, camera);
+      // A device that cannot keep up gets a simpler look. A test must always see the same one.
+      if (world && document.visibilityState === 'visible' && !navigator.webdriver && tooSlow(delta, presenting)) world.lighten();
+
+      sinceStats += delta;
+      if (sinceStats >= 0.25 && rootRef.current) {
+        sinceStats = 0;
+        publishRenderStats(rootRef.current, readRenderStats(renderer.info));
+      }
+    });
+    if (navigator.webdriver) {
+      // Lets a browser test reach for things as a child would. Never there for a real visitor.
+      const floatTest = {
+        world: () => worldRef.current, steps: FLOAT_STEPS, hands, camera, rig: questVr.rig, state: () => stateRef.current, said: () => saidRef.current, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
+        /** Starts at a stop, as if everything before it were done. */
+        jump: (stage: FloatState['stage']) => {
+          const before = FLOAT_STAGES.slice(0, FLOAT_STAGES.indexOf(stage));
+          const steps = before.flatMap(id => FLOAT_STEPS[id]);
+          const fresh = RULES.create();
+          stateRef.current = {
+            ...fresh, stage, performed: steps.map(({ id }) => id), evidence: steps.flatMap(({ evidence }) => evidence ?? []),
+            progress: { ...fresh.progress, ...Object.fromEntries(before.map(id => [id, FLOAT_STEPS[id].length])) },
+          };
+          worldRef.current?.apply(stateRef.current, startedRef.current);
+          setState(stateRef.current);
+        },
+        /** Shows any moment of the lesson, as the rules made it. */
+        put: (next: FloatState) => { stateRef.current = next; changedAt.current = 0; worldRef.current?.apply(next, startedRef.current); setState(next); },
+        /** Lets the explanation play by itself, as it does for a real visitor. */
+        plays: (on: boolean) => { playsRef.current = on; },
+        button: (id: string) => boards.buttonAt(id)?.toArray() ?? null, boards: () => boards.meshes.map(mesh => mesh.position.toArray()),
+        /** Where the work is on the page, in pixels: everything the camera must keep clear, and everything that can be taken now. */
+        work: () => placesNow(),
+        pixi: () => (worldRef.current!.perch.visible ? pixiOnPage() : null),
+        /** Where the arrow is on the page, or null when there is none. */
+        arrow: () => {
+          const on = worldRef.current?.pointing()?.project(camera);
+          return on ? [((on.x + 1) / 2) * mount.clientWidth, ((1 - on.y) / 2) * mount.clientHeight] : null;
+        },
+        note: () => boards.note.position.toArray(), lead: () => boards.lead(), doing: () => doingRef.current,
+        settled: () => !view.moving && !freeView.busy && fade === 0, freeView,
+        tool: (id: string) => {
+          const tool = worldRef.current?.tools().find(one => one.id === id);
+          const at = tool && tool.grip.clone().applyQuaternion(tool.object.quaternion).add(tool.object.position);
+          if (!at) return null;
+          const on = at.clone().project(camera);
+          return { at: at.toArray(), screen: [(on.x + 1) / 2, (1 - on.y) / 2] };
+        },
+      };
+      // `lessonTest` is what the shared layout checks ask of every chapter: work, pixi and settled.
+      Object.assign(window, { floatTest, lessonTest: floatTest });
+    }
+
+    const onStart = () => {
+      setInVr(true);
+      asking = null;
+      front = null;
+      stoodAt = null;
+      told = '';
+      view.release();
+      freeView.forget();
+      renderer.xr.getReferenceSpace()?.addEventListener('reset', () => { shown = null; front = null; });
+    };
+    // The window may have changed size while the headset was on.
+    const onEnd = () => { hands.drop(); asking = null; setInVr(false); setTimeout(() => { if (!disposed) resize(); }, 0); };
+    renderer.xr.addEventListener('sessionstart', onStart);
+    renderer.xr.addEventListener('sessionend', onEnd);
     const resize = () => {
-      camera.aspect = mount.clientWidth / mount.clientHeight;
-      camera.updateProjectionMatrix();
+      if (renderer.xr.isPresenting) return;
       renderer.setSize(mount.clientWidth, mount.clientHeight);
+      if (shown) frameWork(shown, true);
     };
-    window.addEventListener("resize", resize);
+    // The lesson's own box, not the window: the window tells of a change before the page has made it.
+    const sized = new ResizeObserver(resize);
+    sized.observe(mount);
+
     return () => {
-      renderer.setAnimationLoop(null);
-      controllers.forEach((controller) => controller.removeEventListener("selectstart", onControllerSelect as any));
-      controls.dispose();
-      questVr.dispose();
-      realisticEnvironment.dispose();
-      renderer.dispose();
-      window.removeEventListener("resize", resize);
+      disposed = true;
       stopNarration();
-      if (mount.contains(renderer.domElement)) mount.removeChild(renderer.domElement);
+      renderer.setAnimationLoop(null);
+      sized.disconnect();
+      viewRef.current = null;
+      canvas.removeEventListener('wheel', onWheel);
+      canvas.removeEventListener('contextmenu', noMenu);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', offKey);
+      window.removeEventListener('blur', noKeys);
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointercancel', onUp);
+      renderer.xr.removeEventListener('sessionstart', onStart);
+      renderer.xr.removeEventListener('sessionend', onEnd);
+      for (const release of listeners) release();
+      hands.dispose();
+      boards.dispose();
+      questVr.dispose();
+      worldRef.current?.dispose();
+      worldRef.current = null;
+      assets.dispose();
+      for (const thing of [beamGeometry, dotGeometry, beamMaterial, hotMaterial, handGeometry, handMaterial, curtain.geometry, curtain.material as THREE.Material]) thing.dispose();
+      renderer.dispose();
+      canvas.remove();
+      rendererRef.current = null;
     };
-  }, [choosePrediction, goToStage, performAction]);
+  }, [command, dispatch]);
 
   const enterVR = useCallback(async () => {
     const xr = (navigator as Navigator & { xr?: { requestSession?: (mode: string, options: object) => Promise<XRSession> } }).xr;
     if (!rendererRef.current || !xr?.requestSession) return;
+    unlockNarration(); // sound may start only while the press that began VR is being handled
     try {
-      unlockNarration();
-      const session = await xr.requestSession("immersive-vr", {
-        requiredFeatures: ["local-floor"],
-        optionalFeatures: ["bounded-floor", "hand-tracking"],
-      });
+      const session = await xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
       await rendererRef.current.xr.setSession(session);
-      setStarted(true);
-      window.setTimeout(() => playNarration(NARRATIONS[stageRef.current]), 900);
+      setProblem(undefined);
+      begin();
     } catch {
-      setVrSupported(false);
+      setProblem('VR did not start. Check the headset is awake, then try again.');
     }
-  }, []);
+  }, [begin]);
 
-  const currentTrial = stage > 0 && stage <= TRIALS.length ? TRIALS[stage - 1] : null;
+  const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+  const step = RULES.current(state);
+  const ended = RULES.complete(state);
+  const onClearArea = useCallback((area: Area) => { clearRef.current = area; setClearArea(area); }, []);
+  const [count, finished] = [FLOAT_STEPS[state.stage].length, state.progress[state.stage]];
+  const snapshot: LessonSnapshot = {
+    experienceId: 'float-or-sink',
+    objective: OBJECTIVE,
+    stageIndex: FLOAT_STAGES.indexOf(state.stage),
+    stageCount: FLOAT_STAGES.length,
+    stageId: state.stage,
+    stageTitle: FLOAT_TITLES[state.stage],
+    cue: state.settled ? `Step ${finished + 1} of ${count} done. Press Go on.` : finished < count ? `Step ${finished + 1} of ${count}` : 'All steps finished.',
+    performedActionIds: [...state.performed],
+    recordedEvidenceIds: [...state.evidence],
+    stageComplete: ended,
+    lessonComplete: ended,
+  };
 
   return (
-    <div style={{ position: "relative", width: "100%", height: "100vh", overflow: "hidden", background: "#082f49" }}>
-      <div ref={mountRef} style={{ width: "100%", height: "100%" }} />
-      {!started && (
-        <div style={{ position: "absolute", inset: 0, zIndex: 10, display: "grid", placeItems: "center", background: "radial-gradient(circle at 50% 35%, #075985 0%, #082f49 76%)" }}>
-          <div style={{ maxWidth: 660, padding: 28, textAlign: "center" }}>
-            <div style={{ fontSize: 76 }}>🪶🪨💧</div>
-            <div style={{ margin: "14px 0 10px", color: "#7dd3fc", fontSize: "0.78rem", fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase" }}>
-              Class 5 • Chapter 7 • Activity 1
-            </div>
-            <h1 style={{ color: "#f0f9ff", fontSize: "clamp(2.1rem, 5vw, 3.1rem)", lineHeight: 1.08, margin: "0 0 14px" }}>
-              What Floats, What Sinks?
-            </h1>
-            <p style={{ color: "#dbeafe", lineHeight: 1.7 }}>
-              Predict and test six familiar objects in a transparent water tank. Watch the water surface, bubbles, and each object&apos;s complete journey.
-            </p>
-            <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 12, marginTop: 26 }}>
-              {vrSupported && <button onClick={enterVR} style={primaryButtonStyle}>🥽 Enter in VR</button>}
-              <button onClick={() => { setStarted(true); playNarration(NARRATIONS[0]); }} style={secondaryButtonStyle}>💻 View in Browser</button>
-            </div>
+    <SimulationExperienceShell
+      title={TITLE}
+      classContext="Class 5 · Experiments with Water"
+      objective={OBJECTIVE}
+      snapshot={snapshot}
+      started={started}
+      preferences={preferences}
+      onPreferencesChange={setPreferences}
+      onStartBrowser={begin}
+      onEnterVr={vrSupported ? enterVR : undefined}
+      onPrevious={() => command({ do: 'back' })}
+      onNext={() => command({ do: 'on' })}
+      evidence={evidenceWords(state.evidence)}
+      completed={ended}
+      glass={{
+        layout: floatView(state, false, doing, paused, guesses),
+        onChoice: id => command(id === 'pause' ? { do: 'answer', id } : id === 'again' && !step ? { do: 'again' } : { do: step?.kind === 'choice' ? 'answer' : 'press', id }),
+        onBack: () => command({ do: 'back' }), onNext: () => command({ do: 'on' }), onHelp: () => command({ do: 'help' }),
+        onRepeat: repeat, sound: true, onRestart: () => dispatch({ type: 'restart' }), confirmRestart: 'Start again from Part 1?',
+        onEnterVr: vrSupported && !inVr ? () => void enterVR() : undefined,
+        alert: problem, onAlertRead: () => setProblem(undefined), onClearArea,
+      }}
+    >
+      <div
+        ref={rootRef}
+        data-testid="float-lesson"
+        data-ready={ready}
+        data-stage={state.stage}
+        data-step={step?.id ?? ''}
+        data-reached={state.reached.join(' ')}
+        data-settled={state.settled}
+        data-tone={state.notice?.tone ?? ''}
+        data-evidence={state.evidence.join(' ')}
+        style={{ position: 'absolute', inset: 0 }}
+      >
+        <SimulationCanvasHost ref={mountRef} className="rainwater-world-mount" ariaLabel="A village pond with a glass tank of water on a stone table, and things to test" busy={!ready} />
+        {started && !inVr && clearArea && (
+          <div className={styles.view} role="group" aria-label="Move the view" style={{ left: clearArea.left + 8, top: clearArea.bottom - 48, maxWidth: clearArea.right - clearArea.left - 16 }}>
+            <button type="button" aria-label="Zoom in" onClick={() => viewRef.current?.zoom(0.75)}>+</button>
+            <button type="button" aria-label="Zoom out" onClick={() => viewRef.current?.zoom(1.33)}>−</button>
+            {moved && <button type="button" className={styles.back} onClick={() => viewRef.current?.home()}>Reset view</button>}
+            {!knows && state.stage === 'intro' && <span className={styles.tip}>{touch ? 'Drag to look. Pinch to zoom.' : 'Drag to look around. Scroll to zoom in.'}</span>}
           </div>
-        </div>
-      )}
-      {started && (
-        <>
-          <aside style={{ position: "absolute", top: 70, right: 16, width: 360, maxHeight: "calc(100vh - 88px)", overflowY: "auto", padding: 18, borderRadius: 14, background: "rgba(8,47,73,0.95)", border: "1px solid rgba(125,211,252,0.42)", color: "#f0f9ff", backdropFilter: "blur(10px)" }}>
-            <div style={{ color: "#7dd3fc", fontSize: "0.7rem", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em" }}>
-              Activity 1 • Stage {stage + 1}/{STAGES.length}
-            </div>
-            <h2 style={{ margin: "10px 0 8px", fontSize: "1.18rem" }}>{STAGES[stage].title}</h2>
-            <p style={bodyCopyStyle}>{STAGES[stage].cue}</p>
-            {currentTrial && (
-              <>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                  <button onClick={() => choosePrediction("float")} disabled={tested} style={{ ...predictionButtonStyle, background: prediction === "float" ? "#15803d" : "rgba(34,197,94,0.16)" }}>
-                    ↑ FLOAT
-                  </button>
-                  <button onClick={() => choosePrediction("sink")} disabled={tested} style={{ ...predictionButtonStyle, background: prediction === "sink" ? "#c2410c" : "rgba(249,115,22,0.16)" }}>
-                    ↓ SINK
-                  </button>
-                </div>
-                <button onClick={performAction} disabled={!prediction && !tested} style={{ ...primaryButtonStyle, opacity: !prediction && !tested ? 0.55 : 1 }}>
-                  {tested ? "Next object →" : "💧 Test in water"}
-                </button>
-                {feedback && (
-                  <div role="status" style={{ marginTop: 11, padding: 11, borderRadius: 9, color: tested ? "#bbf7d0" : "#fde68a", background: "rgba(255,255,255,0.07)", lineHeight: 1.5 }}>
-                    <strong>{feedback}</strong>
-                    {tested && <div style={{ marginTop: 5, fontSize: "0.82rem" }}>{currentTrial.explanation}</div>}
-                  </div>
-                )}
-              </>
-            )}
-            {!currentTrial && stage < STAGES.length - 1 && <button onClick={performAction} style={primaryButtonStyle}>{STAGES[stage].action}</button>}
-            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              <button onClick={() => goToStage(stage - 1)} disabled={stage === 0} style={navButtonStyle}>← Previous</button>
-              <button onClick={() => goToStage(stage + 1)} disabled={stage === STAGES.length - 1} style={navButtonStyle}>Next →</button>
-            </div>
-            <button onClick={() => playNarration(tested && currentTrial ? NARRATIONS[8 + stage - 1] : NARRATIONS[stage])} style={secondaryButtonStyle}>🔊 Replay narration</button>
-            {vrSupported && <button onClick={enterVR} style={secondaryButtonStyle}>🥽 Enter VR</button>}
-          </aside>
-          <div style={{ position: "absolute", bottom: 16, left: 16, color: "#dbeafe", fontSize: "0.75rem" }}>
-            Quest: trigger selects • A tests/advances • B/right grip exits VR • Y goes back • joysticks move and turn
-          </div>
-        </>
-      )}
-    </div>
+        )}
+      </div>
+    </SimulationExperienceShell>
   );
 }
-
-const primaryButtonStyle = {
-  width: "100%",
-  padding: "11px 16px",
-  borderRadius: 9,
-  border: 0,
-  background: "linear-gradient(135deg, #0284c7, #0369a1)",
-  color: "#ffffff",
-  fontWeight: 800,
-  cursor: "pointer",
-  marginTop: 9,
-} as const;
-
-const secondaryButtonStyle = {
-  ...primaryButtonStyle,
-  border: "1px solid rgba(125,211,252,0.42)",
-  background: "rgba(125,211,252,0.1)",
-  color: "#e0f2fe",
-} as const;
-
-const predictionButtonStyle = {
-  padding: "11px 8px",
-  borderRadius: 9,
-  border: "1px solid rgba(255,255,255,0.16)",
-  color: "#ffffff",
-  fontWeight: 800,
-  cursor: "pointer",
-} as const;
-
-const bodyCopyStyle = {
-  margin: "0 0 12px",
-  color: "#dbeafe",
-  fontSize: "0.84rem",
-  lineHeight: 1.55,
-} as const;
-
-const navButtonStyle = {
-  flex: 1,
-  padding: "9px 10px",
-  borderRadius: 8,
-  border: "1px solid rgba(255,255,255,0.12)",
-  background: "rgba(255,255,255,0.06)",
-  color: "#e0f2fe",
-  cursor: "pointer",
-} as const;

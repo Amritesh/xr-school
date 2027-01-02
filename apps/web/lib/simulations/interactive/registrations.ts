@@ -1,5 +1,4 @@
 import {
-  FLOAT_OR_SINK,
   INTERACTIVE_SIMULATIONS,
   LIPID_TEST,
   MINERAL_SOURCES,
@@ -8,7 +7,6 @@ import {
   VITAMIN_DEFICIENCIES,
 } from '@xr-school/simulation-content';
 import {
-  FLOAT_OR_SINK_OBJECTS,
   LIPID_PROCEDURE,
   LIPID_SAMPLES,
   MINERAL_CASES,
@@ -17,16 +15,13 @@ import {
   VITAMIN_CASES,
   createInteractiveInvestigationSession,
   createNutritionMatchReducer,
-  initialFloatOrSinkState,
   initialLipidTestState,
   initialShapeSortingState,
   initialSolubilityInvestigationState,
-  reduceFloatOrSink,
   reduceLipidTest,
   reduceShapeSorting,
   reduceSolubilityInvestigation,
   type AssessmentBinding,
-  type FloatOrSinkState,
   type LipidTestState,
   type NutritionCase,
   type NutritionMatchState,
@@ -34,7 +29,6 @@ import {
   type ShapeSortingState,
   type SolubilityInvestigationState,
 } from '@xr-school/simulation-runtime';
-import { createFloatOrSinkSceneAdapter } from './float-or-sink.scene';
 import { createLipidTestSceneAdapter } from './lipid-test.scene';
 import { createMineralSourcesSceneAdapter } from './mineral-sources.scene';
 import { createShapeSortingSceneAdapter } from './shape-sorting.scene';
@@ -78,12 +72,6 @@ function bindings(
   );
 }
 
-const FLOAT_BINDINGS = bindings([
-  ['float-sink-observation', 'float-sink.answer-observation', 'float-sink-observation-explained'],
-  ['float-sink-misconception', 'float-sink.answer-misconception', 'float-sink-misconception-resolved'],
-  ['float-sink-transfer', 'float-sink.answer-transfer', 'float-sink-transfer-solved'],
-]);
-
 const SOLUBILITY_BINDINGS = bindings([
   ['solubility-observation', 'solubility.answer-observation', 'solubility-observation-explained'],
   ['solubility-misconception', 'solubility.answer-misconception', 'solubility-misconception-resolved'],
@@ -113,52 +101,6 @@ const SHAPE_BINDINGS = bindings([
   ['shape-misconception', 'shape.answer-misconception', 'shape-misconception-resolved'],
   ['shape-transfer', 'shape.answer-transfer', 'shape-transfer-solved'],
 ]);
-
-const floatOrSinkRegistration: InteractiveViewerRegistration<FloatOrSinkState> = {
-  definition: FLOAT_OR_SINK,
-  assessmentBindings: FLOAT_BINDINGS,
-  createSession: () =>
-    createInteractiveInvestigationSession({
-      experience: FLOAT_OR_SINK.experience,
-      assessment: FLOAT_OR_SINK.assessment,
-      initialState: initialFloatOrSinkState,
-      reducer: reduceFloatOrSink,
-      assessmentBindings: { ...FLOAT_BINDINGS },
-    }),
-  createAdapter: createFloatOrSinkSceneAdapter,
-  choices(snapshot) {
-    if (snapshot.lesson.stageId === 'predict') {
-      return Object.values(FLOAT_OR_SINK_OBJECTS).flatMap(item =>
-        snapshot.domain.predictions[item.id]
-          ? []
-          : (['float', 'sink'] as const).map(prediction =>
-              action(
-                `${item.id}-${prediction}`,
-                `${item.label}: ${prediction}`,
-                'float-sink.predict',
-                `${item.id}::${prediction}`,
-                prediction,
-              ),
-            ),
-      );
-    }
-    if (snapshot.lesson.stageId === 'observe') {
-      return Object.values(FLOAT_OR_SINK_OBJECTS).flatMap(item =>
-        snapshot.domain.predictions[item.id] && !snapshot.domain.observations[item.id]
-          ? [
-              action(
-                `release-${item.id}`,
-                `Release ${item.label}`,
-                'float-sink.test',
-                item.id,
-              ),
-            ]
-          : [],
-      );
-    }
-    return [];
-  },
-};
 
 const solubilityRegistration: InteractiveViewerRegistration<SolubilityInvestigationState> = {
   definition: SOLUBILITY,
@@ -370,8 +312,9 @@ const shapeRegistration: InteractiveViewerRegistration<ShapeSortingState> = {
   },
 };
 
+/** Rebuilt as a whole chapter, with a viewer of its own in viewerRegistry.ts. */
+export const OWN_VIEWER = ['interactive-float-or-sink'] as const;
 export const INTERACTIVE_VIEWER_REGISTRATIONS = Object.freeze({
-  'interactive-float-or-sink': floatOrSinkRegistration,
   'interactive-solubility': solubilityRegistration,
   'interactive-lipid-test': lipidRegistration,
   'interactive-mineral-sources': mineralRegistration,
@@ -384,9 +327,9 @@ if (
     Object.values(INTERACTIVE_VIEWER_REGISTRATIONS).map(
       registration => registration.definition.module.id,
     ),
-  ).size !== INTERACTIVE_SIMULATIONS.length
+  ).size !== INTERACTIVE_SIMULATIONS.length - OWN_VIEWER.length
 ) {
-  throw new Error('Interactive viewer registrations must cover six unique modules');
+  throw new Error('Interactive viewer registrations must cover every module without a chapter viewer of its own');
 }
 
 export function findInteractiveViewerRegistration(

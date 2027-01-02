@@ -1,0 +1,75 @@
+[
+  {
+    "file": "far-small.webp",
+    "source": "scripts/blender/export_float_kit.py",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Pictures of our own Blender scene; no photographs",
+    "bytes": 199940,
+    "sha256": "009444684e6b4516f708256e4453e6382893f089550ae0fc899d2d4295ac268e"
+  },
+  {
+    "file": "far.webp",
+    "source": "scripts/blender/export_float_kit.py",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Pictures of our own Blender scene; no photographs",
+    "bytes": 565078,
+    "sha256": "7f6a488aab5d7d9b49dffb49fef67e2601dc922b90a7760423b9242e7196682f"
+  },
+  {
+    "file": "ground.webp",
+    "source": "scripts/blender/export_float_kit.py",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Pictures of our own Blender scene; no photographs",
+    "bytes": 322868,
+    "sha256": "49a4d8e5dbc5a8b4e332d4b61758ac23302b4dbd19031efed958a86f591c83d6"
+  },
+  {
+    "file": "near-small.webp",
+    "source": "scripts/blender/export_float_kit.py",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Pictures of our own Blender scene; no photographs",
+    "bytes": 117380,
+    "sha256": "8c65fac8b755d48942e0daa0312e94e5128cbe5ad01ea8ded08d9a57ba90bb57"
+  },
+  {
+    "file": "near.webp",
+    "source": "scripts/blender/export_float_kit.py",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Pictures of our own Blender scene; no photographs",
+    "bytes": 338932,
+    "sha256": "eda5cc1bbbb381d3c67df9809af87fc31d13529edf0268b7729a80d62b627354"
+  },
+  {
+    "file": "pond.glb",
+    "source": "scripts/blender/build_float_pond.py + export_float_kit.py",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Original procedural models; morning light painted in; meshopt compression",
+    "bytes": 902756,
+    "sha256": "f7587d57e27d767e290f372296943fa59a463f8dcd7748fe24b1ea7ef88cbe8e",
+    "triangles": 70492
+  },
+  {
+    "file": "things-bumps.webp",
+    "source": "scripts/blender/export_float_kit.py",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Pictures of our own Blender scene; no photographs",
+    "bytes": 79714,
+    "sha256": "b37d9196e4f1d71222c40ec84d0186e42c78fbed1438ef774212aa7cf95f2538"
+  },
+  {
+    "file": "things.webp",
+    "source": "scripts/blender/export_float_kit.py",
+    "author": "XR School project",
+    "license": "XR-School-original",
+    "modifications": "Pictures of our own Blender scene; no photographs",
+    "bytes": 159316,
+    "sha256": "8938d197be1368b0fbfd17a8abf01ff0ae432dae3f277c8fbb52148ce413f833"
+  }
+]

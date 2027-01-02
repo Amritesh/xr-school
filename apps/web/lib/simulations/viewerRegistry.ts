@@ -165,10 +165,10 @@ const VIEWER_INPUTS = {
     sourcePath: 'apps/web/components/simulations/SolarSystemViewer.tsx',
     load: () => import('../../components/simulations/SolarSystemViewer'),
   },
-  'interactive-float-or-sink': interactiveViewerInput(
-    'interactive-float-or-sink',
-    'apps/web/lib/simulations/interactive/float-or-sink.scene.ts',
-  ),
+  'interactive-float-or-sink': {
+    sourcePath: 'apps/web/components/simulations/FloatOrSinkViewer.tsx',
+    load: () => import('../../components/simulations/FloatOrSinkViewer'),
+  },
   'interactive-solubility': interactiveViewerInput(
     'interactive-solubility',
     'apps/web/lib/simulations/interactive/solubility.scene.ts',
